@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
-import { elementsGeometryChanged, layerLockChanged } from '@/domain/commands/commands';
+import { imageCalibrated, layerLockChanged } from '@/domain/commands/commands';
 import { calibrateImage } from '@/domain/images/calibration';
 import type { Id, Point } from '@/domain/model/primitives';
 import { elementLabel } from '@/domain/model/queries';
@@ -84,7 +84,7 @@ export function applyCalibration(text: string): string | null {
   if (!parsed.ok) return parsed.error;
   try {
     const change = calibrateImage(image, a, b, parsed.value);
-    execute(elementsGeometryChanged('ImageCalibrated', [change], elementLabel(image)));
+    execute(imageCalibrated(change, elementLabel(image)));
   } catch (error) {
     if (error instanceof WallError) return error.message;
     throw error;

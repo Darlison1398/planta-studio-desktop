@@ -44,7 +44,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 
 - [x] 5.1 Serviço FastAPI mínimo, setup do ambiente, Rust inicia/para com token, painel Assistente
 - [x] 5.2 Detecção de paredes (OpenCV) com testes sintéticos e métricas; rota e comando no Rust
-- [ ] 5.3 Revisão das sugestões no editor (tracejadas, aceitar/descartar, um Ctrl+Z)
+- [x] 5.3 Revisão das sugestões no editor (tracejadas, aceitar/descartar, um Ctrl+Z)
 - [ ] 5.4 Avaliação do SAM 2 com plantas reais (relatório; download só com autorização)
 
 ## Fases seguintes

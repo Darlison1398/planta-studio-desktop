@@ -1,5 +1,6 @@
 import { isTauri } from '@tauri-apps/api/core';
 import { VisionError, type VisionService, type VisionStatus } from '@/domain/ports/VisionService';
+import { FAKE_VISION_KEY, FakeVisionService } from './fake/FakeVisionService';
 import { TauriVisionService } from './tauri/TauriVisionService';
 
 const unavailable: VisionStatus = { state: 'unavailable' };
@@ -21,5 +22,10 @@ class UnavailableVisionService implements VisionService {
 }
 
 export function createVisionService(): VisionService {
-  return isTauri() ? new TauriVisionService() : new UnavailableVisionService();
+  if (isTauri()) return new TauriVisionService();
+  // Testes e2e: serviço falso, só em desenvolvimento e só se pedido explicitamente.
+  if (import.meta.env.DEV && localStorage.getItem(FAKE_VISION_KEY) === '1') {
+    return new FakeVisionService();
+  }
+  return new UnavailableVisionService();
 }

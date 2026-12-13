@@ -1,9 +1,5 @@
 import { Link2, Link2Off, Ruler } from 'lucide-react';
-import {
-  elementOpacityChanged,
-  elementRenamed,
-  elementsGeometryChanged,
-} from '@/domain/commands/commands';
+import { elementOpacityChanged, elementRenamed, imageCalibrated } from '@/domain/commands/commands';
 import { imageWithPixelSize } from '@/domain/images/calibration';
 import { elementLabel } from '@/domain/model/queries';
 import { WallError } from '@/domain/walls/errors';
@@ -187,9 +183,7 @@ export function ElementProperties({ element }: { element: TransformableElement }
                 if (!parsed.ok) return parsed.error;
                 try {
                   const change = imageWithPixelSize(element, asset.widthPx, parsed.value);
-                  execute(
-                    elementsGeometryChanged('ImageCalibrated', [change], elementLabel(element)),
-                  );
+                  execute(imageCalibrated(change, elementLabel(element)));
                   return null;
                 } catch (error) {
                   if (error instanceof WallError) return error.message;

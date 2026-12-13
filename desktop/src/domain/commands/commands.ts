@@ -36,7 +36,8 @@ import {
   type GeometryChange,
 } from '../model/operations';
 import { createId, type Id, type Point } from '../model/primitives';
-import { drawWall, type WallEndpoint } from '../walls/operations';
+import { drawWall, WallError, type WallEndpoint } from '../walls/operations';
+import { createWallsFromSuggestions, type WallSuggestion } from '../vision/detectedWalls';
 
 /**
  * Tipos de operação do editor. Cada um vira uma entrada no histórico.
@@ -55,6 +56,7 @@ export type CommandType =
   | 'ElementReordered'
   | 'DocumentRestored'
   | 'WallDrawn'
+  | 'DetectedWallsAccepted'
   | 'WallNodeMoved'
   | 'WallChanged'
   | 'OpeningPlaced'
@@ -99,7 +101,6 @@ const GEOMETRY_VERBS = {
   ElementMoved: 'Mover',
   ElementResized: 'Redimensionar',
   ElementRotated: 'Girar',
-  ImageCalibrated: 'Calibrar escala de',
 } as const;
 
 /**
@@ -330,6 +331,41 @@ export function documentRestored(version: ProjectDocument, when: string): Comman
       draft.settings = structuredClone(version.settings);
       draft.layers = structuredClone(version.layers);
       draft.elements = structuredClone(version.elements);
+    },
+  };
+}
+
+/** Calibra a escala de uma imagem (nova geometria) e a marca como calibrada. */
+export function imageCalibrated(change: GeometryChange, subject: string): Command {
+  return {
+    type: 'ImageCalibrated',
+    label: `Calibrar escala de ${subject}`,
+    run: (draft) => {
+      setElementGeometry(draft, change);
+      const image = draft.elements[change.id];
+      if (image?.type === 'image') image.calibrated = true;
+    },
+  };
+}
+
+/**
+ * Aceita paredes detectadas numa imagem: todas num comando (um Ctrl+Z). Se `layer` for nova
+ * (ainda não há paredes), ela é criada no topo no mesmo comando.
+ */
+export function detectedWallsAccepted(
+  layer: Layer | Id,
+  suggestions: readonly WallSuggestion[],
+): Command {
+  const n = suggestions.length;
+  return {
+    type: 'DetectedWallsAccepted',
+    label: n === 1 ? 'Aceitar 1 parede detectada' : `Aceitar ${String(n)} paredes detectadas`,
+    run: (draft) => {
+      if (typeof layer !== 'string') addLayerOnTop(draft, layer);
+      const layerId = typeof layer === 'string' ? layer : layer.id;
+      if (createWallsFromSuggestions(draft, suggestions, layerId) === 0) {
+        throw new WallError('As paredes sugeridas já existem no desenho');
+      }
     },
   };
 }

@@ -1,0 +1,252 @@
+import { MIN_WALL_LENGTH_MM, type ProjectDocument } from '../model/document';
+import type { ImageElement } from '../model/elements';
+import { createId, type Id, type Point } from '../model/primitives';
+import type { DetectedSegment } from '../ports/VisionService';
+import { roundMm } from '../units/length';
+import { distance, projectOnSegment, walls } from '../walls/geometry';
+import { openingSpan, openingsOnWall } from '../walls/openings';
+import { drawWall, type WallEndpoint } from '../walls/operations';
+
+/*
+ * Paredes detectadas numa imagem (docs/vision.md, tarefa 5.3): conversão de pixels para o
+ * desenho e criação das paredes aceitas, conectadas entre si e às paredes que já existem.
+ */
+
+/** Parede sugerida, já em mm no desenho. */
+export interface WallSuggestion {
+  id: Id;
+  a: Point;
+  b: Point;
+  thicknessMm: number;
+}
+
+/** Espessura das paredes criadas: múltiplo de 5 mm, entre 25 mm e 1 m. */
+export const SUGGESTION_THICKNESS = { stepMm: 5, minMm: 25, maxMm: 1000 } as const;
+
+export function roundThickness(mm: number): number {
+  const { stepMm, minMm, maxMm } = SUGGESTION_THICKNESS;
+  return Math.min(maxMm, Math.max(minMm, Math.round(mm / stepMm) * stepMm));
+}
+
+/** Ponto em pixels da imagem (origem no canto superior esquerdo) para o desenho. */
+export function imagePixelToDocument(
+  image: Pick<ImageElement, 'transform' | 'widthMm' | 'heightMm'>,
+  sizePx: { width: number; height: number },
+  p: Point,
+): Point {
+  const u = (p.x / sizePx.width - 0.5) * image.widthMm;
+  const v = (p.y / sizePx.height - 0.5) * image.heightMm;
+  const rad = (image.transform.rotationDeg * Math.PI) / 180;
+  const cos = Math.cos(rad);
+  const sin = Math.sin(rad);
+  return {
+    x: roundMm(image.transform.x + u * cos - v * sin),
+    y: roundMm(image.transform.y + u * sin + v * cos),
+  };
+}
+
+/** Segmentos detectados (pixels) viram sugestões no desenho; descarta os curtos demais. */
+export function suggestionsFromSegments(
+  image: Pick<ImageElement, 'transform' | 'widthMm' | 'heightMm'>,
+  sizePx: { width: number; height: number },
+  segments: readonly DetectedSegment[],
+): WallSuggestion[] {
+  const mmPerPx = (image.widthMm / sizePx.width + image.heightMm / sizePx.height) / 2;
+  return segments
+    .map((s) => ({
+      id: createId(),
+      a: imagePixelToDocument(image, sizePx, { x: s.x1, y: s.y1 }),
+      b: imagePixelToDocument(image, sizePx, { x: s.x2, y: s.y2 }),
+      thicknessMm: roundThickness(s.thickness * mmPerPx),
+    }))
+    .filter((s) => distance(s.a, s.b) >= MIN_WALL_LENGTH_MM);
+}
+
+interface Piece {
+  a: Point;
+  b: Point;
+  thicknessMm: number;
+}
+
+/** Divide sugestões onde a ponta de outra encosta no meio delas (junção em T). */
+function splitAtJunctions(list: readonly WallSuggestion[]): Piece[] {
+  const pieces: Piece[] = [];
+  for (const s of list) {
+    const cuts: number[] = [];
+    const length = distance(s.a, s.b);
+    for (const other of list) {
+      if (other === s) continue;
+      const tol = Math.max(s.thicknessMm, other.thicknessMm) / 2;
+      for (const end of [other.a, other.b]) {
+        const { point, t } = projectOnSegment(end, s.a, s.b);
+        const along = t * length;
+        if (
+          distance(point, end) <= tol &&
+          along > tol + MIN_WALL_LENGTH_MM &&
+          along < length - tol - MIN_WALL_LENGTH_MM
+        ) {
+          cuts.push(t);
+        }
+      }
+    }
+    const ts = [0, ...cuts.sort((p, q) => p - q), 1];
+    for (let i = 0; i + 1 < ts.length; i++) {
+      const t0 = ts[i] ?? 0;
+      const t1 = ts[i + 1] ?? 1;
+      if ((t1 - t0) * length < MIN_WALL_LENGTH_MM) continue;
+      const at = (t: number) => ({
+        x: s.a.x + (s.b.x - s.a.x) * t,
+        y: s.a.y + (s.b.y - s.a.y) * t,
+      });
+      pieces.push({ a: at(t0), b: at(t1), thicknessMm: s.thicknessMm });
+    }
+  }
+  return pieces;
+}
+
+/** Agrupa pontas próximas (cantos) num ponto só: o centro do grupo. */
+function clusterEnds(pieces: readonly Piece[]) {
+  const ends = pieces.flatMap((p, i) => [
+    { piece: i, point: p.a, tol: p.thicknessMm / 2 },
+    { piece: i, point: p.b, tol: p.thicknessMm / 2 },
+  ]);
+  const parent = ends.map((_, i) => i);
+  const find = (i: number): number => {
+    let r = i;
+    while (parent[r] !== r) r = parent[r] ?? r;
+    return r;
+  };
+  for (let i = 0; i < ends.length; i++) {
+    for (let j = i + 1; j < ends.length; j++) {
+      const p = ends[i];
+      const q = ends[j];
+      if (p && q && distance(p.point, q.point) <= Math.max(p.tol, q.tol)) {
+        parent[find(i)] = find(j);
+      }
+    }
+  }
+  const groups = new Map<number, { sum: Point; n: number; tol: number }>();
+  ends.forEach((e, i) => {
+    const g = groups.get(find(i)) ?? { sum: { x: 0, y: 0 }, n: 0, tol: 0 };
+    groups.set(find(i), {
+      sum: { x: g.sum.x + e.point.x, y: g.sum.y + e.point.y },
+      n: g.n + 1,
+      tol: Math.max(g.tol, e.tol),
+    });
+  });
+  const cluster = ends.map((_, i) => find(i));
+  const center = (c: number) => {
+    const g = groups.get(c);
+    return g ? { point: { x: g.sum.x / g.n, y: g.sum.y / g.n }, tol: g.tol } : null;
+  };
+  return { cluster, center };
+}
+
+/** Onde um ponto novo se liga ao que já existe: nó próximo, eixo de parede próxima, ou solto. */
+function endpointFor(doc: ProjectDocument, point: Point, tol: number): WallEndpoint {
+  let best: { id: Id; d: number } | null = null;
+  for (const node of Object.values(doc.wallNodes)) {
+    const d = distance(node, point);
+    if (d <= tol && (!best || d < best.d)) best = { id: node.id, d };
+  }
+  if (best) return { kind: 'node', nodeId: best.id };
+
+  let onWall: { wallId: Id; point: Point; d: number } | null = null;
+  for (const wall of walls(doc)) {
+    const a = doc.wallNodes[wall.startNodeId];
+    const b = doc.wallNodes[wall.endNodeId];
+    if (!a || !b) continue;
+    const { point: proj, t } = projectOnSegment(point, a, b);
+    const d = distance(proj, point);
+    const along = t * distance(a, b);
+    const margin = Math.max(MIN_WALL_LENGTH_MM, wall.thicknessMm / 2);
+    const inOpening = openingsOnWall(doc, wall.id).some((o) => {
+      const [from, to] = openingSpan(o);
+      return along > from && along < to;
+    });
+    if (
+      d <= Math.max(tol, wall.thicknessMm / 2) &&
+      along > margin &&
+      along < distance(a, b) - margin &&
+      !inOpening &&
+      (!onWall || d < onWall.d)
+    ) {
+      onWall = { wallId: wall.id, point: proj, d };
+    }
+  }
+  if (onWall) return { kind: 'wall', wallId: onWall.wallId, point: onWall.point };
+  return { kind: 'point', point: { x: roundMm(point.x), y: roundMm(point.y) } };
+}
+
+/** O trecho p–q fica todo sobre paredes que já existem (seria repetido)? Amostra a cada 10 cm. */
+function alongExistingWalls(doc: ProjectDocument, p: Point, q: Point, tol: number): boolean {
+  const axes = walls(doc).flatMap((wall) => {
+    const a = doc.wallNodes[wall.startNodeId];
+    const b = doc.wallNodes[wall.endNodeId];
+    return a && b ? [{ a, b, near: Math.max(tol, wall.thicknessMm / 2) }] : [];
+  });
+  if (axes.length === 0) return false;
+  const steps = Math.max(1, Math.ceil(distance(p, q) / 100));
+  for (let i = 0; i <= steps; i++) {
+    const x = { x: p.x + ((q.x - p.x) * i) / steps, y: p.y + ((q.y - p.y) * i) / steps };
+    if (!axes.some(({ a, b, near }) => distance(projectOnSegment(x, a, b).point, x) <= near)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Cria as paredes das sugestões em `layerId` (rascunho de um comando). Cantos e junções em T
+ * viram nós compartilhados; pontas perto de paredes existentes se ligam a elas. Pula trechos que
+ * ficam sobre uma parede existente. Devolve quantas paredes foram criadas.
+ */
+export function createWallsFromSuggestions(
+  doc: ProjectDocument,
+  suggestions: readonly WallSuggestion[],
+  layerId: Id,
+): number {
+  const pieces = splitAtJunctions(suggestions);
+  const { cluster, center } = clusterEnds(pieces);
+  const nodeOf = new Map<number, Id>();
+  let created = 0;
+
+  const endpoint = (c: number): WallEndpoint | null => {
+    const known = nodeOf.get(c);
+    if (known && known in doc.wallNodes) return { kind: 'node', nodeId: known };
+    const at = center(c);
+    return at ? endpointFor(doc, at.point, at.tol) : null;
+  };
+
+  pieces.forEach((piece, i) => {
+    const ca = cluster[2 * i];
+    const cb = cluster[2 * i + 1];
+    if (ca === undefined || cb === undefined || ca === cb) return;
+    const pa = center(ca)?.point;
+    const pb = center(cb)?.point;
+    if (!pa || !pb || distance(pa, pb) < MIN_WALL_LENGTH_MM) return;
+    if (alongExistingWalls(doc, pa, pb, piece.thicknessMm / 2)) return;
+    const from = endpoint(ca);
+    const to = endpoint(cb);
+    if (!from || !to) return;
+    if (from.kind === 'node' && to.kind === 'node' && from.nodeId === to.nodeId) return;
+    const ids = {
+      wall: createId(),
+      fromNode: createId(),
+      toNode: createId(),
+      fromSplit: createId(),
+      toSplit: createId(),
+    };
+    const { startNodeId, endNodeId } = drawWall(doc, {
+      layerId,
+      from,
+      to,
+      thicknessMm: piece.thicknessMm,
+      ids,
+    });
+    nodeOf.set(ca, startNodeId);
+    nodeOf.set(cb, endNodeId);
+    created++;
+  });
+  return created;
+}

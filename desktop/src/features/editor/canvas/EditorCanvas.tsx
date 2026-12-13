@@ -27,6 +27,7 @@ import { finishWallChain, wallToolClick } from '../tools/wall/wallTool';
 import { WallPreview } from '../tools/wall/WallPreview';
 import { useWallTool } from '../tools/wall/useWallTool';
 import { screenToDocument } from '../viewport/viewport';
+import { SuggestionsLayer } from '../../assistant/SuggestionsLayer';
 import { CanvasContextMenu } from './CanvasContextMenu';
 import { ContentLayer } from './ContentLayer';
 import { GridLayer } from './GridLayer';
@@ -65,6 +66,7 @@ export function EditorCanvas() {
   const viewport = useViewportStore((s) => s.viewport);
   const { marquee, onStagePointerDown } = useMarqueeSelection();
   const tool = useUiStore((s) => s.tool);
+  const assistantOpen = useUiStore((s) => s.isAssistantOpen);
 
   usePanZoom(containerRef);
   useWallTool();
@@ -127,6 +129,7 @@ export function EditorCanvas() {
             {tool === 'dimension' && <DimensionPreview viewport={viewport} />}
             {tool === 'furniture' && <FurniturePreview viewport={viewport} />}
             {tool === 'calibrate' && <CalibrationPreview viewport={viewport} />}
+            {assistantOpen && tool !== 'furniture' && <SuggestionsLayer viewport={viewport} />}
           </Stage>
         )}
         <ScaleBar />

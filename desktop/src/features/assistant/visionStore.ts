@@ -16,9 +16,16 @@ let service: VisionService | null = null;
 export function setVisionService(next: VisionService | null) {
   service = next;
   useVisionStore.setState({ status: null, busy: false });
+  onServiceChange?.();
 }
 
-function vision(): VisionService {
+let onServiceChange: (() => void) | null = null;
+/** Quem guarda resultados do serviço anterior (a revisão de paredes) os descarta. */
+export function onVisionServiceChange(listener: () => void) {
+  onServiceChange = listener;
+}
+
+export function vision(): VisionService {
   service ??= createVisionService();
   return service;
 }

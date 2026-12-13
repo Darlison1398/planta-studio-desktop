@@ -32,6 +32,9 @@ export const canvasTheme = {
   snapNode: '#ffb020',
   snapWall: '#3ddc97',
   snapGrid: 'rgba(255, 255, 255, 0.7)',
+  suggestion: '#ff3fb4',
+  suggestionFill: 'rgba(255, 63, 180, 0.28)',
+  suggestionDiscard: 'rgba(255, 120, 120, 0.55)',
   label: '#ffffff',
   labelBackground: 'rgba(20, 22, 28, 0.85)',
 } as const;

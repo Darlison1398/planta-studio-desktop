@@ -64,7 +64,7 @@ desktop/
       layers/            Painel de camadas
       furniture/         Painel do catálogo de móveis (busca, categorias, miniaturas)
       export/            Exportar imagem: diálogo, prévia, renderização fora da tela (ver export.md)
-      assistant/         Painel Assistente: estado do serviço de visão (ver vision.md)
+      assistant/         Painel Assistente: serviço de visão, detecção e revisão de paredes (ver vision.md)
       projects/          Tela inicial, diálogos de projeto, ações (abrir, salvar, duplicar…) e cabeçalho do editor
     domain/              TS puro (ver domain-model.md)
       units/             mm, conversão m/cm/mm, formatação e leitura de medidas
@@ -76,6 +76,7 @@ desktop/
       rooms/             ambientes: regiões, área útil, vínculo com paredes (ver rooms.md)
       dimensions/        cotas: pontas ligadas, encaixe, desenho (ver dimensions.md)
       furniture/         catálogo de móveis embutido, símbolos, camada (ver furniture.md)
+      vision/            paredes detectadas: pixels → mm, criação conectada (ver vision.md)
       persistence/       registros salvos (projeto, revisão, imagem) validados com Zod; regras de nome
       ports/             interfaces para a infraestrutura (ProjectRepository)
     infrastructure/      implementações das portas (ver database.md)
@@ -91,7 +92,7 @@ desktop/
                          arquivos), validate.rs (validação de entradas), export.rs (exportar imagem:
                          diálogo nativo e gravação), vision.rs (serviço de visão), error.rs, ipc_tests.rs
     migrations/          SQL das migrações do banco
-    capabilities/        permissões da janela: core:default, fechar a janela (destroy) e os 16 comandos do app
+    capabilities/        permissões da janela: core:default, fechar a janela (destroy) e os 17 comandos do app
 services/
   vision/                serviço local de visão (Python/FastAPI + OpenCV) — ver vision.md
 docs/

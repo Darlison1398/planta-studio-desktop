@@ -94,6 +94,33 @@ Botão **Assistente** (✨) na barra de ferramentas: painel à esquerda do canva
 a ferramenta Móveis está ativa) com o estado do serviço, **Iniciar / Parar serviço** e **Verificar de novo**.
 Sem instalação, mostra os comandos acima.
 
+## Revisão no editor (5.3)
+
+Com o serviço pronto, a seção **Detectar paredes** do painel:
+
+1. **Imagem:** a selecionada, ou a única do desenho.
+2. **Exige escala calibrada.** Uma imagem só conta como calibrada depois de **Calibrar escala…** ou do campo
+   **Tamanho de 1 pixel** (o comando marca `calibrated: true` no elemento; documentos antigos não têm a marca
+   e pedem calibração). Sem isso, o botão fica desabilitado e o painel oferece **Calibrar escala…**.
+3. **Parâmetros:** Sensibilidade (0–100%), Só paredes retas, Unir através de portas e janelas.
+4. **Detectar paredes:** os segmentos (pixels) viram sugestões no desenho pela posição, tamanho e rotação
+   atuais da imagem (`imagePixelToDocument`); espessura em mm arredondada a 5 mm (25 mm a 1 m).
+5. **Revisão:** faixas rosa na espessura detectada, com o eixo tracejado, por cima de tudo. **Clique numa
+   sugestão** para descartá-la (o clique não chega à ferramenta ativa). **Aceitar todas** ou **Descartar
+   todas** no painel. As sugestões ficam fora do documento (não são salvas), somem se a imagem for apagada
+   ou o projeto trocar, e ficam escondidas enquanto o painel está fechado.
+6. **Aceitar todas:** um comando só, `DetectedWallsAccepted` ("Aceitar N paredes detectadas", um Ctrl+Z),
+   na camada de paredes (criada no mesmo comando se ainda não houver; recusa se estiver bloqueada/oculta):
+   - pontas próximas (até meia espessura) viram um nó só (cantos);
+   - ponta que encosta no meio de outra sugestão divide essa (junção em T);
+   - ponta perto de um nó existente se liga a ele; perto do eixo de uma parede existente (fora de portas e
+     janelas), divide essa parede;
+   - trechos que ficariam todos sobre paredes existentes são pulados (detectar de novo não duplica).
+
+Nos testes e2e o navegador não tem o serviço: `infrastructure/fake/FakeVisionService.ts` devolve paredes
+fixas para a planta de teste. Ele só existe em desenvolvimento e só com `localStorage['planta.fakeVision']
+= '1'`.
+
 ## Código
 
 - `services/vision/`: `planta_vision/app.py` (`create_app(token)`, `/health`), `__main__.py` (porta, aviso,
@@ -102,7 +129,9 @@ Sem instalação, mostra os comandos acima.
   falso (só biblioteca padrão do Python) e um contra o serviço real, fora da rodada padrão:
   `cd src-tauri && cargo test --lib servico_real -- --ignored` (exige o `vision:setup`).
 - Frontend: porta `domain/ports/VisionService.ts`; `infrastructure/tauri/TauriVisionService.ts` (respostas
-  validadas com Zod) e `infrastructure/visionService.ts`; `features/assistant/` (painel e store).
+  validadas com Zod) e `infrastructure/visionService.ts`; `features/assistant/` (painel, store,
+  `wallDetection.ts` com detectar/aceitar/descartar, `SuggestionsLayer.tsx`, `WallDetectionSection.tsx`);
+  `domain/vision/detectedWalls.ts` (conversão px→mm e criação das paredes conectadas).
 
 Limitação: o caminho do serviço é o do repositório (desenvolvimento). Empacotar o serviço junto do instalador
 fica para quando o app for distribuído.

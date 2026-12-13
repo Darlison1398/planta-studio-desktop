@@ -5,6 +5,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import type { VisionStatus } from '@/domain/ports/VisionService';
 import { useUiStore } from '@/stores/uiStore';
 import { refreshVision, startVision, stopVision, useVisionStore } from './visionStore';
+import { WallDetectionSection } from './WallDetectionSection';
 
 const DOT: Record<VisionStatus['state'], string> = {
   unavailable: 'bg-muted',
@@ -57,8 +58,8 @@ function Details({ status }: { status: VisionStatus }) {
 }
 
 /**
- * Painel "Assistente" (docs/vision.md): estado do serviço local de visão, iniciar/parar.
- * A detecção de paredes chega nas próximas tarefas (5.2/5.3).
+ * Painel "Assistente" (docs/vision.md): estado do serviço local de visão, iniciar/parar, e a
+ * detecção de paredes com revisão.
  */
 export function AssistantPanel() {
   const { status, busy } = useVisionStore();
@@ -78,7 +79,7 @@ export function AssistantPanel() {
         <h2 className="text-[11px] font-semibold tracking-wide text-muted uppercase">Assistente</h2>
         <IconButton label="Fechar assistente" icon={X} onClick={close} />
       </div>
-      <div className="space-y-3 p-3 text-xs text-muted">
+      <div className="space-y-3 overflow-y-auto p-3 text-xs text-muted">
         <div className="flex items-center gap-2 text-fg" aria-live="polite">
           <span
             aria-hidden
@@ -109,9 +110,7 @@ export function AssistantPanel() {
             </Button>
           )}
         </div>
-        <p className="border-t border-line pt-3 text-[11px]">
-          A detecção de paredes em plantas importadas chega na próxima etapa.
-        </p>
+        {status?.state === 'ready' && !busy && <WallDetectionSection />}
       </div>
     </aside>
   );

@@ -42,8 +42,14 @@ Comuns a todos: `id`, `layerId`, `name?`, `visible`, `locked`.
 
 ## Operações (`model/operations.ts`)
 
-Funções puras que devolvem um documento novo: `addLayerOnTop`, `addElement`. Lançam erro em uso inválido
-(camada inexistente, id repetido). Na tarefa 2.1 passam a ser executadas como comandos com desfazer/refazer.
+Alterações de um **rascunho** do documento: `addLayerOnTop`, `addElement`. Lançam erro em uso inválido
+(camada inexistente, id repetido). Nunca são chamadas sobre o estado real: rodam dentro de um comando.
+
+## Comandos (`commands/commands.ts`)
+
+Um `Command` é uma alteração com nome: `{ type, label, run(rascunho) }`. Exemplo: `imageImported(camada, imagem)`
+→ tipo `ImageImported`, rótulo "Importar planta.png". Um comando pode combinar várias operações e é desfeito
+como uma unidade. Os tipos crescem com as tarefas (`ElementMoved`… na 2.2, `WallCreated` na 4.1).
 
 ## Imagens (`images/imageFile.ts`)
 

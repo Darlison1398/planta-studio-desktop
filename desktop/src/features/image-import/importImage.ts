@@ -1,3 +1,4 @@
+import { imageImported } from '@/domain/commands/commands';
 import { createLayer } from '@/domain/model/document';
 import { createImageElement } from '@/domain/model/elements';
 import { createId } from '@/domain/model/primitives';
@@ -50,7 +51,7 @@ export async function importImage(file: File, decode: ImageDecoder = decodeWithI
     widthMm,
     heightMm,
   });
-  useDocumentStore.getState().addLayerWithElement(layer, element);
+  useDocumentStore.getState().execute(imageImported(layer, element));
   viewport.fitRect({
     x: center.x - widthMm / 2,
     y: center.y - heightMm / 2,

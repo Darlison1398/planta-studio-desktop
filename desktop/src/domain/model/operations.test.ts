@@ -1,3 +1,4 @@
+import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import { createEmptyDocument, createLayer, parseDocument } from './document';
 import { createImageElement } from './elements';
@@ -16,10 +17,12 @@ function image(layerId: string) {
 }
 
 describe('addLayerOnTop', () => {
-  it('adiciona a camada no topo sem alterar o original', () => {
+  it('adiciona a camada no topo; via Immer o original fica intacto', () => {
     const doc = createEmptyDocument();
     const layer = createLayer('planta.png');
-    const next = addLayerOnTop(doc, layer);
+    const next = produce(doc, (draft) => {
+      addLayerOnTop(draft, layer);
+    });
 
     expect(next.layers.map((l) => l.name)).toEqual(['Camada 1', 'planta.png']);
     expect(doc.layers).toHaveLength(1);
@@ -28,8 +31,10 @@ describe('addLayerOnTop', () => {
 
   it('recusa id de camada repetido', () => {
     const doc = createEmptyDocument();
-    const [existing] = doc.layers;
-    expect(() => existing && addLayerOnTop(doc, existing)).toThrow(/já existe/);
+    const existing = doc.layers[0] ?? createLayer('x');
+    expect(() => {
+      addLayerOnTop(doc, existing);
+    }).toThrow(/já existe/);
   });
 });
 
@@ -39,21 +44,25 @@ describe('addElement', () => {
     const layerId = doc.layers[0]?.id ?? '';
     const first = image(layerId);
     const second = image(layerId);
-    const next = addElement(addElement(doc, first), second);
+    addElement(doc, first);
+    addElement(doc, second);
 
-    expect(next.layers[0]?.elementIds).toEqual([first.id, second.id]);
-    expect(next.elements[second.id]).toEqual(second);
-    expect(parseDocument(next).ok).toBe(true);
-    expect(doc.elements).toEqual({});
-    expect(doc.layers[0]?.elementIds).toEqual([]);
+    expect(doc.layers[0]?.elementIds).toEqual([first.id, second.id]);
+    expect(doc.elements[second.id]).toEqual(second);
+    expect(parseDocument(doc).ok).toBe(true);
   });
 
   it('recusa camada inexistente e elemento repetido', () => {
     const doc = createEmptyDocument();
-    expect(() => addElement(doc, image(createId()))).toThrow(/não existe/);
+    expect(() => {
+      addElement(doc, image(createId()));
+    }).toThrow(/não existe/);
 
     const element = image(doc.layers[0]?.id ?? '');
-    expect(() => addElement(addElement(doc, element), element)).toThrow(/já existe/);
+    addElement(doc, element);
+    expect(() => {
+      addElement(doc, element);
+    }).toThrow(/já existe/);
   });
 });
 

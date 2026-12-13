@@ -5,6 +5,8 @@ import { PropertiesPanel } from '@/features/properties/PropertiesPanel';
 import { useUiStore } from '@/stores/uiStore';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { ToolRail } from './ToolRail';
+import { UndoRedoButtons } from './UndoRedoButtons';
+import { useUndoRedoShortcuts } from './useUndoRedoShortcuts';
 import { CursorReadout } from './CursorReadout';
 import { ZoomControls } from './ZoomControls';
 
@@ -14,10 +16,13 @@ import { ZoomControls } from './ZoomControls';
  */
 export function EditorScreen() {
   const isInspectorOpen = useUiStore((s) => s.isInspectorOpen);
+  useUndoRedoShortcuts();
 
   return (
     <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]">
-      <TopBar />
+      <TopBar>
+        <UndoRedoButtons />
+      </TopBar>
       <div className="flex min-h-0">
         <ToolRail />
         <main aria-label="Área de desenho" className="relative min-w-0 flex-1 bg-canvas">

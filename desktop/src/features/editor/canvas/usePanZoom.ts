@@ -1,16 +1,10 @@
 import { type RefObject, useEffect } from 'react';
+import { isTextInput } from '@/lib/dom';
 import { useViewportStore } from '@/stores/viewportStore';
 import { screenToDocument, wheelZoomFactor } from '../viewport/viewport';
 
 const MIDDLE_BUTTON = 1;
 const LEFT_BUTTON = 0;
-
-function isTextInput(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-  );
-}
 
 /**
  * Navegação no canvas:

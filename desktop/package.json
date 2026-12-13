@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
+    "immer": "^11.2.14",
     "konva": "^10.14.0",
     "lucide-react": "^1.91.0",
     "radix-ui": "^1.8.4",

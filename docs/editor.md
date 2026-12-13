@@ -42,11 +42,32 @@ Fluxo (`features/image-import/`):
 5. **Escala provisória: 1 px = 1 cm.** A medida real virá da calibração (tarefa 4.5).
 6. A vista enquadra a imagem e uma notificação confirma (ou explica o erro).
 
+## Histórico (desfazer/refazer)
+
+- `documentStore.execute(comando)` é **a única forma de alterar o documento**.
+- O Immer roda `comando.run` sobre um rascunho e devolve o documento novo + *patches* (o que mudou) +
+  *patches inversos*. O histórico guarda só os patches, nunca cópias do documento.
+- Desfazer aplica os inversos; refazer reaplica os patches. Uma operação nova descarta o que foi desfeito.
+- Limite: 200 operações. Comando que lança erro ou não muda nada não entra no histórico.
+- Em desenvolvimento e testes, o documento é validado (`parseDocument`) após cada comando; um comando que
+  quebraria a integridade é recusado.
+- Documento e histórico ficam **na mesma store** para mudarem sempre juntos (nunca um sem o outro).
+- O histórico vive só na sessão. O que persiste entre sessões são as revisões salvas (Fase 3).
+- Assets (imagens decodificadas) não entram no histórico: desfazer uma importação remove a camada e o elemento,
+  mas a imagem continua em memória para o refazer funcionar.
+
+| Atalho | Ação |
+|---|---|
+| Ctrl+Z | Desfazer |
+| Ctrl+Shift+Z ou Ctrl+Y | Refazer |
+
+Os atalhos usam a posição da tecla (funcionam em qualquer layout) e são ignorados dentro de campos de texto.
+
 ## Stores
 
 | Store | Conteúdo | Salvo no projeto? |
 |---|---|---|
-| `documentStore` | o `ProjectDocument` aberto | sim (Fase 3) |
+| `documentStore` | o `ProjectDocument` aberto + histórico (past/future) | o documento, na Fase 3 |
 | `viewportStore` | tamanho do canvas, zoom/pan, cursor em mm | não |
 | `uiStore` | painéis abertos | não |
 | `assetStore` | imagens decodificadas desta sessão | os arquivos, na Fase 3 |

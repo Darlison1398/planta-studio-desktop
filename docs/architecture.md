@@ -55,9 +55,11 @@ desktop/
       layers/            Painel de camadas
     domain/              TS puro (ver domain-model.md)
       units/             mm, conversão m/cm/mm, formatação e leitura de medidas
-      model/             esquemas Zod: documento, camadas, elementos; operações puras
+      model/             esquemas Zod: documento, camadas, elementos; operações sobre rascunho
+      commands/          comandos nomeados (unidade do desfazer/refazer)
       images/            formatos e limites de imagens importadas
-    stores/              document, viewport, ui, asset, notification (ver editor.md)
+    lib/                 utilidades sem regra de negócio (ex.: detecção de campo de texto)
+    stores/              document (+ histórico), viewport, ui, asset, notification (ver editor.md)
     styles/              global.css: Tailwind + tokens de tema
     test/                setup do Vitest (jest-dom, cleanup)
   src-tauri/

@@ -1,33 +1,33 @@
-import type { ProjectDocument, Layer } from './document';
+import type { Layer, ProjectDocument } from './document';
 import type { Element } from './elements';
 
 /**
- * Operações sobre o documento. São funções puras: devolvem um documento novo
- * e nunca alteram o recebido. Na tarefa 2.1 passam a ser executadas como
- * comandos, com desfazer/refazer.
+ * Operações sobre o documento, escritas como alterações de um **rascunho**.
+ * Nunca são aplicadas ao estado real diretamente: o editor as executa dentro de
+ * um comando (domain/commands), e o Immer produz um documento novo e registra
+ * o que mudou para desfazer/refazer.
+ *
+ * Lançam erro em uso inválido (camada inexistente, id repetido); nesse caso
+ * o comando inteiro é descartado e o documento fica como estava.
  */
 
 /** Adiciona uma camada no topo da pilha. */
-export function addLayerOnTop(doc: ProjectDocument, layer: Layer): ProjectDocument {
+export function addLayerOnTop(doc: ProjectDocument, layer: Layer): void {
   if (doc.layers.some((l) => l.id === layer.id)) {
     throw new Error(`Camada ${layer.id} já existe`);
   }
-  return { ...doc, layers: [...doc.layers, layer] };
+  doc.layers.push(layer);
 }
 
 /** Adiciona um elemento no topo da camada indicada em `element.layerId`. */
-export function addElement(doc: ProjectDocument, element: Element): ProjectDocument {
+export function addElement(doc: ProjectDocument, element: Element): void {
   if (element.id in doc.elements) {
     throw new Error(`Elemento ${element.id} já existe`);
   }
-  const layerIndex = doc.layers.findIndex((l) => l.id === element.layerId);
-  const layer = doc.layers[layerIndex];
+  const layer = doc.layers.find((l) => l.id === element.layerId);
   if (!layer) {
     throw new Error(`Camada ${element.layerId} não existe`);
   }
-  const layers = doc.layers.with(layerIndex, {
-    ...layer,
-    elementIds: [...layer.elementIds, element.id],
-  });
-  return { ...doc, layers, elements: { ...doc.elements, [element.id]: element } };
+  layer.elementIds.push(element.id);
+  doc.elements[element.id] = element;
 }

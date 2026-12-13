@@ -1,7 +1,12 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Tooltip } from 'radix-ui';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { imageImported } from '@/domain/commands/commands';
+import { createLayer } from '@/domain/model/document';
+import { createImageElement } from '@/domain/model/elements';
+import { createId } from '@/domain/model/primitives';
+import { useDocumentStore } from '@/stores/documentStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useViewportStore } from '@/stores/viewportStore';
 import { EditorScreen } from './EditorScreen';
@@ -12,6 +17,20 @@ vi.mock('./canvas/EditorCanvas', () => ({ EditorCanvas: () => null }));
 
 const initialUiState = useUiStore.getState();
 const initialViewportState = useViewportStore.getState();
+const initialDocumentState = useDocumentStore.getState();
+
+function importLayer(name: string) {
+  const layer = createLayer(name);
+  const image = createImageElement({
+    layerId: layer.id,
+    assetId: createId(),
+    name,
+    center: { x: 0, y: 0 },
+    widthMm: 1000,
+    heightMm: 1000,
+  });
+  useDocumentStore.getState().execute(imageImported(layer, image));
+}
 
 function renderEditor() {
   return render(
@@ -25,6 +44,7 @@ describe('EditorScreen', () => {
   beforeEach(() => {
     useUiStore.setState(initialUiState, true);
     useViewportStore.setState(initialViewportState, true);
+    useDocumentStore.setState(initialDocumentState, true);
     useViewportStore.getState().setSize({ width: 800, height: 600 });
   });
 
@@ -60,5 +80,49 @@ describe('EditorScreen', () => {
     expect(screen.getByRole('button', { name: '80%' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '80%' }));
     expect(screen.getByRole('button', { name: '100%' })).toBeInTheDocument();
+  });
+
+  it('desfaz e refaz pelos botões, mostrando a operação no rótulo', async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    expect(screen.getByRole('button', { name: 'Nada para desfazer' })).toBeDisabled();
+
+    act(() => {
+      importLayer('planta.png');
+    });
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Desfazer: Importar planta.png (Ctrl+Z)' }),
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+
+    await user.click(
+      screen.getByRole('button', { name: 'Refazer: Importar planta.png (Ctrl+Shift+Z)' }),
+    );
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+  });
+
+  it('desfaz e refaz pelo teclado, exceto dentro de campos de texto', async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    act(() => {
+      importLayer('planta.png');
+    });
+
+    await user.keyboard('{Control>}z{/Control}');
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    await user.keyboard('{Control>}z{/Control}');
+    await user.keyboard('{Control>}y{/Control}');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+
+    const input = document.createElement('input');
+    document.body.append(input);
+    input.focus();
+    await user.keyboard('{Control>}z{/Control}');
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    input.remove();
   });
 });

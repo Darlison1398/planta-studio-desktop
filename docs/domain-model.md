@@ -1,0 +1,44 @@
+# Modelo de domínio
+
+Código em `desktop/src/domain/`. TypeScript puro: sem React, Konva, Tauri ou Zustand.
+Os **esquemas Zod são a fonte dos tipos** (`z.infer`), então tipo e validação nunca divergem.
+
+## Unidades (`units/length.ts`)
+
+- Tudo no documento é **milímetro** (`Mm`). Valores convertidos são arredondados a 0,001 mm.
+- `formatLength(mm, unidade)` → texto para a tela: `3,00 m`, `80 cm`, `120 mm` (pt-BR, sem separador de milhar).
+- `parseLength(texto, unidadePadrão)` → mm. Aceita `3,5`, `3.5`, `,8`, `350cm`, `0,80 m`, `120 mm`.
+  Sem unidade, usa a padrão. Não aceita separador de milhar (`1.200` = 1,2).
+- Pixels de tela não pertencem ao domínio: a conversão mm ↔ tela fica na viewport (tarefa 1.4).
+
+## Documento (`model/document.ts`)
+
+```
+ProjectDocument
+  schemaVersion: 1          → migrações entram em parseDocument quando houver v2
+  id                        → igual ao id do projeto (nome e datas ficam no SQLite)
+  settings { displayUnit: 'm'|'cm', gridMm, snapToGrid }
+  layers: Layer[]           → do fundo para o topo; mínimo 1
+     Layer { id, name, visible, locked, opacity, elementIds[] (fundo → topo) }
+  elements: { [id]: Element }
+```
+
+`parseDocument(dados)` é a única porta de entrada para dados externos (arquivo, banco).
+Além da forma, ela valida a **integridade referencial**: cada elemento está em exatamente uma
+camada, que é a indicada no seu `layerId`, e toda referência aponta para algo existente.
+
+## Elementos (`model/elements.ts`)
+
+União discriminada por `type`. Cada tipo entra na tarefa que o implementa.
+
+| Tipo | Tarefa | Campos próprios |
+|---|---|---|
+| `image` | 1.3 | `assetId`, `transform`, `widthMm`, `heightMm`, `opacity` |
+| `wall`, `door`, `window` | 4.1–4.2 | (planejado) |
+| `room`, `dimension`, `text` | 4.3 | (planejado) |
+| `furniture` | 4.4 | (planejado) |
+
+Comuns a todos: `id`, `layerId`, `name?`, `visible`, `locked`.
+
+**Convenção de `transform`:** `x`/`y` são o **centro** do elemento, em mm. A rotação (graus,
+sentido horário) é em torno do centro, então girar não muda a posição.

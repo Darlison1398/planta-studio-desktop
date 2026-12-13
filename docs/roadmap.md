@@ -5,7 +5,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 ## Fase 1 — Fundação
 - [x] 1.1 Esqueleto: git, Tauri 2 + React + TS estrito + Vite, ESLint, Prettier, Vitest
 - [x] 1.2 Layout do editor (barra superior, ferramentas, canvas, painéis), tema escuro, Tailwind + Radix
-- [ ] 1.3 Modelo de domínio inicial (esquemas Zod, unidades e conversões) com testes
+- [x] 1.3 Modelo de domínio inicial (esquemas Zod, unidades e conversões) com testes
 - [ ] 1.4 Viewport Konva: zoom no cursor, pan, grade adaptativa, indicador de escala
 - [ ] 1.5 Importar imagem (diálogo nativo, validação) e exibir como elemento (sem salvar)
 

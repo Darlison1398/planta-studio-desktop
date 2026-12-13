@@ -49,6 +49,9 @@ desktop/
       editor/            EditorScreen: composição da tela do editor
       properties/        Painel de propriedades
       layers/            Painel de camadas
+    domain/              TS puro (ver domain-model.md)
+      units/             mm, conversão m/cm/mm, formatação e leitura de medidas
+      model/             esquemas Zod: documento, camadas, elementos
     stores/              uiStore (estado de interface, não salvo no projeto)
     styles/              global.css: Tailwind + tokens de tema
     test/                setup do Vitest (jest-dom, cleanup)
@@ -63,4 +66,4 @@ docs/
 - **Tema:** as cores são variáveis CSS (`--ps-*`) mapeadas para classes Tailwind (`bg-panel`, `text-muted`, `border-line`…). Os componentes nunca usam cores fixas, e um tema claro só precisará redefinir as variáveis.
 - **Sem botões fictícios:** a barra de ferramentas recebe cada ferramenta só quando ela funciona. Painéis sem conteúdo mostram o estado real ("Nenhum elemento selecionado").
 
-As pastas `domain/` e `infrastructure/` serão criadas quando a primeira tarefa precisar delas.
+A pasta `infrastructure/` será criada quando a primeira tarefa precisar delas.

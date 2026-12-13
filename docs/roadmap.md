@@ -24,7 +24,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 4.1a Paredes: desenhar (grafo, junções L/T/cruz, encaixes, comprimento digitado) — ver walls.md
 - [x] 4.1b Paredes: editar (selecionar, arrastar paredes e nós, propriedades, apagar)
 - [x] 4.2a Portas e janelas: modelo, vão na parede, desenho, posicionar — ver openings.md
-- [ ] 4.2b Portas e janelas: arrastar na parede, propriedades, distâncias, inverter
+- [x] 4.2b Portas e janelas: arrastar na parede, propriedades, distâncias, inverter
 - [ ] 4.3 Ambientes (polígono, área) e cotas
 - [ ] 4.4 Catálogo de móveis
 - [ ] 4.5 Calibração de escala de imagem; exportação PNG/JPG

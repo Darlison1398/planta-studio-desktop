@@ -91,6 +91,51 @@ export function placeOpening(doc: ProjectDocument, opening: OpeningElement): voi
   layer.elementIds.splice(layer.elementIds.indexOf(wall.id) + 1, 0, opening.id);
 }
 
+/** Limites aceitos na edição (mm). */
+export const OPENING_LIMITS = { minWidth: 100, minHeight: 100 } as const;
+
+export interface OpeningPatch {
+  offsetMm?: number;
+  widthMm?: number;
+  heightMm?: number;
+  sillHeightMm?: number;
+  hinge?: OpeningElement['hinge'];
+  swing?: OpeningElement['swing'];
+}
+
+/**
+ * Altera uma abertura. Recusa (WallError) medidas fora dos limites, abertura que não cabe ou
+ * sobrepõe outra, e topo (peitoril + altura) acima da altura da parede.
+ */
+export function updateOpening(doc: ProjectDocument, id: Id, patch: OpeningPatch): void {
+  const opening = doc.elements[id];
+  if (opening?.type !== 'opening') throw new WallError('Porta ou janela inexistente');
+  const wall = doc.elements[opening.wallId];
+  if (wall?.type !== 'wall') throw new WallError('Parede inexistente');
+  const next = { ...opening, ...patch };
+  if (!(next.widthMm >= OPENING_LIMITS.minWidth)) throw new WallError('Largura mínima: 10 cm');
+  if (!(next.heightMm >= OPENING_LIMITS.minHeight)) throw new WallError('Altura mínima: 10 cm');
+  if (!(next.sillHeightMm >= 0)) throw new WallError('O peitoril não pode ser negativo');
+  if (next.sillHeightMm + next.heightMm > wall.heightMm + OPENING_EPSILON_MM) {
+    throw new WallError('Passa da altura da parede');
+  }
+  const problem = openingProblem(doc, wall, next.offsetMm, next.widthMm, id);
+  if (problem) throw new WallError(problem);
+  opening.offsetMm = roundMm(next.offsetMm);
+  opening.widthMm = roundMm(next.widthMm);
+  opening.heightMm = roundMm(next.heightMm);
+  opening.sillHeightMm = roundMm(next.sillHeightMm);
+  opening.hinge = next.hinge;
+  opening.swing = next.swing;
+}
+
+/** Comprimento da parede de uma abertura (para converter distâncias até as pontas). */
+export function hostLength(doc: ProjectDocument, opening: OpeningElement): number {
+  const wall = doc.elements[opening.wallId];
+  const frame = wall?.type === 'wall' ? wallFrame(doc, wall) : null;
+  return frame?.length ?? 0;
+}
+
 /** Depois de mudar a geometria: toda abertura ainda cabe na parede dela? */
 export function assertOpeningsFit(doc: ProjectDocument): void {
   for (const o of openings(doc)) {

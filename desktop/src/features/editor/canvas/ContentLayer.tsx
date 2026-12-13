@@ -67,8 +67,9 @@ export function ContentLayer({ viewport, ref }: { viewport: Viewport; ref?: Ref<
           {layer.elementIds.map((id) => {
             const element = document.elements[id];
             const symbol = display.symbols.get(id);
-            return element?.type === 'opening' && symbol ? (
-              <OpeningNode key={id} element={element} symbol={symbol} />
+            const gap = display.gaps.get(id);
+            return element?.type === 'opening' && symbol && gap ? (
+              <OpeningNode key={id} element={element} symbol={symbol} gap={gap} />
             ) : null;
           })}
         </Group>

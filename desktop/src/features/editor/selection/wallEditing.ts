@@ -1,7 +1,7 @@
 import type Konva from 'konva';
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { selectionMoved, wallNodeMoved } from '@/domain/commands/commands';
+import { openingChanged, selectionMoved, wallNodeMoved } from '@/domain/commands/commands';
 import type { ProjectDocument } from '@/domain/model/document';
 import { isTransformable, type Element } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
@@ -11,6 +11,8 @@ import { roundMm } from '@/domain/units/length';
 import { nodesOfWalls, type NodeDropTarget } from '@/domain/walls/edit';
 import { distance, wallsAtNode } from '@/domain/walls/geometry';
 import { WallError } from '@/domain/walls/operations';
+import { snapOffset } from '@/domain/walls/openingPlacement';
+import { openingProblem, toFrame, wallFrame } from '@/domain/walls/openings';
 import { snapWallPoint, type WallSnap } from '@/domain/walls/snap';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
@@ -29,7 +31,9 @@ export type EditPreview =
   /** Mover a seleção: imagens e nós das paredes deslocados por `delta`. */
   | { kind: 'move'; delta: Point; nodeIds: ReadonlySet<Id>; imageIds: ReadonlySet<Id> }
   /** Arrastar um canto. */
-  | { kind: 'node'; nodeId: Id; snap: WallSnap };
+  | { kind: 'node'; nodeId: Id; snap: WallSnap }
+  /** Deslizar uma porta/janela ao longo da parede; `problem` se não puder ficar ali. */
+  | { kind: 'opening'; id: Id; offsetMm: number; problem: string | null };
 
 export const useEditPreviewStore = create<{ preview: EditPreview | null }>()(() => ({
   preview: null,
@@ -42,6 +46,11 @@ const setPreview = (preview: EditPreview | null) => {
 /** Documento com a prévia aplicada (cópia rasa; o original não muda). */
 export function applyPreview(doc: ProjectDocument, preview: EditPreview | null): ProjectDocument {
   if (!preview) return doc;
+  if (preview.kind === 'opening') {
+    const o = doc.elements[preview.id];
+    if (o?.type !== 'opening') return doc;
+    return { ...doc, elements: { ...doc.elements, [o.id]: { ...o, offsetMm: preview.offsetMm } } };
+  }
   const wallNodes = { ...doc.wallNodes };
   if (preview.kind === 'node') {
     const node = wallNodes[preview.nodeId];
@@ -242,6 +251,55 @@ export function startNodeDrag(stage: Konva.Stage, nodeId: Id) {
     (evt) => {
       setPreview(null);
       if (evt && snap) commitNodeDrop(nodeId, snap);
+    },
+  );
+}
+
+/**
+ * Começa a deslizar uma porta/janela ao longo da parede, a partir do ponto pressionado.
+ * Encaixa no centro da parede e na grade (Alt solta); ao soltar, um comando — ou um aviso, se
+ * sobrepuser outra abertura.
+ */
+export function startOpeningDrag(stage: Konva.Stage, id: Id, start: Point) {
+  const { document } = useDocumentStore.getState();
+  const opening = document.elements[id];
+  const wall = opening?.type === 'opening' ? document.elements[opening.wallId] : undefined;
+  const frame = wall?.type === 'wall' ? wallFrame(document, wall) : null;
+  if (opening?.type !== 'opening' || wall?.type !== 'wall' || !frame) return;
+  const grab = toFrame(frame, start).u - opening.offsetMm;
+  const what = opening.kind === 'door' ? 'porta' : 'janela';
+  let target: { offsetMm: number; problem: string | null } | null = null;
+  pointerDrag(
+    stage,
+    (point, evt) => {
+      const { settings } = useDocumentStore.getState().document;
+      const scale = useViewportStore.getState().viewport.scale;
+      const { offsetMm } = snapOffset(frame, toFrame(frame, point).u - grab, opening.widthMm, {
+        toleranceMm: evt.altKey ? 0 : SNAP_TOLERANCE_PX / scale,
+        gridMm: settings.snapToGrid && !evt.altKey ? settings.gridMm : null,
+      });
+      const problem = openingProblem(document, wall, offsetMm, opening.widthMm, id);
+      target = { offsetMm, problem };
+      setPreview({ kind: 'opening', id, offsetMm, problem });
+    },
+    (evt) => {
+      setPreview(null);
+      if (!evt || !target || Math.abs(target.offsetMm - opening.offsetMm) < 0.001) return;
+      if (target.problem) {
+        useNotificationStore.getState().notify({
+          kind: 'error',
+          title: `Não foi possível mover a ${what}`,
+          description: target.problem,
+        });
+        return;
+      }
+      try {
+        useDocumentStore
+          .getState()
+          .execute(openingChanged(id, { offsetMm: target.offsetMm }, `Mover ${what}`));
+      } catch (error) {
+        notifyError(`Não foi possível mover a ${what}`, error);
+      }
     },
   );
 }

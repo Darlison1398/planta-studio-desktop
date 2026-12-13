@@ -1,6 +1,6 @@
 import type { DocumentSettings, Layer, ProjectDocument } from '../model/document';
 import type { Element, ImageElement, OpeningElement } from '../model/elements';
-import { placeOpening } from '../walls/openings';
+import { placeOpening, updateOpening, type OpeningPatch } from '../walls/openings';
 import {
   duplicateWalls,
   moveNode,
@@ -46,6 +46,7 @@ export type CommandType =
   | 'WallNodeMoved'
   | 'WallChanged'
   | 'OpeningPlaced'
+  | 'OpeningChanged'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -362,6 +363,38 @@ export function openingPlaced(opening: OpeningElement): Command {
     label: opening.kind === 'door' ? 'Colocar porta' : 'Colocar janela',
     run: (draft) => {
       placeOpening(draft, opening);
+    },
+  };
+}
+
+/** Altera uma porta/janela (posição, medidas, lados); `label` vai para o histórico. */
+export function openingChanged(id: Id, patch: OpeningPatch, label: string): Command {
+  return {
+    type: 'OpeningChanged',
+    label,
+    run: (draft) => {
+      updateOpening(draft, id, patch);
+    },
+  };
+}
+
+/** Inverte o lado de abertura (`swing`) ou a dobradiça (`hinge`) das portas/janelas indicadas. */
+export function openingsFlipped(
+  ids: readonly Id[],
+  which: 'swing' | 'hinge',
+  label: string,
+): Command {
+  return {
+    type: 'OpeningChanged',
+    label,
+    run: (draft) => {
+      for (const id of ids) {
+        const o = draft.elements[id];
+        if (o?.type !== 'opening') continue;
+        if (which === 'swing')
+          updateOpening(draft, id, { swing: o.swing === 'left' ? 'right' : 'left' });
+        else updateOpening(draft, id, { hinge: o.hinge === 'start' ? 'end' : 'start' });
+      }
     },
   };
 }

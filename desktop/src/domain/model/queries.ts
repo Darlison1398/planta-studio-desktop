@@ -3,13 +3,10 @@ import type { ProjectDocument } from './document';
 import type { Element } from './elements';
 import type { Id } from './primitives';
 
-/**
- * Elemento visível e desbloqueado, numa camada visível e desbloqueada.
- * Portas e janelas ainda não são selecionáveis: a edição delas chega na tarefa 4.2b.
- */
+/** Elemento visível e desbloqueado, numa camada visível e desbloqueada. */
 export function isSelectable(doc: ProjectDocument, id: Id): boolean {
   const element = doc.elements[id];
-  if (!element?.visible || element.locked || element.type === 'opening') return false;
+  if (!element?.visible || element.locked) return false;
   const layer = doc.layers.find((l) => l.id === element.layerId);
   return !!layer && layer.visible && !layer.locked;
 }

@@ -5,6 +5,7 @@ import { useSelection } from '@/features/editor/selection/useSelection';
 import { useDocumentStore } from '@/stores/documentStore';
 import { DocumentSettingsSection } from './DocumentSettingsSection';
 import { ElementProperties } from './ElementProperties';
+import { OpeningProperties } from './OpeningProperties';
 import { WallProperties } from './WallProperties';
 
 /**
@@ -29,6 +30,7 @@ export function PropertiesPanel() {
         <ElementProperties key={element.id} element={element} />
       )}
       {walls && <WallProperties walls={walls} />}
+      {element?.type === 'opening' && <OpeningProperties key={element.id} opening={element} />}
       {selection.length > 1 && !walls && (
         <PanelEmptyState>
           {selection.length} elementos selecionados. Arraste para mover todos juntos.

@@ -106,4 +106,5 @@ Decisões em `docs/openings.md`. `openings.ts`: referencial da parede (`wallFram
 `openingProblem` (cabe? sobrepõe?), `placeOpening`, `assertOpeningsFit` (chamada pelas operações de edição de
 parede), `openingCenters`/`reattachOpenings` (dividir e reunir), `cutOutline` (vãos) e `openingSymbol`.
 `openingPlacement.ts`: onde a abertura cai com o cursor. `display.ts`: pedaços e símbolos para o canvas.
-`WallError` mora em `walls/errors.ts`. Comando `openingPlaced`.
+`WallError` mora em `walls/errors.ts`. Comandos `openingPlaced`, `openingChanged` (`updateOpening`, com
+limites e checagem da altura da parede) e `openingsFlipped`.

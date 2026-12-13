@@ -3,6 +3,7 @@ import {
   elementsGeometryChanged,
   elementsRemoved,
   elementsReordered,
+  openingsFlipped,
 } from '@/domain/commands/commands';
 import { isTransformable, type Element, type TransformableElement } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
@@ -128,4 +129,21 @@ export function reorderSelection(direction: 1 | -1) {
       describeElements(elements),
     ),
   );
+}
+
+/** Portas na seleção (só portas têm lado de abertura e dobradiça). */
+export function selectedDoorIds(): string[] {
+  const { elements } = useDocumentStore.getState().document;
+  return getSelection().filter((id) => {
+    const el = elements[id];
+    return el?.type === 'opening' && el.kind === 'door';
+  });
+}
+
+/** Inverte o lado de abertura ou a dobradiça das portas selecionadas (um Ctrl+Z). */
+export function flipSelectedOpenings(which: 'swing' | 'hinge') {
+  const ids = selectedDoorIds();
+  if (ids.length === 0) return;
+  const label = which === 'swing' ? 'Inverter lado de abertura' : 'Inverter dobradiça';
+  useDocumentStore.getState().execute(openingsFlipped(ids, which, label));
 }

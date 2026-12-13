@@ -28,6 +28,28 @@ export interface PlacementOptions {
   gridMm: number | null;
 }
 
+/**
+ * Posição ao longo da parede: encaixa no centro (dentro da tolerância), senão na grade; fica
+ * sempre inteira dentro da parede (se couber).
+ */
+export function snapOffset(
+  frame: WallFrame,
+  u: number,
+  widthMm: number,
+  options: PlacementOptions,
+): { offsetMm: number; centered: boolean } {
+  const center = frame.length / 2;
+  let offset = u;
+  const centered = Math.abs(offset - center) <= options.toleranceMm;
+  if (centered) offset = center;
+  else if (options.gridMm) offset = Math.round(offset / options.gridMm) * options.gridMm;
+  offset = Math.min(
+    Math.max(offset, widthMm / 2),
+    Math.max(widthMm / 2, frame.length - widthMm / 2),
+  );
+  return { offsetMm: offset, centered };
+}
+
 /** Paredes que aceitam aberturas: visíveis, desbloqueadas, em camada visível e desbloqueada. */
 function editableWallIds(doc: ProjectDocument): Set<Id> {
   const ids = new Set<Id>();
@@ -71,15 +93,7 @@ export function openingPlacementAt(
   const { frame } = best;
   const widthMm = OPENING_DEFAULTS[kind].widthMm;
   const center = frame.length / 2;
-  let offset = best.u;
-  const centered = Math.abs(offset - center) <= options.toleranceMm;
-  if (centered) offset = center;
-  else if (options.gridMm) offset = Math.round(offset / options.gridMm) * options.gridMm;
-  // Inteira dentro da parede (se couber).
-  offset = Math.min(
-    Math.max(offset, widthMm / 2),
-    Math.max(widthMm / 2, frame.length - widthMm / 2),
-  );
+  const { offsetMm: offset, centered } = snapOffset(frame, best.u, widthMm, options);
 
   const wall = doc.elements[best.wallId];
   const problem =

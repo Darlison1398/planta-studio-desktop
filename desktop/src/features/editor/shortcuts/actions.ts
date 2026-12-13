@@ -10,8 +10,10 @@ import {
   canReorderSelection,
   deleteSelection,
   duplicateSelection,
+  flipSelectedOpenings,
   nudgeSelection,
   reorderSelection,
+  selectedDoorIds,
 } from '../selection/editSelection';
 import { getSelection } from '../selection/useSelection';
 import { MAX_SCALE, MIN_SCALE } from '../viewport/viewport';
@@ -107,6 +109,26 @@ export const editorActions: EditorAction[] = [
     keys: [{ code: 'KeyJ' }],
     run: () => {
       selectTool('window');
+    },
+  },
+  {
+    id: 'opening-flip-swing',
+    label: 'Inverter lado de abertura',
+    group: 'Edição',
+    keys: [{ code: 'KeyF' }],
+    isEnabled: () => selectedDoorIds().length > 0,
+    run: () => {
+      flipSelectedOpenings('swing');
+    },
+  },
+  {
+    id: 'opening-flip-hinge',
+    label: 'Inverter dobradiça',
+    group: 'Edição',
+    keys: [{ code: 'KeyF', shift: true }],
+    isEnabled: () => selectedDoorIds().length > 0,
+    run: () => {
+      flipSelectedOpenings('hinge');
     },
   },
   {

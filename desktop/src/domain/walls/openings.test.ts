@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   elementsDuplicated,
   elementsRemoved,
+  openingChanged,
   openingPlaced,
   selectionMoved,
   wallDrawn,
@@ -234,5 +235,24 @@ describe('posicionar abertura com o cursor', () => {
       for (const l of d.layers) l.locked = true;
     });
     expect(openingPlacementAt(locked, { x: 3000, y: 0 }, 'door', opts)).toBeNull();
+  });
+});
+
+describe('editar abertura', () => {
+  const door = (doc: ProjectDocument) => openings(doc)[0] ?? raise('sem porta');
+
+  it('muda posição, medidas e lados; recusa o que não cabe', () => {
+    let doc = place(place(straight(), 'door', 1000), 'window', 3000);
+    const id = door(doc).id;
+    doc = run(
+      doc,
+      openingChanged(id, { offsetMm: 1500, widthMm: 900, swing: 'right', hinge: 'end' }, 'x'),
+    );
+    expect(door(doc)).toMatchObject({ offsetMm: 1500, widthMm: 900, swing: 'right', hinge: 'end' });
+    expect(() => run(doc, openingChanged(id, { widthMm: 2000 }, 'x'))).toThrow(/Sobrepõe/);
+    expect(() => run(doc, openingChanged(id, { offsetMm: 200 }, 'x'))).toThrow(/Não cabe/);
+    expect(() => run(doc, openingChanged(id, { widthMm: 50 }, 'x'))).toThrow(/Largura mínima/);
+    expect(() => run(doc, openingChanged(id, { heightMm: 2800 }, 'x'))).toThrow(/altura da parede/);
+    expect(() => run(doc, openingChanged(id, { sillHeightMm: -1 }, 'x'))).toThrow(/negativo/);
   });
 });

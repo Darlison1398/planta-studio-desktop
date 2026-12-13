@@ -72,3 +72,55 @@ test('apagar a parede apaga as aberturas; ficam salvas ao reabrir', async ({ pag
   expect(await count(page, '.opening')).toBe(0);
   expect(await count(page, '.wall')).toBe(0);
 });
+
+async function drag(page: Page, from: [number, number], to: [number, number]) {
+  const { x, y } = await canvasCenter(page);
+  await page.mouse.move(x + from[0] / 10, y + from[1] / 10);
+  await page.mouse.down();
+  await page.mouse.move(x + to[0] / 10, y + to[1] / 10, { steps: 8 });
+  await page.mouse.up();
+}
+
+const field = (page: Page, name: string) => page.getByRole('textbox', { name });
+
+test('selecionar porta: arrastar na parede, editar medidas e distâncias, inverter', async ({
+  page,
+}) => {
+  await page.keyboard.press('d');
+  await clickAt(page, [-2000, 0]);
+  await page.keyboard.press('v');
+
+  await clickAt(page, [-2000, 0]);
+  await expect(field(page, 'Largura')).toHaveValue('0,80 m');
+  await expect(field(page, 'Distância à esquerda')).toHaveValue('0,60 m');
+  await expect(field(page, 'Distância à direita')).toHaveValue('4,60 m');
+
+  // Desliza 1 m para a direita (encaixe na grade).
+  await drag(page, [-2000, 0], [-1000, 30]);
+  await expect(field(page, 'Distância à esquerda')).toHaveValue('1,60 m');
+  await expect(page.getByRole('button', { name: 'Desfazer: Mover porta (Ctrl+Z)' })).toBeVisible();
+
+  await field(page, 'Distância à direita').fill('50 cm');
+  await field(page, 'Distância à direita').press('Enter');
+  await expect(field(page, 'Distância à esquerda')).toHaveValue('4,70 m');
+
+  await field(page, 'Largura').fill('90 cm');
+  await field(page, 'Largura').press('Enter');
+  await expect(field(page, 'Distância à direita')).toHaveValue('0,45 m');
+
+  await field(page, 'Altura').fill('3 m');
+  await field(page, 'Altura').press('Enter');
+  await expect(page.getByText('Passa da altura da parede')).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('button', { name: 'Inverter dobradiça' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Desfazer: Inverter dobradiça (Ctrl+Z)' }),
+  ).toBeVisible();
+
+  // Delete apaga só a porta.
+  await clickAt(page, [2100, 0]); // meio da porta (1,65 m a 2,55 m do centro)
+  await page.keyboard.press('Delete');
+  expect(await count(page, '.door')).toBe(0);
+  expect(await count(page, '.wall')).toBe(1);
+});

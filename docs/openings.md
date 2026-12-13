@@ -1,7 +1,7 @@
 # Portas e janelas
 
-Proposta aprovada na tarefa 4.2. Entregas: **4.2a** (modelo, vão, desenho, posicionar — feita) e
-**4.2b** (arrastar ao longo da parede, propriedades, distâncias editáveis, inverter).
+Proposta aprovada na tarefa 4.2. Entregas: **4.2a** (modelo, vão, desenho, posicionar) e **4.2b** (selecionar,
+arrastar ao longo da parede, propriedades, distâncias editáveis, inverter) — as duas feitas.
 
 ## Modelo
 
@@ -50,6 +50,24 @@ giro; janela = as duas faces e a linha do vidro. As linhas de corte dos pedaços
 - Só paredes visíveis e desbloqueadas, em camadas visíveis e desbloqueadas, recebem aberturas.
 - Cada clique coloca uma (uma entrada no Ctrl+Z); a ferramenta continua ativa.
 
-Até a 4.2b, aberturas não são selecionáveis: Ctrl+Z desfaz; apagar a parede as apaga.
+## Edição (4.2b)
+
+Com a ferramenta Selecionar:
+
+- **Clique** seleciona a porta/janela (Shift soma/tira); o retângulo de seleção também pega aberturas. A
+  selecionada ganha o contorno do vão em azul.
+- **Arrastar** desliza ao longo da própria parede (não sai dela), com encaixe no centro e na grade (Alt
+  solta). Sobre outra abertura o contorno fica vermelho e, ao soltar, aparece um aviso e nada muda.
+- **Painel**: nome, largura e altura; peitoril (janelas); **distâncias até as duas pontas** da parede, com o
+  nome do lado como aparece na tela (esquerda/direita, ou acima/abaixo em paredes verticais), sempre
+  esquerda/acima primeiro. Mudar a largura mantém o centro. Medidas do eixo das paredes até a borda da abertura.
+- **Inverter** (portas): lado para onde abre (**F**) e ponta da dobradiça (**Shift+F**), também por botões.
+- Recusas com mensagem no campo: largura ou altura abaixo de 10 cm, peitoril negativo, peitoril + altura
+  acima da altura da parede, não cabe, sobrepõe outra.
+- **Delete** apaga só a abertura (a parede fecha o vão).
+
+Implementação: `updateOpening` e comandos `openingChanged`/`openingsFlipped` no domínio; no canvas,
+`startOpeningDrag` (`selection/wallEditing.ts`, prévia `kind: 'opening'`), `OpeningNode` com área de clique
+no vão, destaque em `WallSelection.tsx`, painel `properties/OpeningProperties.tsx`.
 
 Fora do escopo da 4.2: vãos sem porta, aberturas em duas paredes, esquadrias detalhadas, biblioteca.

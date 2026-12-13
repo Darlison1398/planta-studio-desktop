@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Circle, Group, Line } from 'react-konva';
 import type { Id } from '@/domain/model/primitives';
 import { nodesOfWalls } from '@/domain/walls/edit';
+import { wallDisplay } from '@/domain/walls/display';
 import { wallOutlines } from '@/domain/walls/outline';
 import { useUiStore } from '@/stores/uiStore';
 import { startNodeDrag, useDisplayedDocument, useEditPreviewStore } from '../selection/wallEditing';
@@ -12,6 +13,7 @@ import { canvasTheme } from './canvasTheme';
 const HANDLE_PX = 5;
 
 /**
+ * Portas e janelas selecionadas: contorno do vão (vermelho ao arrastar para onde não cabe).
  * Paredes selecionadas, em coordenadas de tela: contorno de destaque e uma alça em cada canto.
  * Arrastar uma alça move o canto (as paredes dele esticam); soltar sobre outro canto une os
  * dois, sobre outra parede cria um T.
@@ -24,8 +26,13 @@ export function WallSelection({ selection, viewport }: { selection: Id[]; viewpo
     () => selection.filter((id) => document.elements[id]?.type === 'wall'),
     [selection, document],
   );
+  const openingIds = useMemo(
+    () => selection.filter((id) => document.elements[id]?.type === 'opening'),
+    [selection, document],
+  );
   const outlines = useMemo(() => wallOutlines(document), [document]);
-  if (wallIds.length === 0) return null;
+  const gaps = useMemo(() => wallDisplay(document).gaps, [document]);
+  if (wallIds.length === 0 && openingIds.length === 0) return null;
 
   const toScreen = (points: { x: number; y: number }[]) =>
     points.flatMap((p) => {
@@ -43,6 +50,21 @@ export function WallSelection({ selection, viewport }: { selection: Id[]; viewpo
 
   return (
     <Group>
+      {openingIds.map((id) => {
+        const gap = gaps.get(id);
+        const invalid = preview?.kind === 'opening' && preview.id === id && preview.problem;
+        return gap ? (
+          <Line
+            key={id}
+            name="opening-selection"
+            points={toScreen(gap)}
+            closed
+            stroke={invalid ? canvasTheme.openingPreviewInvalid : canvasTheme.selection}
+            strokeWidth={2}
+            listening={false}
+          />
+        ) : null;
+      })}
       {wallIds.map((id) => {
         const outline = outlines.get(id);
         return outline ? (

@@ -11,7 +11,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 
 ## Fase 2 — Editor gráfico
 - [x] 2.1 Comandos com desfazer/refazer (histórico dentro da documentStore)
-- [ ] 2.2 Seleção (clique e retângulo), mover, redimensionar, rotacionar, snap
+- [x] 2.2 Seleção (clique e retângulo), mover, redimensionar, rotacionar, snap
 - [ ] 2.3 Painel de camadas e painel de propriedades (entrada em m/cm)
 - [ ] 2.4 Atalhos de teclado e menu de contexto
 

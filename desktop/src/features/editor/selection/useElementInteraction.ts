@@ -1,0 +1,90 @@
+import type { KonvaEventObject } from 'konva/lib/Node';
+import type { Vector2d } from 'konva/lib/types';
+import { rotatedHalfExtents } from '@/domain/geometry/bounds';
+import { snapCenterToGrid } from '@/domain/geometry/snap';
+import type { ImageElement } from '@/domain/model/elements';
+import type { GeometryChange } from '@/domain/model/operations';
+import { useDocumentStore } from '@/stores/documentStore';
+import { useSelectionStore } from '@/stores/selectionStore';
+import { useViewportStore } from '@/stores/viewportStore';
+import { documentToScreen, screenToDocument } from '../viewport/viewport';
+import { commitGeometry } from './editSelection';
+import { dragSession } from './dragSession';
+import { getSelection } from './useSelection';
+
+/** Elementos com posição/tamanho livres (hoje: imagens; depois móveis, textos…). */
+type PositionedElement = ImageElement;
+
+/**
+ * Props de interação para o nó Konva de um elemento:
+ * clique seleciona (Shift alterna), arrastar move com encaixe na grade (Alt desliga o encaixe)
+ * e, ao soltar, registra um único comando para todos os selecionados.
+ */
+export function useElementInteraction(element: PositionedElement) {
+  const { id } = element;
+
+  const snap = (pos: Vector2d, evt: MouseEvent | undefined): Vector2d => {
+    const { settings } = useDocumentStore.getState().document;
+    if (!settings.snapToGrid || evt?.altKey) return pos;
+    const { viewport } = useViewportStore.getState();
+    const half = rotatedHalfExtents(
+      element.widthMm,
+      element.heightMm,
+      element.transform.rotationDeg,
+    );
+    const center = snapCenterToGrid(screenToDocument(pos, viewport), half, settings.gridMm);
+    return documentToScreen(center, viewport);
+  };
+
+  return {
+    id,
+    draggable: true,
+
+    onPointerDown: (e: KonvaEventObject<PointerEvent>) => {
+      if (e.evt.button !== 0) return;
+      e.cancelBubble = true; // não inicia a seleção por retângulo
+      dragSession.press(id);
+      const selection = useSelectionStore.getState();
+      if (e.evt.shiftKey) selection.toggle(id);
+      else if (!getSelection().includes(id)) selection.setSelection([id]);
+    },
+
+    onDragStart: (e: KonvaEventObject<DragEvent>) => {
+      const node = e.target;
+      // Shift+clique pode ter acabado de remover este elemento da seleção.
+      if (!getSelection().includes(id)) {
+        node.stopDrag();
+        return;
+      }
+      const layer = node.getLayer();
+      const positions = new Map<string, Vector2d>();
+      for (const selectedId of getSelection()) {
+        const other = layer?.findOne((n: { id: () => string }) => n.id() === selectedId);
+        if (other) positions.set(selectedId, other.getAbsolutePosition());
+      }
+      dragSession.begin(id, positions);
+    },
+
+    dragBoundFunc: (pos: Vector2d, evt: MouseEvent | undefined) =>
+      dragSession.bound(id, pos, (p) => snap(p, evt)),
+
+    onDragEnd: (e: KonvaEventObject<DragEvent>) => {
+      if (!dragSession.end(id)) return;
+      const layer = e.target.getLayer();
+      const { elements } = useDocumentStore.getState().document;
+      const changes: GeometryChange[] = [];
+      for (const selectedId of getSelection()) {
+        const node = layer?.findOne((n: { id: () => string }) => n.id() === selectedId);
+        const el = elements[selectedId];
+        if (!node || !el) continue;
+        changes.push({
+          id: selectedId,
+          transform: { ...el.transform, x: node.x(), y: node.y() },
+          widthMm: el.widthMm,
+          heightMm: el.heightMm,
+        });
+      }
+      commitGeometry('ElementMoved', changes);
+    },
+  };
+}

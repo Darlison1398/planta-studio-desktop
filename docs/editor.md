@@ -23,11 +23,42 @@ Fixas e técnicas (as camadas do usuário serão `Group`s dentro da de conteúdo
 1. **Grade** — um único `Shape` desenhado em coordenadas de tela, sem eventos. Adaptativa:
    o menor passo legível (≥ 10 px) entre 1 cm, 5 cm, 10 cm, 50 cm, 1 m… e linhas de destaque a cada 10 passos.
    Os eixos da origem aparecem em azul.
-2. **Conteúdo** — o documento em mm, com a transformação da viewport. Cada camada do usuário é um `Group`;
-   cada elemento é desenhado por um componente do seu tipo (`canvas/elements/`). Ainda sem eventos (seleção na 2.2).
-3. **Interação** (seleção, transformador, guias) — tarefa 2.2.
+2. **Conteúdo** — o documento em mm, com a transformação da viewport. Cada camada do usuário é um `Group`
+   (camada bloqueada = `listening=false`); cada elemento é desenhado por um componente do seu tipo
+   (`canvas/elements/`). O `id` do nó Konva é o id do elemento.
+3. **Interação** — em coordenadas de tela (alças com tamanho fixo em qualquer zoom): `Transformer` da seleção e
+   retângulo de seleção.
 
 A grade exibida é só referência visual; o passo de encaixe é `settings.gridMm` (snap na 2.2).
+
+## Seleção e transformação
+
+| Ação | Como |
+|---|---|
+| Selecionar | Clique no elemento |
+| Adicionar/remover da seleção | Shift + clique |
+| Seleção por retângulo | Arrastar no vazio (seleciona o que o retângulo tocar); com Shift, acrescenta |
+| Limpar seleção | Clique no vazio ou Esc |
+| Mover | Arrastar um elemento selecionado (move todos os selecionados) |
+| Mover sem encaixe | Segurar Alt enquanto arrasta |
+| Redimensionar | Alças laterais e de canto (cantos mantêm a proporção; Shift alterna) |
+| Girar | Alça acima da seleção; encaixa a cada 45° (tolerância de 5°) |
+| Apagar | Delete ou Backspace |
+
+Regras:
+
+- Só são selecionáveis elementos visíveis e desbloqueados em camadas visíveis e desbloqueadas.
+- A seleção é estado de interface (`selectionStore`), fora do documento e do histórico. Ids que deixam de existir
+  (ex.: após desfazer) são ignorados por `useSelection`.
+- **Encaixe na grade (snap):** com `settings.snapToGrid`, o canto superior esquerdo do retângulo envolvente do
+  elemento encaixa em múltiplos de `settings.gridMm` (10 cm por padrão). Em seleção múltipla, só o elemento pego
+  encaixa; os outros seguem o mesmo deslocamento (`selection/dragSession.ts`), preservando o alinhamento entre eles.
+- Durante o gesto, o Konva move os nós diretamente; **só ao soltar** é registrado um único comando
+  (`ElementMoved`, `ElementResized` ou `ElementRotated`) para todos os elementos afetados. Gestos sem mudança real
+  não entram no histórico.
+- O Konva redimensiona via escala; ao soltar, a escala vira largura/altura reais em mm e volta a 1.
+- Ângulos são guardados em [0°, 360°), arredondados a 0,000001°.
+- O pan (Espaço/botão do meio) é tratado na fase de captura e não chega ao Konva, então nunca move nem seleciona.
 
 ## Importação de imagens
 
@@ -60,6 +91,8 @@ Fluxo (`features/image-import/`):
 |---|---|
 | Ctrl+Z | Desfazer |
 | Ctrl+Shift+Z ou Ctrl+Y | Refazer |
+| Delete / Backspace | Apagar seleção |
+| Esc | Limpar seleção |
 
 Os atalhos usam a posição da tecla (funcionam em qualquer layout) e são ignorados dentro de campos de texto.
 
@@ -69,6 +102,7 @@ Os atalhos usam a posição da tecla (funcionam em qualquer layout) e são ignor
 |---|---|---|
 | `documentStore` | o `ProjectDocument` aberto + histórico (past/future) | o documento, na Fase 3 |
 | `viewportStore` | tamanho do canvas, zoom/pan, cursor em mm | não |
+| `selectionStore` | ids selecionados | não |
 | `uiStore` | painéis abertos | não |
 | `assetStore` | imagens decodificadas desta sessão | os arquivos, na Fase 3 |
 | `notificationStore` | mensagens ao usuário | não |

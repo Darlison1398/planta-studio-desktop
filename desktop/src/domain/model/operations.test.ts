@@ -2,7 +2,7 @@ import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import { createEmptyDocument, createLayer, parseDocument } from './document';
 import { createImageElement } from './elements';
-import { addElement, addLayerOnTop } from './operations';
+import { addElement, addLayerOnTop, removeElements, setElementGeometry } from './operations';
 import { createId } from './primitives';
 
 function image(layerId: string) {
@@ -76,5 +76,63 @@ describe('createImageElement', () => {
       visible: true,
       locked: false,
     });
+  });
+});
+
+describe('setElementGeometry', () => {
+  it('altera posição, rotação e tamanho', () => {
+    const doc = createEmptyDocument();
+    const element = image(doc.layers[0]?.id ?? '');
+    addElement(doc, element);
+    setElementGeometry(doc, {
+      id: element.id,
+      transform: { x: 1, y: 2, rotationDeg: 45 },
+      widthMm: 500,
+      heightMm: 300,
+    });
+    expect(doc.elements[element.id]).toMatchObject({
+      transform: { x: 1, y: 2, rotationDeg: 45 },
+      widthMm: 500,
+      heightMm: 300,
+    });
+  });
+
+  it('recusa tamanho zero e elemento inexistente', () => {
+    const doc = createEmptyDocument();
+    const element = image(doc.layers[0]?.id ?? '');
+    addElement(doc, element);
+    const change = { id: element.id, transform: element.transform, widthMm: 0, heightMm: 1 };
+    expect(() => {
+      setElementGeometry(doc, change);
+    }).toThrow(/maiores que zero/);
+    expect(() => {
+      setElementGeometry(doc, { ...change, id: createId(), widthMm: 1 });
+    }).toThrow(/não existe/);
+  });
+});
+
+describe('removeElements', () => {
+  it('remove do mapa e das camadas, mantendo o documento válido', () => {
+    const doc = createEmptyDocument();
+    const layerId = doc.layers[0]?.id ?? '';
+    const a = image(layerId);
+    const b = image(layerId);
+    addElement(doc, a);
+    addElement(doc, b);
+    removeElements(doc, [a.id]);
+
+    expect(doc.layers[0]?.elementIds).toEqual([b.id]);
+    expect(Object.keys(doc.elements)).toEqual([b.id]);
+    expect(parseDocument(doc).ok).toBe(true);
+  });
+
+  it('recusa id inexistente sem remover nada', () => {
+    const doc = createEmptyDocument();
+    const a = image(doc.layers[0]?.id ?? '');
+    addElement(doc, a);
+    expect(() => {
+      removeElements(doc, [a.id, createId()]);
+    }).toThrow(/não existe/);
+    expect(doc.elements[a.id]).toBeDefined();
   });
 });

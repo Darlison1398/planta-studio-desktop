@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Rect } from '@/domain/geometry/bounds';
 import type { Point } from '@/domain/model/primitives';
 import {
   BASE_SCALE,
@@ -6,7 +7,6 @@ import {
   centeredViewport,
   fitViewport,
   screenToDocument,
-  type DocumentRect,
   panBy,
   zoomAt,
   type ScreenPoint,
@@ -31,7 +31,7 @@ interface ViewportState {
   resetView: () => void;
   setCursor: (cursor: Point | null) => void;
   /** Ajusta zoom e posição para mostrar o retângulo (mm) inteiro. */
-  fitRect: (rect: DocumentRect) => void;
+  fitRect: (rect: Rect) => void;
   /** Ponto do documento no centro da área visível. */
   visibleCenter: () => Point;
 }

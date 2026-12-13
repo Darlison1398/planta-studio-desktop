@@ -50,6 +50,7 @@ desktop/
       editor/            EditorScreen, controles de zoom, leitura do cursor
         canvas/          Stage Konva, grade, conteúdo, barra de escala, pan/zoom (ver editor.md)
         viewport/        matemática pura: documento ↔ tela, zoom, grade adaptativa
+        selection/       seleção (clique, retângulo), arraste com encaixe, registro das transformações
       image-import/      Leitura, validação e importação de imagens
       properties/        Painel de propriedades
       layers/            Painel de camadas
@@ -58,8 +59,9 @@ desktop/
       model/             esquemas Zod: documento, camadas, elementos; operações sobre rascunho
       commands/          comandos nomeados (unidade do desfazer/refazer)
       images/            formatos e limites de imagens importadas
+      geometry/          retângulos envolventes, interseção, encaixe na grade
     lib/                 utilidades sem regra de negócio (ex.: detecção de campo de texto)
-    stores/              document (+ histórico), viewport, ui, asset, notification (ver editor.md)
+    stores/              document (+ histórico), selection, viewport, ui, asset, notification (ver editor.md)
     styles/              global.css: Tailwind + tokens de tema
     test/                setup do Vitest (jest-dom, cleanup)
   src-tauri/

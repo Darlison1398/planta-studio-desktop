@@ -1,3 +1,5 @@
+import type Konva from 'konva';
+import type { Ref } from 'react';
 import { Group, Layer } from 'react-konva';
 import type { Element } from '@/domain/model/elements';
 import { useDocumentStore } from '@/stores/documentStore';
@@ -17,20 +19,18 @@ function ElementNode({ element }: { element: Element }) {
  * Conteúdo do documento, em mm, transformado pela viewport.
  * Cada camada do usuário é um Group (não uma Layer do Konva).
  */
-export function ContentLayer({ viewport }: { viewport: Viewport }) {
+export function ContentLayer({ viewport, ref }: { viewport: Viewport; ref?: Ref<Konva.Layer> }) {
   const document = useDocumentStore((s) => s.document);
 
   return (
-    <Layer
-      x={viewport.x}
-      y={viewport.y}
-      scaleX={viewport.scale}
-      scaleY={viewport.scale}
-      // Seleção e interação com elementos chegam na tarefa 2.2.
-      listening={false}
-    >
+    <Layer ref={ref} x={viewport.x} y={viewport.y} scaleX={viewport.scale} scaleY={viewport.scale}>
       {document.layers.map((layer) => (
-        <Group key={layer.id} visible={layer.visible} opacity={layer.opacity}>
+        <Group
+          key={layer.id}
+          visible={layer.visible}
+          opacity={layer.opacity}
+          listening={!layer.locked}
+        >
           {layer.elementIds.map((id) => {
             const element = document.elements[id];
             return element ? <ElementNode key={id} element={element} /> : null;

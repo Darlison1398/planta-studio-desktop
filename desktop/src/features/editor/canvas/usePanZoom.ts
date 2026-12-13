@@ -39,6 +39,8 @@ export function usePanZoom(containerRef: RefObject<HTMLDivElement | null>) {
       const wantsPan = e.button === MIDDLE_BUTTON || (e.button === LEFT_BUTTON && isSpaceDown);
       if (!wantsPan) return;
       e.preventDefault();
+      // Impede que o Konva (dentro do container) trate o gesto como seleção ou arraste.
+      e.stopPropagation();
       el.setPointerCapture(e.pointerId);
       pan = { pointerId: e.pointerId, lastX: e.clientX, lastY: e.clientY };
       updateCursorStyle();
@@ -68,9 +70,11 @@ export function usePanZoom(containerRef: RefObject<HTMLDivElement | null>) {
       if (!pan) store().setCursor(null);
     };
 
-    // Impede o autoscroll/colar do botão do meio (comportamento padrão no Linux).
+    // Impede o autoscroll/colar do botão do meio (comportamento padrão no Linux)
+    // e não deixa o Konva receber o mousedown de um gesto de pan.
     const preventMiddleDefault = (e: MouseEvent) => {
       if (e.button === MIDDLE_BUTTON) e.preventDefault();
+      if (pan) e.stopPropagation();
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
@@ -95,13 +99,14 @@ export function usePanZoom(containerRef: RefObject<HTMLDivElement | null>) {
     };
 
     el.addEventListener('wheel', onWheel, { passive: false });
-    el.addEventListener('pointerdown', onPointerDown);
+    // Fase de captura: o pan decide antes do Konva, que está dentro do container.
+    el.addEventListener('pointerdown', onPointerDown, { capture: true });
     el.addEventListener('pointermove', onPointerMove);
     el.addEventListener('pointerup', endPan);
     el.addEventListener('pointercancel', endPan);
     el.addEventListener('pointerenter', onPointerEnter);
     el.addEventListener('pointerleave', onPointerLeave);
-    el.addEventListener('mousedown', preventMiddleDefault);
+    el.addEventListener('mousedown', preventMiddleDefault, { capture: true });
     el.addEventListener('auxclick', preventMiddleDefault);
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -109,13 +114,13 @@ export function usePanZoom(containerRef: RefObject<HTMLDivElement | null>) {
 
     return () => {
       el.removeEventListener('wheel', onWheel);
-      el.removeEventListener('pointerdown', onPointerDown);
+      el.removeEventListener('pointerdown', onPointerDown, { capture: true });
       el.removeEventListener('pointermove', onPointerMove);
       el.removeEventListener('pointerup', endPan);
       el.removeEventListener('pointercancel', endPan);
       el.removeEventListener('pointerenter', onPointerEnter);
       el.removeEventListener('pointerleave', onPointerLeave);
-      el.removeEventListener('mousedown', preventMiddleDefault);
+      el.removeEventListener('mousedown', preventMiddleDefault, { capture: true });
       el.removeEventListener('auxclick', preventMiddleDefault);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);

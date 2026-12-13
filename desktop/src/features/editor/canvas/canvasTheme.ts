@@ -7,4 +7,7 @@ export const canvasTheme = {
   gridMajor: 'rgba(255, 255, 255, 0.1)',
   axis: 'rgba(76, 141, 255, 0.45)',
   missingAsset: 'rgba(255, 120, 120, 0.8)',
+  selection: '#4c8dff',
+  selectionFill: 'rgba(76, 141, 255, 0.1)',
+  anchorFill: '#ffffff',
 } as const;

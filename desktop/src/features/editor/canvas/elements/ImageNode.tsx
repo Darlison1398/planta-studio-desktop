@@ -1,13 +1,16 @@
 import { Image as KonvaImage, Rect } from 'react-konva';
 import type { ImageElement } from '@/domain/model/elements';
 import { useAssetStore } from '@/stores/assetStore';
+import { useElementInteraction } from '../../selection/useElementInteraction';
 import { canvasTheme } from '../canvasTheme';
 
 /** Desenha um ImageElement. x/y do domínio são o centro: offset desloca a origem do nó para lá. */
 export function ImageNode({ element }: { element: ImageElement }) {
   const asset = useAssetStore((s) => s.images[element.assetId]);
+  const interaction = useElementInteraction(element);
   const { transform, widthMm, heightMm } = element;
   const common = {
+    ...interaction,
     x: transform.x,
     y: transform.y,
     rotation: transform.rotationDeg,
@@ -16,6 +19,7 @@ export function ImageNode({ element }: { element: ImageElement }) {
     offsetX: widthMm / 2,
     offsetY: heightMm / 2,
     visible: element.visible,
+    listening: !element.locked,
   };
 
   if (!asset) {

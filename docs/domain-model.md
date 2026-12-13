@@ -42,14 +42,25 @@ Comuns a todos: `id`, `layerId`, `name?`, `visible`, `locked`.
 
 ## Operações (`model/operations.ts`)
 
-Alterações de um **rascunho** do documento: `addLayerOnTop`, `addElement`. Lançam erro em uso inválido
+Alterações de um **rascunho** do documento: `addLayerOnTop`, `addElement`, `setElementGeometry`
+(posição, rotação e tamanho), `removeElements`. Lançam erro em uso inválido
 (camada inexistente, id repetido). Nunca são chamadas sobre o estado real: rodam dentro de um comando.
 
 ## Comandos (`commands/commands.ts`)
 
 Um `Command` é uma alteração com nome: `{ type, label, run(rascunho) }`. Exemplo: `imageImported(camada, imagem)`
-→ tipo `ImageImported`, rótulo "Importar planta.png". Um comando pode combinar várias operações e é desfeito
+→ tipo `ImageImported`, rótulo "Importar planta.png". Outros: `elementsGeometryChanged` (`ElementMoved`,
+`ElementResized`, `ElementRotated` — "Mover 3 elementos") e `elementsRemoved` (`ElementRemoved`). Um comando pode combinar várias operações e é desfeito
 como uma unidade. Os tipos crescem com as tarefas (`ElementMoved`… na 2.2, `WallCreated` na 4.1).
+
+## Consultas (`model/queries.ts`)
+
+`isSelectable`, `selectableElementsInRect` (seleção por retângulo) e `describeElements` (texto dos rótulos).
+
+## Geometria (`geometry/`)
+
+- `bounds.ts`: retângulo envolvente de elementos girados, interseção, retângulo entre dois cantos, normalização de ângulos.
+- `snap.ts`: encaixe de valores e de elementos na grade (pelo canto do retângulo envolvente).
 
 ## Imagens (`images/imageFile.ts`)
 

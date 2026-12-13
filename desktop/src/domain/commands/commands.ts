@@ -1,13 +1,20 @@
 import type { Layer, ProjectDocument } from '../model/document';
 import type { ImageElement } from '../model/elements';
-import { addElement, addLayerOnTop } from '../model/operations';
+import {
+  addElement,
+  addLayerOnTop,
+  removeElements,
+  setElementGeometry,
+  type GeometryChange,
+} from '../model/operations';
+import type { Id } from '../model/primitives';
 
 /**
  * Tipos de operação do editor. Cada um vira uma entrada no histórico.
- * Novos tipos entram com as tarefas que os implementam
- * (ElementMoved, ElementResized, ElementRotated e ElementRemoved na 2.2, WallCreated na 4.1…).
+ * Novos tipos entram com as tarefas que os implementam (WallCreated na 4.1…).
  */
-export type CommandType = 'ImageImported';
+export type CommandType =
+  'ImageImported' | 'ElementMoved' | 'ElementResized' | 'ElementRotated' | 'ElementRemoved';
 
 /**
  * Uma alteração do documento com nome. `run` altera um rascunho do documento
@@ -28,6 +35,40 @@ export function imageImported(layer: Layer, image: ImageElement): Command {
     run: (draft) => {
       addLayerOnTop(draft, layer);
       addElement(draft, image);
+    },
+  };
+}
+
+const GEOMETRY_VERBS = {
+  ElementMoved: 'Mover',
+  ElementResized: 'Redimensionar',
+  ElementRotated: 'Girar',
+} as const;
+
+/**
+ * Mudança de geometria de um ou mais elementos, desfeita como uma unidade.
+ * `subject` descreve os elementos no rótulo (ex.: "planta.png", "3 elementos").
+ */
+export function elementsGeometryChanged(
+  type: keyof typeof GEOMETRY_VERBS,
+  changes: readonly GeometryChange[],
+  subject: string,
+): Command {
+  return {
+    type,
+    label: `${GEOMETRY_VERBS[type]} ${subject}`,
+    run: (draft) => {
+      for (const change of changes) setElementGeometry(draft, change);
+    },
+  };
+}
+
+export function elementsRemoved(ids: readonly Id[], subject: string): Command {
+  return {
+    type: 'ElementRemoved',
+    label: `Apagar ${subject}`,
+    run: (draft) => {
+      removeElements(draft, ids);
     },
   };
 }

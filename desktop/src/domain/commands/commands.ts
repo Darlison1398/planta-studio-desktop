@@ -15,6 +15,7 @@ import {
   type GeometryChange,
 } from '../model/operations';
 import { createId, type Id, type Point } from '../model/primitives';
+import { drawWall, type WallEndpoint } from '../walls/operations';
 
 /**
  * Tipos de operação do editor. Cada um vira uma entrada no histórico.
@@ -31,6 +32,7 @@ export type CommandType =
   | 'ElementDuplicated'
   | 'ElementReordered'
   | 'DocumentRestored'
+  | 'WallDrawn'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -238,6 +240,49 @@ export function documentRestored(version: ProjectDocument, when: string): Comman
       draft.settings = structuredClone(version.settings);
       draft.layers = structuredClone(version.layers);
       draft.elements = structuredClone(version.elements);
+    },
+  };
+}
+
+/**
+ * Desenha uma parede. Se `layer` for uma camada nova (primeira parede), ela é criada no topo
+ * no mesmo comando. Os ids (inclusive dos nós) são gerados aqui, para a ferramenta saber de
+ * qual nó continuar a sequência.
+ */
+export function wallDrawn(input: {
+  layer: Layer | Id;
+  from: WallEndpoint;
+  to: WallEndpoint;
+  thicknessMm?: number;
+  heightMm?: number;
+}): { command: Command; startNodeId: Id; endNodeId: Id; wallId: Id } {
+  const ids = {
+    wall: createId(),
+    fromNode: createId(),
+    toNode: createId(),
+    fromSplit: createId(),
+    toSplit: createId(),
+  };
+  const newLayer = typeof input.layer === 'string' ? null : input.layer;
+  const layerId = typeof input.layer === 'string' ? input.layer : input.layer.id;
+  return {
+    wallId: ids.wall,
+    startNodeId: input.from.kind === 'node' ? input.from.nodeId : ids.fromNode,
+    endNodeId: input.to.kind === 'node' ? input.to.nodeId : ids.toNode,
+    command: {
+      type: 'WallDrawn',
+      label: 'Desenhar parede',
+      run: (draft) => {
+        if (newLayer) addLayerOnTop(draft, newLayer);
+        drawWall(draft, {
+          layerId,
+          from: input.from,
+          to: input.to,
+          thicknessMm: input.thicknessMm,
+          heightMm: input.heightMm,
+          ids,
+        });
+      },
     },
   };
 }

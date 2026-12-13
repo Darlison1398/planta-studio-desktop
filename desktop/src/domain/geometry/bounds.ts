@@ -1,3 +1,4 @@
+import type { ProjectDocument } from '../model/document';
 import type { Element } from '../model/elements';
 import type { Point, Transform } from '../model/primitives';
 import type { Mm } from '../units/length';
@@ -32,11 +33,21 @@ export function transformedBounds(transform: Transform, widthMm: Mm, heightMm: M
   };
 }
 
-export function elementBounds(element: Element): Rect {
+/** Retângulo envolvente. Paredes: os dois nós com folga de meia espessura (cobre as junções). */
+export function elementBounds(element: Element, doc: ProjectDocument): Rect {
   switch (element.type) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- hoje só existe 'image'
     case 'image':
       return transformedBounds(element.transform, element.widthMm, element.heightMm);
+    case 'wall': {
+      const a = doc.wallNodes[element.startNodeId];
+      const b = doc.wallNodes[element.endNodeId];
+      if (!a || !b) return { x: 0, y: 0, width: 0, height: 0 };
+      const pad = element.thicknessMm / 2;
+      return rectFromCorners(
+        { x: Math.min(a.x, b.x) - pad, y: Math.min(a.y, b.y) - pad },
+        { x: Math.max(a.x, b.x) + pad, y: Math.max(a.y, b.y) + pad },
+      );
+    }
   }
 }
 

@@ -7,6 +7,7 @@ import { useDocumentStore } from '@/stores/documentStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { commitGeometry, deleteSelection } from './editSelection';
 import { getSelection } from './useSelection';
+import { asImage } from '@/test/elements';
 
 const initialDoc = useDocumentStore.getState();
 const initialSel = useSelectionStore.getState();
@@ -43,11 +44,11 @@ describe('edição da seleção', () => {
     ]);
 
     expect(doc().past.at(-1)?.label).toBe('Mover 2 elementos');
-    expect(doc().document.elements[a.id]?.transform.x).toBe(100);
+    expect(asImage(doc().document.elements[a.id]).transform.x).toBe(100);
 
     doc().undo();
-    expect(doc().document.elements[a.id]?.transform.x).toBe(0);
-    expect(doc().document.elements[b.id]?.transform.x).toBe(0);
+    expect(asImage(doc().document.elements[a.id]).transform.x).toBe(0);
+    expect(asImage(doc().document.elements[b.id]).transform.x).toBe(0);
   });
 
   it('commitGeometry remove o ruído de ponto flutuante vindo do canvas', () => {
@@ -60,7 +61,7 @@ describe('edição da seleção', () => {
         heightMm: 500,
       },
     ]);
-    expect(doc().document.elements[a.id]?.transform).toMatchObject({ x: 900, y: -2100 });
+    expect(asImage(doc().document.elements[a.id]).transform).toMatchObject({ x: 900, y: -2100 });
   });
 
   it('commitGeometry sem mudança real não entra no histórico', () => {

@@ -2,6 +2,7 @@ import type Konva from 'konva';
 import { type RefObject, useEffect, useRef } from 'react';
 import { Layer, Rect, Transformer } from 'react-konva';
 import { normalizeDegrees, type Rect as DocRect } from '@/domain/geometry/bounds';
+import { isTransformable } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
 import { useDocumentStore } from '@/stores/documentStore';
 import { commitGeometry } from '../selection/editSelection';
@@ -55,7 +56,7 @@ export function InteractionLayer({ contentRef, viewport, marquee }: InteractionL
     const changes: GeometryChange[] = [];
     for (const node of transformer.nodes()) {
       const element = elements[node.id()];
-      if (!element) continue;
+      if (!element || !isTransformable(element)) continue;
       const scaleX = node.scaleX();
       const scaleY = node.scaleY();
       node.scale({ x: 1, y: 1 });

@@ -4,7 +4,7 @@ import {
   elementsRemoved,
   elementsReordered,
 } from '@/domain/commands/commands';
-import type { Element } from '@/domain/model/elements';
+import { isTransformable, type Element, type TransformableElement } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
 import { canReorder, describeElements } from '@/domain/model/queries';
 import { roundMm } from '@/domain/units/length';
@@ -38,6 +38,7 @@ export function commitGeometry(
     const el = document.elements[c.id];
     return (
       el &&
+      isTransformable(el) &&
       (differs(el.transform.x, c.transform.x) ||
         differs(el.transform.y, c.transform.y) ||
         differs(el.transform.rotationDeg, c.transform.rotationDeg) ||
@@ -60,11 +61,12 @@ export function deleteSelection() {
   useSelectionStore.getState().clear();
 }
 
-function selectedElements(): Element[] {
+/** Seleção que pode ser movida, girada e duplicada como caixa (hoje: imagens). */
+function selectedElements(): TransformableElement[] {
   const { elements } = useDocumentStore.getState().document;
   return getSelection()
     .map((id) => elements[id])
-    .filter((e): e is Element => !!e);
+    .filter((e): e is TransformableElement => !!e && isTransformable(e));
 }
 
 /** Duplica a seleção deslocada um passo da grade e seleciona as cópias. */

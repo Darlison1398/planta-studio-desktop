@@ -1,17 +1,25 @@
 import type Konva from 'konva';
 import type { Ref } from 'react';
 import { Group, Layer } from 'react-konva';
+import { useMemo } from 'react';
 import type { Element } from '@/domain/model/elements';
+import type { Id, Point } from '@/domain/model/primitives';
+import { wallOutlines } from '@/domain/walls/outline';
 import { useDocumentStore } from '@/stores/documentStore';
+import { useUiStore } from '@/stores/uiStore';
 import type { Viewport } from '../viewport/viewport';
 import { ImageNode } from './elements/ImageNode';
+import { WallNode, WallStroke } from './elements/WallNode';
 
-function ElementNode({ element }: { element: Element }) {
-  // Um case por tipo de elemento; paredes, portas, móveis… entram na Fase 4.
+function ElementNode({ element, outlines }: { element: Element; outlines: Map<Id, Point[]> }) {
+  // Um case por tipo de elemento; portas, móveis… entram nas próximas tarefas.
   switch (element.type) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- hoje só existe 'image'
     case 'image':
       return <ImageNode element={element} />;
+    case 'wall': {
+      const outline = outlines.get(element.id);
+      return outline ? <WallNode element={element} outline={outline} /> : null;
+    }
   }
 }
 
@@ -21,9 +29,19 @@ function ElementNode({ element }: { element: Element }) {
  */
 export function ContentLayer({ viewport, ref }: { viewport: Viewport; ref?: Ref<Konva.Layer> }) {
   const document = useDocumentStore((s) => s.document);
+  // Só a ferramenta Selecionar interage com os elementos; as outras recebem os cliques no Stage.
+  const isSelecting = useUiStore((s) => s.tool === 'select');
+  const outlines = useMemo(() => wallOutlines(document), [document]);
 
   return (
-    <Layer ref={ref} x={viewport.x} y={viewport.y} scaleX={viewport.scale} scaleY={viewport.scale}>
+    <Layer
+      ref={ref}
+      listening={isSelecting}
+      x={viewport.x}
+      y={viewport.y}
+      scaleX={viewport.scale}
+      scaleY={viewport.scale}
+    >
       {document.layers.map((layer) => (
         <Group
           key={layer.id}
@@ -33,7 +51,14 @@ export function ContentLayer({ viewport, ref }: { viewport: Viewport; ref?: Ref<
         >
           {layer.elementIds.map((id) => {
             const element = document.elements[id];
-            return element ? <ElementNode key={id} element={element} /> : null;
+            const outline = outlines.get(id);
+            return element?.type === 'wall' && outline ? (
+              <WallStroke key={`stroke-${id}`} element={element} outline={outline} />
+            ) : null;
+          })}
+          {layer.elementIds.map((id) => {
+            const element = document.elements[id];
+            return element ? <ElementNode key={id} element={element} outlines={outlines} /> : null;
           })}
         </Group>
       ))}

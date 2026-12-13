@@ -80,6 +80,7 @@ Teclas: letras e números usam a posição física (`code`), então Ctrl+Z funci
 | Grupo | Ação | Atalho |
 |---|---|---|
 | Arquivo | Salvar (funciona até dentro de um campo, que é confirmado antes) | Ctrl+S |
+| Ferramentas | Selecionar / Parede | V / W |
 | Edição | Desfazer / Refazer | Ctrl+Z / Ctrl+Shift+Z ou Ctrl+Y |
 | | Duplicar | Ctrl+D |
 | | Apagar | Delete ou Backspace |
@@ -90,6 +91,18 @@ Teclas: letras e números usam a posição física (`code`), então Ctrl+Z funci
 | | Zoom 100% com a origem no centro | Ctrl+0 |
 | | Enquadrar tudo / Enquadrar seleção | Shift+1 / Shift+2 |
 | Ajuda | Atalhos de teclado | ? |
+
+## Ferramentas
+
+`uiStore.tool`: **Selecionar** (padrão) ou **Parede**. Fora de Selecionar, a camada de conteúdo do Konva não
+escuta o mouse e os cliques vão para a ferramenta. Trocar de ferramenta termina a sequência de paredes; ferramentas
+de desenho começam sem seleção. Uso e regras da ferramenta Parede: `docs/walls.md`.
+
+O teclado da ferramenta Parede escuta na fase de **captura**, antes do registro de atalhos: durante uma sequência,
+números começam um comprimento digitado, Enter e Esc terminam; com Ctrl a tecla segue para os atalhos.
+
+Paredes são desenhadas em duas passadas por camada (traço de todas, depois preenchimento), para o contorno sair
+contínuo, sem costuras nas junções.
 
 ## Painéis
 

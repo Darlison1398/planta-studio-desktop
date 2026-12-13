@@ -10,4 +10,12 @@ export const canvasTheme = {
   selection: '#4c8dff',
   selectionFill: 'rgba(76, 141, 255, 0.1)',
   anchorFill: '#ffffff',
+  wallFill: '#8a8f99',
+  wallStroke: '#e4e6eb',
+  wallPreviewFill: 'rgba(76, 141, 255, 0.35)',
+  snapNode: '#ffb020',
+  snapWall: '#3ddc97',
+  snapGrid: 'rgba(255, 255, 255, 0.7)',
+  label: '#ffffff',
+  labelBackground: 'rgba(20, 22, 28, 0.85)',
 } as const;

@@ -2,7 +2,7 @@ import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Vector2d } from 'konva/lib/types';
 import { rotatedHalfExtents } from '@/domain/geometry/bounds';
 import { snapCenterToGrid } from '@/domain/geometry/snap';
-import type { ImageElement } from '@/domain/model/elements';
+import { isTransformable, type TransformableElement } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useSelectionStore } from '@/stores/selectionStore';
@@ -13,7 +13,7 @@ import { dragSession } from './dragSession';
 import { getSelection } from './useSelection';
 
 /** Elementos com posição/tamanho livres (hoje: imagens; depois móveis, textos…). */
-type PositionedElement = ImageElement;
+type PositionedElement = TransformableElement;
 
 /**
  * Props de interação para o nó Konva de um elemento:
@@ -76,7 +76,7 @@ export function useElementInteraction(element: PositionedElement) {
       for (const selectedId of getSelection()) {
         const node = layer?.findOne((n: { id: () => string }) => n.id() === selectedId);
         const el = elements[selectedId];
-        if (!node || !el) continue;
+        if (!node || !el || !isTransformable(el)) continue;
         changes.push({
           id: selectedId,
           transform: { ...el.transform, x: node.x(), y: node.y() },

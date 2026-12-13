@@ -6,6 +6,7 @@ import { addElement } from '../model/operations';
 import { createId } from '../model/primitives';
 import { canReorder, contentBounds } from '../model/queries';
 import { elementsDuplicated, elementsReordered } from './commands';
+import { asImage } from '@/test/elements';
 
 function docWith(...names: string[]): { doc: ProjectDocument; els: ImageElement[] } {
   const doc = createEmptyDocument();
@@ -35,10 +36,10 @@ describe('elementsDuplicated', () => {
     const next = produce(doc, command.run);
 
     expect(order(next)).toEqual(['a', 'a (cópia)', 'b']);
-    const copy = next.elements[copyIds[0] ?? ''];
-    expect(copy?.transform).toMatchObject({ x: 100, y: 100 });
-    expect(copy?.id).not.toBe(a.id);
-    expect(copy?.assetId).toBe(a.assetId);
+    const copy = asImage(next.elements[copyIds[0] ?? '']);
+    expect(copy.transform).toMatchObject({ x: 100, y: 100 });
+    expect(copy.id).not.toBe(a.id);
+    expect(copy.assetId).toBe(a.assetId);
     expect(parseDocument(next).ok).toBe(true);
   });
 });

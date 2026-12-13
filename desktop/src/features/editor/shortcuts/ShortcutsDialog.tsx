@@ -5,6 +5,7 @@ import { editorActions, shortcutText, type ActionGroup } from './actions';
 
 const GROUPS: ActionGroup[] = [
   'Arquivo',
+  'Ferramentas',
   'Edição',
   'Seleção',
   'Organização',
@@ -20,6 +21,9 @@ const MOUSE_GESTURES: [string, string][] = [
   ['Arrastar no vazio', 'Seleção por retângulo'],
   ['Alt ao arrastar', 'Mover sem encaixe na grade'],
   ['Botão direito', 'Menu de ações'],
+  ['Parede: clique · duplo clique, Enter ou Esc', 'Desenhar / terminar a sequência'],
+  ['Parede: digitar número + Enter', 'Parede com o comprimento digitado'],
+  ['Parede: Shift / Alt', 'Travar em 45° / sem encaixe'],
 ];
 
 function Row({ keys, label }: { keys: string; label: string }) {

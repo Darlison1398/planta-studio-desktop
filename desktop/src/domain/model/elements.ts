@@ -60,10 +60,56 @@ export function createImageElement(input: NewImageElement): ImageElement {
   };
 }
 
+/** Padrões de parede nova (docs/walls.md). */
+export const DEFAULT_WALL_THICKNESS_MM = 150;
+export const DEFAULT_WALL_HEIGHT_MM = 2700;
+
+/**
+ * Parede: liga dois nós do grafo (`ProjectDocument.wallNodes`). A linha entre os nós é o eixo;
+ * a espessura se divide metade para cada lado. O contorno é calculado (domain/walls/outline.ts).
+ */
+export const wallElementSchema = z.object({
+  ...elementBase,
+  type: z.literal('wall'),
+  startNodeId: idSchema,
+  endNodeId: idSchema,
+  thicknessMm: positiveMmSchema.max(2_000),
+  heightMm: positiveMmSchema.max(20_000),
+});
+export type WallElement = z.infer<typeof wallElementSchema>;
+
+export function createWallElement(input: {
+  id?: Id;
+  layerId: Id;
+  startNodeId: Id;
+  endNodeId: Id;
+  thicknessMm?: Mm;
+  heightMm?: Mm;
+}): WallElement {
+  return {
+    id: input.id ?? createId(),
+    type: 'wall',
+    layerId: input.layerId,
+    startNodeId: input.startNodeId,
+    endNodeId: input.endNodeId,
+    thicknessMm: input.thicknessMm ?? DEFAULT_WALL_THICKNESS_MM,
+    heightMm: input.heightMm ?? DEFAULT_WALL_HEIGHT_MM,
+    visible: true,
+    locked: false,
+  };
+}
+
 /**
  * Todos os tipos de elemento, discriminados por `type`.
- * Cada novo tipo (parede, porta, móvel…) entra aqui na tarefa que o implementa.
+ * Cada novo tipo (porta, móvel…) entra aqui na tarefa que o implementa.
  */
-export const elementSchema = z.discriminatedUnion('type', [imageElementSchema]);
+export const elementSchema = z.discriminatedUnion('type', [imageElementSchema, wallElementSchema]);
 export type Element = z.infer<typeof elementSchema>;
 export type ElementType = Element['type'];
+
+/** Elementos posicionados por centro + rotação (movidos e girados pela caixa de transformação). */
+export type TransformableElement = ImageElement;
+
+export function isTransformable(element: Element): element is TransformableElement {
+  return element.type === 'image';
+}

@@ -4,7 +4,7 @@ import { isTextInput } from '@/lib/dom';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useProjectStore } from '@/stores/projectStore';
 import { useSelectionStore } from '@/stores/selectionStore';
-import { useUiStore } from '@/stores/uiStore';
+import { useUiStore, type Tool } from '@/stores/uiStore';
 import { useViewportStore } from '@/stores/viewportStore';
 import {
   canReorderSelection,
@@ -18,7 +18,7 @@ import { MAX_SCALE, MIN_SCALE } from '../viewport/viewport';
 import { formatCombo, type KeyCombo, type KeyEventLike } from './keys';
 
 export type ActionGroup =
-  'Arquivo' | 'Edição' | 'Seleção' | 'Organização' | 'Visualização' | 'Ajuda';
+  'Arquivo' | 'Ferramentas' | 'Edição' | 'Seleção' | 'Organização' | 'Visualização' | 'Ajuda';
 
 /**
  * Ação do editor: a mesma definição alimenta o teclado, o menu de contexto e a
@@ -50,6 +50,12 @@ const ARROWS: Record<string, [-1 | 0 | 1, -1 | 0 | 1]> = {
   ArrowRight: [1, 0],
 };
 
+/** Troca a ferramenta ativa. Ferramentas de desenho começam sem seleção. */
+export function selectTool(tool: Tool) {
+  if (tool !== 'select') useSelectionStore.getState().clear();
+  useUiStore.getState().setTool(tool);
+}
+
 export const editorActions: EditorAction[] = [
   {
     id: 'save',
@@ -66,6 +72,24 @@ export const editorActions: EditorAction[] = [
       return useProjectStore.getState().project !== null;
     },
     inTextInput: true,
+  },
+  {
+    id: 'tool-select',
+    label: 'Ferramenta Selecionar',
+    group: 'Ferramentas',
+    keys: [{ code: 'KeyV' }],
+    run: () => {
+      selectTool('select');
+    },
+  },
+  {
+    id: 'tool-wall',
+    label: 'Ferramenta Parede',
+    group: 'Ferramentas',
+    keys: [{ code: 'KeyW' }],
+    run: () => {
+      selectTool('wall');
+    },
   },
   {
     id: 'undo',

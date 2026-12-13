@@ -5,9 +5,14 @@ import { Stage } from 'react-konva';
 import { isSelectable } from '@/domain/model/queries';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useSelectionStore } from '@/stores/selectionStore';
+import { useUiStore } from '@/stores/uiStore';
 import { useViewportStore } from '@/stores/viewportStore';
 import { getSelection } from '../selection/useSelection';
 import { useMarqueeSelection } from '../selection/useMarqueeSelection';
+import { finishWallChain, wallToolClick } from '../tools/wall/wallTool';
+import { WallPreview } from '../tools/wall/WallPreview';
+import { useWallTool } from '../tools/wall/useWallTool';
+import { screenToDocument } from '../viewport/viewport';
 import { CanvasContextMenu } from './CanvasContextMenu';
 import { ContentLayer } from './ContentLayer';
 import { GridLayer } from './GridLayer';
@@ -20,6 +25,7 @@ import { usePanZoom } from './usePanZoom';
  * sobre o vazio, limpa a seleção; sobre as alças, mantém a seleção atual.
  */
 function selectForContextMenu(e: KonvaEventObject<PointerEvent>) {
+  if (useUiStore.getState().tool === 'wall') finishWallChain();
   const stage = e.target.getStage();
   if (e.target === stage) {
     useSelectionStore.getState().clear();
@@ -42,8 +48,21 @@ export function EditorCanvas() {
   const size = useViewportStore((s) => s.size);
   const viewport = useViewportStore((s) => s.viewport);
   const { marquee, onStagePointerDown } = useMarqueeSelection();
+  const tool = useUiStore((s) => s.tool);
 
   usePanZoom(containerRef);
+  useWallTool();
+
+  const onPointerDown = (e: KonvaEventObject<PointerEvent>) => {
+    if (tool === 'select') {
+      onStagePointerDown(e);
+      return;
+    }
+    const pointer = e.target.getStage()?.getPointerPosition();
+    if (e.evt.button !== 0 || !pointer) return;
+    const raw = screenToDocument(pointer, useViewportStore.getState().viewport);
+    wallToolClick(raw, { shift: e.evt.shiftKey, alt: e.evt.altKey });
+  };
 
   useEffect(() => {
     const el = containerRef.current;
@@ -61,17 +80,21 @@ export function EditorCanvas() {
 
   return (
     <CanvasContextMenu>
-      <div ref={containerRef} className="absolute inset-0 overflow-hidden">
+      <div
+        ref={containerRef}
+        className={`absolute inset-0 overflow-hidden ${tool === 'wall' ? 'cursor-crosshair' : ''}`}
+      >
         {size && (
           <Stage
             width={size.width}
             height={size.height}
-            onPointerDown={onStagePointerDown}
+            onPointerDown={onPointerDown}
             onContextMenu={selectForContextMenu}
           >
             <GridLayer size={size} viewport={viewport} />
             <ContentLayer ref={contentRef} viewport={viewport} />
             <InteractionLayer contentRef={contentRef} viewport={viewport} marquee={marquee} />
+            {tool === 'wall' && <WallPreview viewport={viewport} />}
           </Stage>
         )}
         <ScaleBar />

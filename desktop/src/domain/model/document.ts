@@ -1,9 +1,17 @@
 import { z } from 'zod';
 import type { Result } from '../result';
 import { elementSchema } from './elements';
-import { createId, idSchema, opacitySchema, positiveMmSchema } from './primitives';
+import { createId, idSchema, mmSchema, opacitySchema, positiveMmSchema } from './primitives';
 
-export const CURRENT_SCHEMA_VERSION = 1;
+/**
+ * Versão do formato. Histórico:
+ * 1 — imagens e camadas;
+ * 2 — paredes (`wallNodes` + elementos `wall`).
+ */
+export const CURRENT_SCHEMA_VERSION = 2;
+
+/** Comprimento mínimo de uma parede (eixo), em mm. */
+export const MIN_WALL_LENGTH_MM = 10;
 
 export const documentSettingsSchema = z.object({
   /** Unidade usada para exibir e digitar medidas. Internamente tudo é mm. */
@@ -25,6 +33,10 @@ export const layerSchema = z.object({
 });
 export type Layer = z.infer<typeof layerSchema>;
 
+/** Ponto do grafo de paredes, em mm. */
+export const wallNodeSchema = z.object({ id: idSchema, x: mmSchema, y: mmSchema });
+export type WallNode = z.infer<typeof wallNodeSchema>;
+
 const documentShape = z.object({
   schemaVersion: z.literal(CURRENT_SCHEMA_VERSION),
   /** Igual ao id do projeto. Nome e datas do projeto ficam no catálogo (SQLite). */
@@ -33,6 +45,8 @@ const documentShape = z.object({
   /** Ordem das camadas: do fundo para o topo. */
   layers: z.array(layerSchema).min(1),
   elements: z.record(idSchema, elementSchema),
+  /** Nós do grafo de paredes (docs/walls.md). */
+  wallNodes: z.record(idSchema, wallNodeSchema),
 });
 
 /**
@@ -84,6 +98,37 @@ export const projectDocumentSchema = documentShape.superRefine((doc, ctx) => {
       });
     }
   }
+
+  // Grafo de paredes: referências válidas, sem paredes nulas ou repetidas, sem nós soltos.
+  const usedNodes = new Set<string>();
+  const pairs = new Set<string>();
+  for (const [key, element] of Object.entries(doc.elements)) {
+    if (element.type !== 'wall') continue;
+    const path = ['elements', key];
+    const a = doc.wallNodes[element.startNodeId];
+    const b = doc.wallNodes[element.endNodeId];
+    if (!a || !b) {
+      ctx.addIssue({ code: 'custom', path, message: 'Parede aponta para nó inexistente' });
+      continue;
+    }
+    usedNodes.add(a.id).add(b.id);
+    if (Math.hypot(b.x - a.x, b.y - a.y) < MIN_WALL_LENGTH_MM) {
+      ctx.addIssue({ code: 'custom', path, message: 'Parede mais curta que o mínimo' });
+    }
+    const pair = [a.id, b.id].sort().join('|');
+    if (pairs.has(pair)) {
+      ctx.addIssue({ code: 'custom', path, message: 'Parede repetida entre os mesmos nós' });
+    }
+    pairs.add(pair);
+  }
+  for (const [key, node] of Object.entries(doc.wallNodes)) {
+    if (key !== node.id) {
+      ctx.addIssue({ code: 'custom', path: ['wallNodes', key, 'id'], message: 'Chave ≠ id' });
+    }
+    if (!usedNodes.has(key)) {
+      ctx.addIssue({ code: 'custom', path: ['wallNodes', key], message: 'Nó sem parede' });
+    }
+  }
 });
 export type ProjectDocument = z.infer<typeof projectDocumentSchema>;
 
@@ -105,15 +150,34 @@ export function createEmptyDocument(id = createId()): ProjectDocument {
     settings: { ...DEFAULT_SETTINGS },
     layers: [createLayer('Camada 1')],
     elements: {},
+    wallNodes: {},
   };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Leva dados de versões anteriores à atual, um passo por versão. Não valida: quem valida é o
+ * esquema, depois. Versões desconhecidas passam intactas (e o esquema as recusa).
+ */
+export function migrateDocument(data: unknown): unknown {
+  if (!isRecord(data)) return data;
+  let current = data;
+  if (current.schemaVersion === 1) {
+    // 1 → 2: grafo de paredes, vazio.
+    current = { ...current, schemaVersion: 2, wallNodes: {} };
+  }
+  return current;
 }
 
 /**
  * Valida dados vindos de fora (arquivo, banco, versão antiga) e devolve um documento confiável.
- * Quando houver schemaVersion 2, as migrações entram aqui, antes da validação.
+ * Documentos de versões anteriores passam antes por `migrateDocument`.
  */
 export function parseDocument(data: unknown): Result<ProjectDocument> {
-  const parsed = projectDocumentSchema.safeParse(data);
+  const parsed = projectDocumentSchema.safeParse(migrateDocument(data));
   if (parsed.success) return { ok: true, value: parsed.data };
   const details = parsed.error.issues
     .map((issue) => `${issue.path.join('.') || '(raiz)'}: ${issue.message}`)

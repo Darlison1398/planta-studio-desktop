@@ -9,6 +9,7 @@ import { useProjectStore } from '@/stores/projectStore';
 import { useViewportStore } from '@/stores/viewportStore';
 import { pngFile, resetWithMemoryProjects } from '@/test/projects';
 import { createProjectFromImage, importImage } from './importImage';
+import { asImage } from '@/test/elements';
 
 const doc = () => useDocumentStore.getState().document;
 const projectId = () => useProjectStore.getState().project?.id ?? '';
@@ -34,7 +35,7 @@ describe('importImage', () => {
       heightMm: 10_000,
       transform: { x: 0, y: 0, rotationDeg: 0 },
     });
-    expect(element && useAssetStore.getState().images[element.assetId]).toMatchObject({
+    expect(useAssetStore.getState().images[asImage(element).assetId]).toMatchObject({
       fileName: 'planta.png',
       widthPx: 1500,
     });
@@ -45,14 +46,14 @@ describe('importImage', () => {
     await importImage(pngFile());
     const [asset] = await repo.listAssets(projectId());
     const element = Object.values(doc().elements)[0];
-    expect(asset?.id).toBe(element?.assetId);
+    expect(asset?.id).toBe(asImage(element).assetId);
     expect(asset).toMatchObject({ fileName: 'planta.png', widthPx: 1500, mime: 'image/png' });
   });
 
   it('o mesmo arquivo importado de novo reaproveita a imagem guardada', async () => {
     await importImage(pngFile());
     await importImage(pngFile('outro-nome.png'));
-    const ids = Object.values(doc().elements).map((e) => e.assetId);
+    const ids = Object.values(doc().elements).map((e) => asImage(e).assetId);
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(1);
     expect(await repo.listAssets(projectId())).toHaveLength(1);

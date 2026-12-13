@@ -11,7 +11,12 @@ interface UiState {
   toggleKeepAspectRatio: () => void;
   isShortcutsOpen: boolean;
   setShortcutsOpen: (open: boolean) => void;
+  /** Ferramenta ativa no canvas. */
+  tool: Tool;
+  setTool: (tool: Tool) => void;
 }
+
+export type Tool = 'select' | 'wall';
 
 export const useUiStore = create<UiState>()((set) => ({
   isInspectorOpen: true,
@@ -25,5 +30,9 @@ export const useUiStore = create<UiState>()((set) => ({
   isShortcutsOpen: false,
   setShortcutsOpen: (open) => {
     set({ isShortcutsOpen: open });
+  },
+  tool: 'select',
+  setTool: (tool) => {
+    set({ tool });
   },
 }));

@@ -16,12 +16,13 @@ Os **esquemas Zod são a fonte dos tipos** (`z.infer`), então tipo e validaçã
 
 ```
 ProjectDocument
-  schemaVersion: 1          → migrações entram em parseDocument quando houver v2
+  schemaVersion: 2          → versões antigas passam por migrateDocument (1 → 2: wallNodes vazio)
   id                        → igual ao id do projeto (nome e datas ficam no SQLite)
   settings { displayUnit: 'm'|'cm', gridMm, snapToGrid }
   layers: Layer[]           → do fundo para o topo; mínimo 1
      Layer { id, name, visible, locked, opacity, elementIds[] (fundo → topo) }
-  elements: { [id]: Element }
+  elements: { [id]: Element }   → image | wall
+  wallNodes: { [id]: { id, x, y } }   → nós do grafo de paredes (docs/walls.md)
 ```
 
 `parseDocument(dados)` é a única porta de entrada para dados externos (arquivo, banco).
@@ -77,3 +78,18 @@ Formatos aceitos reconhecidos pela assinatura dos bytes (PNG, JPEG, WEBP) e limi
 
 **Convenção de `transform`:** `x`/`y` são o **centro** do elemento, em mm. A rotação (graus,
 sentido horário) é em torno do centro, então girar não muda a posição.
+
+## Paredes (`walls/`)
+
+Grafo de nós e paredes; decisões em `docs/walls.md`.
+
+- `model/elements.ts`: `WallElement { startNodeId, endNodeId, thicknessMm, heightMm }`, padrões de 15 cm e 2,70 m.
+  Imagens são `TransformableElement` (`isTransformable`): só elas passam pela caixa de mover/girar/redimensionar.
+- `walls/geometry.ts`: segmentos, paredes num nó, projeção no segmento, trava de 45°, ponto a uma distância.
+- `walls/outline.ts`: `wallOutlines(doc)` — contorno de cada parede com as junções (esquadria entre vizinhas,
+  chanfro acima do limite, nó no contorno para preencher T e cruz).
+- `walls/operations.ts`: `drawWall` (cria nós, divide a parede atingida para o T, recusa parede curta ou repetida
+  com `WallError`), `splitWall`, `wallLayerId`. Coordenadas de nós arredondadas a 0,001 mm.
+- `walls/snap.ts`: `snapWallPoint` — nó → eixo de parede → grade; só paredes visíveis atraem.
+- Comando `wallDrawn` (ids gerados fora do `run`; cria a camada "Paredes" na primeira parede).
+- `removeElements` apaga também os nós que ficam soltos (`removeOrphanWallNodes`).

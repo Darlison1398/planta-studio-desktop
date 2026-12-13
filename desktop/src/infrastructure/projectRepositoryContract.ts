@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { createEmptyDocument, parseDocument, type ProjectDocument } from '@/domain/model/document';
+import {
+  CURRENT_SCHEMA_VERSION,
+  createEmptyDocument,
+  parseDocument,
+  type ProjectDocument,
+} from '@/domain/model/document';
 import { createId } from '@/domain/model/primitives';
 import { MAX_AUTO_REVISIONS } from '@/domain/persistence/records';
 import {
@@ -123,7 +128,11 @@ export function describeProjectRepositoryContract(
           settings: { ...doc.settings, displayUnit: 'cm' },
         };
         const info = await repo.saveDocument(changed, 'auto');
-        expect(info).toMatchObject({ projectId: doc.id, kind: 'auto', schemaVersion: 1 });
+        expect(info).toMatchObject({
+          projectId: doc.id,
+          kind: 'auto',
+          schemaVersion: CURRENT_SCHEMA_VERSION,
+        });
         expect((await repo.openProject(doc.id)).revision.data).toEqual(changed);
         expect((await repo.loadRevision(doc.id, info.id)).data).toEqual(changed);
       });

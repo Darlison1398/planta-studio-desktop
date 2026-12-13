@@ -3,10 +3,13 @@ import type { ProjectDocument } from './document';
 import type { Element } from './elements';
 import type { Id } from './primitives';
 
-/** Elemento visível e desbloqueado, numa camada visível e desbloqueada. */
+/**
+ * Elemento visível e desbloqueado, numa camada visível e desbloqueada.
+ * Paredes ainda não são selecionáveis: a edição de paredes chega na tarefa 4.1b.
+ */
 export function isSelectable(doc: ProjectDocument, id: Id): boolean {
   const element = doc.elements[id];
-  if (!element?.visible || element.locked) return false;
+  if (!element?.visible || element.locked || element.type === 'wall') return false;
   const layer = doc.layers.find((l) => l.id === element.layerId);
   return !!layer && layer.visible && !layer.locked;
 }
@@ -17,7 +20,7 @@ export function selectableElementsInRect(doc: ProjectDocument, rect: Rect): Id[]
     .flatMap((layer) => layer.elementIds)
     .filter((id) => {
       const element = doc.elements[id];
-      return element && isSelectable(doc, id) && rectsIntersect(elementBounds(element), rect);
+      return element && isSelectable(doc, id) && rectsIntersect(elementBounds(element, doc), rect);
     });
 }
 
@@ -33,7 +36,7 @@ export function contentBounds(doc: ProjectDocument, ids?: readonly Id[]): Rect |
     .map((id) => doc.elements[id])
     .filter((e): e is Element => !!e && e.visible);
   if (elements.length === 0) return null;
-  const rects = elements.map(elementBounds);
+  const rects = elements.map((e) => elementBounds(e, doc));
   const minX = Math.min(...rects.map((r) => r.x));
   const minY = Math.min(...rects.map((r) => r.y));
   const maxX = Math.max(...rects.map((r) => r.x + r.width));

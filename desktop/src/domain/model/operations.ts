@@ -6,7 +6,7 @@ import {
   type ProjectDocument,
 } from './document';
 import type { Mm } from '../units/length';
-import { elementSchema, type Element } from './elements';
+import { elementSchema, isTransformable, type Element } from './elements';
 import type { Id, Transform } from './primitives';
 
 /**
@@ -51,6 +51,8 @@ export interface GeometryChange {
 export function setElementGeometry(doc: ProjectDocument, change: GeometryChange): void {
   const element = doc.elements[change.id];
   if (!element) throw new Error(`Elemento ${change.id} não existe`);
+  if (!isTransformable(element))
+    throw new Error('Este elemento não tem posição e rotação próprias');
   if (!(change.widthMm > 0 && change.heightMm > 0)) {
     throw new Error('Largura e altura devem ser maiores que zero');
   }
@@ -59,7 +61,7 @@ export function setElementGeometry(doc: ProjectDocument, change: GeometryChange)
   element.heightMm = change.heightMm;
 }
 
-/** Remove elementos do documento e das camadas em que estão. */
+/** Remove elementos do documento e das camadas em que estão; nós de parede que ficarem soltos também. */
 export function removeElements(doc: ProjectDocument, ids: readonly Id[]): void {
   const toRemove = new Set(ids);
   for (const id of toRemove) {
@@ -73,6 +75,19 @@ export function removeElements(doc: ProjectDocument, ids: readonly Id[]): void {
   for (const id of toRemove) {
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- elements é um mapa por id
     delete doc.elements[id];
+  }
+  removeOrphanWallNodes(doc);
+}
+
+/** Apaga nós que não pertencem a nenhuma parede. */
+export function removeOrphanWallNodes(doc: ProjectDocument): void {
+  const used = new Set<Id>();
+  for (const element of Object.values(doc.elements)) {
+    if (element.type === 'wall') used.add(element.startNodeId).add(element.endNodeId);
+  }
+  for (const id of Object.keys(doc.wallNodes)) {
+    // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- wallNodes é um mapa por id
+    if (!used.has(id)) delete doc.wallNodes[id];
   }
 }
 
@@ -113,7 +128,13 @@ export function removeLayer(doc: ProjectDocument, id: Id): void {
   doc.layers = doc.layers.filter((l) => l.id !== id);
 }
 
-export type ElementPatch = Partial<Pick<Element, 'name' | 'visible' | 'locked' | 'opacity'>>;
+/** Campos alteráveis pelo painel. `opacity` só existe em imagens (nas demais, é ignorado). */
+export interface ElementPatch {
+  name?: string;
+  visible?: boolean;
+  locked?: boolean;
+  opacity?: number;
+}
 
 /** Altera nome, visibilidade, bloqueio ou opacidade de um elemento (validados pelo esquema). */
 export function updateElement(doc: ProjectDocument, id: Id, patch: ElementPatch): void {

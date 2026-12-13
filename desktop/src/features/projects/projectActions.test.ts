@@ -21,6 +21,7 @@ import {
   restoreRevision,
   saveProject,
 } from './projectActions';
+import { asImage } from '@/test/elements';
 
 let repo: InMemoryProjectRepository;
 const project = () => useProjectStore.getState().project;
@@ -88,9 +89,7 @@ describe('ações de projeto', () => {
 
     await openProject(id);
     const element = Object.values(docStore().document.elements)[0];
-    expect(element && useAssetStore.getState().images[element.assetId]?.fileName).toBe(
-      'planta.png',
-    );
+    expect(useAssetStore.getState().images[asImage(element).assetId]?.fileName).toBe('planta.png');
   });
 
   it('se a última versão estiver danificada, abre a anterior e avisa', async () => {

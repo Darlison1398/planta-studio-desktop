@@ -1,0 +1,34 @@
+# Roadmap
+
+Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes de seguir.
+
+## Fase 1 — Fundação
+- [x] 1.1 Esqueleto: git, Tauri 2 + React + TS estrito + Vite, ESLint, Prettier, Vitest
+- [ ] 1.2 Layout do editor (barra superior, ferramentas, canvas, painéis), tema escuro, Tailwind + Radix
+- [ ] 1.3 Modelo de domínio inicial (esquemas Zod, unidades e conversões) com testes
+- [ ] 1.4 Viewport Konva: zoom no cursor, pan, grade adaptativa, indicador de escala
+- [ ] 1.5 Importar imagem (diálogo nativo, validação) e exibir como elemento (sem salvar)
+
+## Fase 2 — Editor gráfico
+- [ ] 2.1 Stores (documento, UI, histórico) e comandos com desfazer/refazer
+- [ ] 2.2 Seleção (clique e retângulo), mover, redimensionar, rotacionar, snap
+- [ ] 2.3 Painel de camadas e painel de propriedades (entrada em m/cm)
+- [ ] 2.4 Atalhos de teclado e menu de contexto
+
+## Fase 3 — Persistência
+- [ ] 3.1 SQLite, migrações, repositório; tela inicial com operações de projeto
+- [ ] 3.2 Salvamento manual e automático, revisões, recuperação, assets em $APPDATA
+
+## Fase 4 — Criação arquitetônica
+- [ ] 4.1 Paredes (grafo, junções L/T, comprimento digitado)
+- [ ] 4.2 Portas e janelas paramétricas
+- [ ] 4.3 Ambientes (polígono, área) e cotas
+- [ ] 4.4 Catálogo de móveis
+- [ ] 4.5 Calibração de escala de imagem; exportação PNG/JPG
+
+**MVP = fim da Fase 4.**
+
+## Fases seguintes
+- Fase 5 — Serviço Python/FastAPI, OpenCV, avaliação do SAM 2 com imagens reais
+- Fase 6 — Remoção de objetos (LaMa), adaptadores de IA generativa
+- Fase 7 — Visualização 3D (Three.js), apresentações, exportações avançadas

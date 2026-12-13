@@ -1,0 +1,16 @@
+[package]
+name = "planta-studio"
+version = "0.1.0"
+description = "Planta Studio — editor de plantas residenciais"
+edition = "2021"
+
+[lib]
+# Nome distinto do binário para evitar conflito de artefatos no Windows.
+name = "planta_studio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }

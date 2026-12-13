@@ -1,0 +1,19 @@
+node_modules/
+dist/
+coverage/
+*.log
+.env
+.env.*
+
+# Rust / Tauri
+desktop/src-tauri/target/
+desktop/src-tauri/gen/schemas/
+
+# Python (Fase 5)
+__pycache__/
+.venv/
+
+# Editores
+.vscode/*
+!.vscode/extensions.json
+.idea/

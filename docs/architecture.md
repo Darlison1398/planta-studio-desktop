@@ -1,0 +1,52 @@
+# Arquitetura
+
+## Visão geral
+
+```
+Tauri 2 (Rust): janela, plugins (dialog, fs com escopo em $APPDATA, sql)
+ └─ WebView: React + TS
+     UI (features/*) → stores (Zustand) → domain (TS puro)
+                    └→ portas (interfaces) → infrastructure (SQLite, arquivos, cliente de IA)
+Serviço de IA (Fase 5+): Python/FastAPI em localhost, com token, opcional.
+```
+
+### Regras de dependência
+
+- `domain/` é TypeScript puro: não importa React, Konva, Tauri nem Zustand.
+- Componentes não fazem SQL, acesso a arquivos ou HTTP: usam portas implementadas em `infrastructure/`.
+- O editor funciona sem o serviço de IA.
+
+## Decisões aprovadas (2026-12-13)
+
+| # | Decisão | Motivo |
+|---|---|---|
+| 1 | Unidade interna do documento: **milímetro**; exibição em m/cm | Sem erros de arredondamento; padrão CAD. Zoom e pan existem só na transformação da tela. |
+| 2 | **Documento JSON versionado** (validado por Zod) é a fonte única da composição gráfica; SQLite guarda catálogo, revisões, assets e configurações | Evita duas cópias do mesmo dado. Integridade referencial validada no domínio. |
+| 3 | Persistência (Fase 3) antes das ferramentas arquitetônicas (Fase 4) | Permite testar as ferramentas salvando projetos reais. |
+| 4 | Interface com Tailwind + Radix UI + lucide-react | Componentes acessíveis (menus, tooltips, diálogos) sem reinventar. |
+| 5 | IA generativa via API externa (adaptador trocável); local só modelos leves na CPU (OpenCV, SAM 2 tiny, LaMa) | A máquina de desenvolvimento não tem GPU dedicada e tem 7,5 GB de RAM. |
+
+## Outras diretrizes
+
+- **Camadas do Konva** são técnicas e fixas: fundo/grade, conteúdo, interação. As camadas do usuário são `Group`s dentro da camada de conteúdo.
+- **Paredes** formam um grafo (nós + segmentos). Portas e janelas são paramétricas (`wallId` + distância ao longo da parede).
+- **Símbolos de móveis** em path data SVG: o mesmo dado serve ao Konva (`Konva.Path`) e ao exportador SVG.
+- **Histórico**: comandos nomeados (`ElementMoved` etc.) aplicados com Immer, guardando patches e patches inversos. Arrastos só geram comando no fim do gesto.
+- **Imagens originais são imutáveis**; edições geram novos assets ligados a um `ImageEdit`.
+- **Dados do usuário** ficam em `$APPDATA` (`~/.local/share/com.plantastudio.app/`), nunca na pasta do repositório.
+- **TypeScript 6.0** (não 7): o `typescript-eslint` ainda não suporta o TS 7.
+
+## Estrutura atual
+
+```
+desktop/
+  src/
+    app/          App raiz e integração com o runtime
+    styles/       CSS global
+  src-tauri/
+    src/          main.rs / lib.rs (sem comandos próprios ainda)
+    capabilities/ permissões da janela (apenas core:default)
+docs/
+```
+
+As pastas `features/`, `domain/`, `stores/` e `infrastructure/` serão criadas quando a primeira tarefa precisar delas.

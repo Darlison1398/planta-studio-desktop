@@ -1,0 +1,12 @@
+{
+  "name": "planta-studio",
+  "private": true,
+  "description": "Editor de plantas residenciais (uso pessoal)",
+  "scripts": {
+    "dev": "npm --prefix desktop run tauri dev",
+    "dev:web": "npm --prefix desktop run dev",
+    "build": "npm --prefix desktop run tauri build",
+    "check": "npm --prefix desktop run check",
+    "test": "npm --prefix desktop run test"
+  }
+}

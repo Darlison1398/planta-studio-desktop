@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { IconButton } from '@/components/ui/IconButton';
 import { importImage } from './importImage';
 
-const ACCEPT = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
+export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp';
 
 /** Abre o seletor de arquivos do sistema e importa a imagem escolhida. */
 export function ImportImageButton() {
@@ -35,7 +35,7 @@ export function ImportImageButton() {
       <input
         ref={inputRef}
         type="file"
-        accept={ACCEPT}
+        accept={IMAGE_ACCEPT}
         hidden
         data-testid="image-file-input"
         onChange={(e) => {

@@ -55,6 +55,7 @@ desktop/
       image-import/      Leitura, validação e importação de imagens
       properties/        Painel de propriedades (projeto, elemento)
       layers/            Painel de camadas
+      projects/          Tela inicial, diálogos de projeto, ações (abrir, salvar, duplicar…) e cabeçalho do editor
     domain/              TS puro (ver domain-model.md)
       units/             mm, conversão m/cm/mm, formatação e leitura de medidas
       model/             esquemas Zod: documento, camadas, elementos; operações sobre rascunho
@@ -67,7 +68,7 @@ desktop/
       tauri/             TauriProjectRepository: comandos do processo nativo
       memory/            InMemoryProjectRepository: testes e modo navegador
     lib/                 utilidades sem regra de negócio (ex.: detecção de campo de texto)
-    stores/              document (+ histórico), selection, viewport, ui, asset, notification (ver editor.md)
+    stores/              document (+ histórico), project, selection, viewport, ui, asset, notification (ver editor.md)
     styles/              global.css: Tailwind + tokens de tema
     test/                setup do Vitest e utilitários de renderização
   e2e/                   testes de ponta a ponta (Playwright) — ver "Testes" abaixo

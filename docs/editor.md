@@ -79,6 +79,7 @@ Teclas: letras e números usam a posição física (`code`), então Ctrl+Z funci
 
 | Grupo | Ação | Atalho |
 |---|---|---|
+| Arquivo | Salvar (funciona até dentro de um campo, que é confirmado antes) | Ctrl+S |
 | Edição | Desfazer / Refazer | Ctrl+Z / Ctrl+Shift+Z ou Ctrl+Y |
 | | Duplicar | Ctrl+D |
 | | Apagar | Delete ou Backspace |

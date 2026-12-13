@@ -31,6 +31,8 @@ interface DocumentState {
   execute: (command: Command) => void;
   undo: () => void;
   redo: () => void;
+  /** Troca o documento inteiro (abrir projeto). O histórico recomeça vazio. */
+  load: (document: ProjectDocument) => void;
 }
 
 let nextEntryId = 1;
@@ -77,6 +79,10 @@ export const useDocumentStore = create<DocumentState>()((set, get) => ({
       past: past.slice(0, -1),
       future: [entry, ...future],
     });
+  },
+
+  load: (document) => {
+    set({ document, past: [], future: [] });
   },
 
   redo: () => {

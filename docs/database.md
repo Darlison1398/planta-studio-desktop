@@ -77,6 +77,26 @@ Argumentos chegam em camelCase do JS; erros voltam como `{ code, message }` com 
 - Backup: `VACUUM INTO` (cópia consistente) uma vez por dia; mantém os 7 mais recentes.
 - Desfazer/refazer não é persistido; entre sessões valem as revisões.
 
+## Na interface
+
+`features/projects/projectActions.ts` é a única ponte entre telas e repositório (os componentes só chamam essas
+funções; o repositório vem de `services.ts`, trocável nos testes).
+
+| Ação | Comportamento |
+|---|---|
+| Novo projeto | Pede o nome; cria o documento vazio como primeira revisão e abre o editor |
+| Novo a partir de imagem | Valida a imagem antes; cria o projeto com o nome do arquivo, importa e salva |
+| Abrir | Usa a revisão mais recente válida (se a última estiver danificada, tenta as anteriores e avisa); recarrega as imagens; histórico do desfazer vazio; enquadra o conteúdo |
+| Importar imagem | O arquivo original vai para o repositório antes de entrar no documento; o mesmo conteúdo reaproveita o asset existente |
+| Ctrl+S / botão Salvar | Revisão `manual` |
+| Voltar aos projetos | Se houver alterações, salva (`auto`) antes; se falhar, continua no editor com o erro |
+| Renomear / Duplicar / Excluir | Na lista; duplicar usa a última versão salva; excluir pede confirmação |
+
+"Alterações não salvas" compara a identidade do documento com o da última gravação: desfazer até o estado salvo
+continua contando como alterado (conservador).
+
+No modo navegador o repositório é o em memória, e a tela inicial avisa que nada é gravado em disco.
+
 ## Entregas
 
 | Entrega | Conteúdo |

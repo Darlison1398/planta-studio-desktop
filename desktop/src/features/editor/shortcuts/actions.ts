@@ -1,5 +1,8 @@
 import { allSelectable, contentBounds } from '@/domain/model/queries';
+import { saveProject } from '@/features/projects/projectActions';
+import { isTextInput } from '@/lib/dom';
 import { useDocumentStore } from '@/stores/documentStore';
+import { useProjectStore } from '@/stores/projectStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useViewportStore } from '@/stores/viewportStore';
@@ -14,7 +17,8 @@ import { getSelection } from '../selection/useSelection';
 import { MAX_SCALE, MIN_SCALE } from '../viewport/viewport';
 import { formatCombo, type KeyCombo, type KeyEventLike } from './keys';
 
-export type ActionGroup = 'Edição' | 'Seleção' | 'Organização' | 'Visualização' | 'Ajuda';
+export type ActionGroup =
+  'Arquivo' | 'Edição' | 'Seleção' | 'Organização' | 'Visualização' | 'Ajuda';
 
 /**
  * Ação do editor: a mesma definição alimenta o teclado, o menu de contexto e a
@@ -31,6 +35,8 @@ export interface EditorAction {
   isEnabled?: () => boolean;
   /** Aceita repetição ao segurar a tecla. */
   repeat?: boolean;
+  /** Funciona também com o foco num campo de texto (ex.: Ctrl+S). */
+  inTextInput?: boolean;
 }
 
 const hasSelection = () => getSelection().length > 0;
@@ -45,6 +51,23 @@ const ARROWS: Record<string, [-1 | 0 | 1, -1 | 0 | 1]> = {
 };
 
 export const editorActions: EditorAction[] = [
+  {
+    id: 'save',
+    label: 'Salvar',
+    group: 'Arquivo',
+    keys: [{ code: 'KeyS', ctrl: true }],
+    run: () => {
+      // Sair do campo confirma o que estava sendo digitado antes de gravar.
+      const active = document.activeElement;
+      if (isTextInput(active) && active instanceof HTMLElement) active.blur();
+      void saveProject('manual');
+    },
+    isEnabled: () => {
+      const { project, saveStatus } = useProjectStore.getState();
+      return project !== null && saveStatus.kind !== 'saving';
+    },
+    inTextInput: true,
+  },
   {
     id: 'undo',
     label: 'Desfazer',

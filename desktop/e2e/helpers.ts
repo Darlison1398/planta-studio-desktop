@@ -10,12 +10,27 @@ declare global {
 
 export const FIXTURE_PLANTA = path.join(import.meta.dirname, 'fixtures', 'planta.png');
 
-/** Abre o editor e falha o teste se houver erro de JavaScript na página. */
-export async function openEditor(page: Page) {
+/** Abre a tela inicial e coleta erros de JavaScript da página (para o afterEach conferir). */
+export async function openHome(page: Page) {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(String(error)));
   await page.goto('/');
+  await expect(page.getByRole('main', { name: 'Projetos' })).toBeVisible();
+  return errors;
+}
+
+/** Cria um projeto pela tela inicial e espera o editor. */
+export async function createProject(page: Page, name = 'Projeto de teste') {
+  await page.getByRole('button', { name: 'Novo projeto' }).click();
+  await page.getByRole('textbox', { name: 'Nome do projeto' }).fill(name);
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('main', { name: 'Área de desenho' })).toBeVisible();
+}
+
+/** Abre o editor num projeto novo. */
+export async function openEditor(page: Page) {
+  const errors = await openHome(page);
+  await createProject(page);
   return errors;
 }
 
@@ -41,7 +56,10 @@ export async function canvasCenter(page: Page) {
 
 /** Rótulo do botão Desfazer, que diz qual foi a última operação registrada. */
 export function lastOperation(page: Page) {
-  return page.locator('header button').first().getAttribute('aria-label');
+  return page
+    .locator('header')
+    .locator('button[aria-label^="Desfazer"], button[aria-label="Nada para desfazer"]')
+    .getAttribute('aria-label');
 }
 
 /** Estado do nó Konva da primeira imagem (posição = centro, em mm). */

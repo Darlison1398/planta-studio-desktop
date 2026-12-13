@@ -1,5 +1,6 @@
 import { StatusBar } from '@/components/layout/StatusBar';
 import { TopBar } from '@/components/layout/TopBar';
+import { ProjectHeader } from '@/features/projects/ProjectHeader';
 import { LayersPanel } from '@/features/layers/LayersPanel';
 import { PropertiesPanel } from '@/features/properties/PropertiesPanel';
 import { useUiStore } from '@/stores/uiStore';
@@ -21,6 +22,7 @@ export function EditorScreen() {
   return (
     <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]">
       <TopBar>
+        <ProjectHeader />
         <UndoRedoButtons />
       </TopBar>
       <div className="flex min-h-0">

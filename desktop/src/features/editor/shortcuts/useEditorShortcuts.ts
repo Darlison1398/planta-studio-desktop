@@ -5,14 +5,14 @@ import { matchesCombo } from './keys';
 
 /**
  * Um único ouvinte de teclado para todas as ações do editor (ver actions.ts).
- * Dentro de campos de texto, o teclado é do campo.
+ * Dentro de campos de texto, o teclado é do campo (exceto ações com `inTextInput`, como Ctrl+S).
  */
 export function useEditorShortcuts() {
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (isTextInput(e.target)) return;
       const action = editorActions.find((a) => a.keys.some((combo) => matchesCombo(e, combo)));
       if (!action) return;
+      if (isTextInput(e.target) && !action.inTextInput) return;
       e.preventDefault();
       if (e.repeat && !action.repeat) return;
       if (isActionEnabled(action)) action.run(e);

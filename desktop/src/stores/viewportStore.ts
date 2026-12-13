@@ -21,6 +21,11 @@ interface ViewportState {
   viewport: Viewport;
   /** Posição do cursor no documento (mm), ou null fora do canvas. */
   cursor: Point | null;
+  /**
+   * Enquadramento pedido antes de o canvas ser medido (abrir projeto): aplicado na primeira
+   * medição. `null` = origem no centro a 100%.
+   */
+  pendingFit: Rect | null | undefined;
 
   setSize: (size: Size) => void;
   zoomAtPoint: (anchor: ScreenPoint, factor: number) => void;
@@ -32,6 +37,8 @@ interface ViewportState {
   setCursor: (cursor: Point | null) => void;
   /** Ajusta zoom e posição para mostrar o retângulo (mm) inteiro. */
   fitRect: (rect: Rect) => void;
+  /** Enquadra o retângulo (ou volta a 100% se null) agora, ou na primeira medição. */
+  requestFit: (rect: Rect | null) => void;
   /** Ponto do documento no centro da área visível. */
   visibleCenter: () => Point;
 }
@@ -40,10 +47,23 @@ export const useViewportStore = create<ViewportState>()((set, get) => ({
   size: null,
   viewport: { scale: BASE_SCALE, x: 0, y: 0 },
   cursor: null,
+  pendingFit: undefined,
 
   setSize: (size) => {
-    // Na primeira medição, centraliza a origem; depois, redimensionar não move o desenho.
-    set((state) => (state.size ? { size } : { size, viewport: centeredViewport(size) }));
+    // Na primeira medição, aplica o enquadramento pedido (ou centraliza a origem);
+    // depois, redimensionar não move o desenho.
+    set((state) => {
+      if (state.size) return { size };
+      const fit = state.pendingFit;
+      const viewport = fit ? fitViewport(size, fit) : centeredViewport(size);
+      return { size, viewport, pendingFit: undefined };
+    });
+  },
+  requestFit: (rect) => {
+    const { size } = get();
+    if (!size) set({ pendingFit: rect });
+    else if (rect) set({ viewport: fitViewport(size, rect) });
+    else set({ viewport: centeredViewport(size) });
   },
   zoomAtPoint: (anchor, factor) => {
     set((state) => ({ viewport: zoomAt(state.viewport, anchor, factor) }));

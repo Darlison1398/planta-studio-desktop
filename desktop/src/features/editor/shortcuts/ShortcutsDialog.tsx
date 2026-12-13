@@ -3,7 +3,14 @@ import { Dialog } from 'radix-ui';
 import { useUiStore } from '@/stores/uiStore';
 import { editorActions, shortcutText, type ActionGroup } from './actions';
 
-const GROUPS: ActionGroup[] = ['Edição', 'Seleção', 'Organização', 'Visualização', 'Ajuda'];
+const GROUPS: ActionGroup[] = [
+  'Arquivo',
+  'Edição',
+  'Seleção',
+  'Organização',
+  'Visualização',
+  'Ajuda',
+];
 
 /** Gestos de mouse (não são ações de teclado, mas o usuário precisa conhecê-los). */
 const MOUSE_GESTURES: [string, string][] = [
@@ -45,7 +52,8 @@ export function ShortcutsDialog() {
             </Dialog.Close>
           </div>
           <Dialog.Description className="mb-4 text-xs text-muted">
-            Os atalhos não agem enquanto um campo de texto está em edição.
+            Enquanto um campo de texto está em edição, só Ctrl+S age (e confirma o campo antes de
+            salvar).
           </Dialog.Description>
           <div className="grid grid-cols-2 gap-x-8 gap-y-4">
             {GROUPS.map((group) => (

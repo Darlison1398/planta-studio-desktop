@@ -1,3 +1,4 @@
+import { polygonArea, selfIntersects } from '../rooms/polygon';
 import { z } from 'zod';
 import type { Result } from '../result';
 import { elementSchema } from './elements';
@@ -149,6 +150,23 @@ export const projectDocumentSchema = documentShape.superRefine((doc, ctx) => {
     }
     list.push([from, to]);
     spans.set(wall.id, list);
+  }
+
+  // Ambientes: ligados apontam para nós existentes (≥ 3 distintos); livres não se cruzam.
+  for (const [key, element] of Object.entries(doc.elements)) {
+    if (element.type !== 'room') continue;
+    const path = ['elements', key];
+    if (element.boundary.kind === 'walls') {
+      const ids = element.boundary.nodeIds;
+      if (ids.some((id) => !(id in doc.wallNodes)) || new Set(ids).size < 3) {
+        ctx.addIssue({ code: 'custom', path, message: 'Ambiente aponta para nó inexistente' });
+      }
+    } else if (
+      polygonArea(element.boundary.points) <= 0 ||
+      selfIntersects(element.boundary.points)
+    ) {
+      ctx.addIssue({ code: 'custom', path, message: 'Polígono do ambiente inválido' });
+    }
   }
 
   for (const [key, node] of Object.entries(doc.wallNodes)) {

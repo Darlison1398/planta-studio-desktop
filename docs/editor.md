@@ -80,7 +80,7 @@ Teclas: letras e números usam a posição física (`code`), então Ctrl+Z funci
 | Grupo | Ação | Atalho |
 |---|---|---|
 | Arquivo | Salvar (funciona até dentro de um campo, que é confirmado antes) | Ctrl+S |
-| Ferramentas | Selecionar / Parede / Porta / Janela | V / W / D / J |
+| Ferramentas | Selecionar / Parede / Porta / Janela / Ambiente | V / W / D / J / A |
 | Edição | Desfazer / Refazer | Ctrl+Z / Ctrl+Shift+Z ou Ctrl+Y |
 | | Duplicar | Ctrl+D |
 | | Apagar | Delete ou Backspace |
@@ -94,7 +94,7 @@ Teclas: letras e números usam a posição física (`code`), então Ctrl+Z funci
 
 ## Ferramentas
 
-`uiStore.tool`: **Selecionar** (padrão), **Parede**, **Porta** ou **Janela** (as duas últimas: `tools/opening/`, `docs/openings.md`). Fora de Selecionar, a camada de conteúdo do Konva não
+`uiStore.tool`: **Selecionar** (padrão), **Parede**, **Porta**, **Janela** (`tools/opening/`, `docs/openings.md`) ou **Ambiente** (`tools/room/`, `docs/rooms.md`). Fora de Selecionar, a camada de conteúdo do Konva não
 escuta o mouse e os cliques vão para a ferramenta. Trocar de ferramenta termina a sequência de paredes; ferramentas
 de desenho começam sem seleção. Uso e regras da ferramenta Parede: `docs/walls.md`.
 

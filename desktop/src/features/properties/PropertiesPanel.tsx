@@ -6,6 +6,7 @@ import { useDocumentStore } from '@/stores/documentStore';
 import { DocumentSettingsSection } from './DocumentSettingsSection';
 import { ElementProperties } from './ElementProperties';
 import { OpeningProperties } from './OpeningProperties';
+import { RoomProperties } from './RoomProperties';
 import { WallProperties } from './WallProperties';
 
 /**
@@ -31,6 +32,7 @@ export function PropertiesPanel() {
       )}
       {walls && <WallProperties walls={walls} />}
       {element?.type === 'opening' && <OpeningProperties key={element.id} opening={element} />}
+      {element?.type === 'room' && <RoomProperties key={element.id} room={element} />}
       {selection.length > 1 && !walls && (
         <PanelEmptyState>
           {selection.length} elementos selecionados. Arraste para mover todos juntos.

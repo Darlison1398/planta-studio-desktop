@@ -9,6 +9,7 @@ import { useDisplayedDocument } from '../selection/wallEditing';
 import type { Viewport } from '../viewport/viewport';
 import { ImageNode } from './elements/ImageNode';
 import { OpeningNode } from './elements/OpeningNode';
+import { RoomLabel, RoomNode } from './elements/RoomNode';
 import { WallNode, WallStroke } from './elements/WallNode';
 
 function ElementNode({ element, display }: { element: Element; display: WallDisplay }) {
@@ -23,6 +24,10 @@ function ElementNode({ element, display }: { element: Element; display: WallDisp
     case 'opening':
       // Desenhadas numa passada própria, por cima das paredes.
       return null;
+    case 'room': {
+      const polygon = display.rooms.get(element.id);
+      return polygon ? <RoomNode element={element} polygon={polygon} /> : null;
+    }
   }
 }
 
@@ -74,6 +79,23 @@ export function ContentLayer({ viewport, ref }: { viewport: Viewport; ref?: Ref<
           })}
         </Group>
       ))}
+      {/* Rótulos dos ambientes por cima de tudo (paredes não os cobrem). */}
+      {document.layers.map((layer) =>
+        layer.visible
+          ? layer.elementIds.map((id) => {
+              const element = document.elements[id];
+              const polygon = display.rooms.get(id);
+              return element?.type === 'room' && polygon ? (
+                <RoomLabel
+                  key={`label-${id}`}
+                  element={element}
+                  polygon={polygon}
+                  scale={viewport.scale}
+                />
+              ) : null;
+            })
+          : null,
+      )}
     </Layer>
   );
 }

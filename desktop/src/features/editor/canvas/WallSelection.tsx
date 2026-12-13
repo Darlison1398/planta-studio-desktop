@@ -31,8 +31,13 @@ export function WallSelection({ selection, viewport }: { selection: Id[]; viewpo
     [selection, document],
   );
   const outlines = useMemo(() => wallOutlines(document), [document]);
-  const gaps = useMemo(() => wallDisplay(document).gaps, [document]);
-  if (wallIds.length === 0 && openingIds.length === 0) return null;
+  const roomIds = useMemo(
+    () => selection.filter((id) => document.elements[id]?.type === 'room'),
+    [selection, document],
+  );
+  const display = useMemo(() => wallDisplay(document), [document]);
+  const gaps = display.gaps;
+  if (wallIds.length === 0 && openingIds.length === 0 && roomIds.length === 0) return null;
 
   const toScreen = (points: { x: number; y: number }[]) =>
     points.flatMap((p) => {
@@ -50,6 +55,21 @@ export function WallSelection({ selection, viewport }: { selection: Id[]; viewpo
 
   return (
     <Group>
+      {roomIds.map((id) => {
+        const polygon = display.rooms.get(id);
+        return polygon ? (
+          <Line
+            key={id}
+            name="room-selection"
+            points={toScreen(polygon)}
+            closed
+            stroke={canvasTheme.selection}
+            strokeWidth={2}
+            dash={[6, 4]}
+            listening={false}
+          />
+        ) : null;
+      })}
       {openingIds.map((id) => {
         const gap = gaps.get(id);
         const invalid = preview?.kind === 'opening' && preview.id === id && preview.problem;

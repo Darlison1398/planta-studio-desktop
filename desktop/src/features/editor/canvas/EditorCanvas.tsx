@@ -11,6 +11,8 @@ import { getSelection } from '../selection/useSelection';
 import { useMarqueeSelection } from '../selection/useMarqueeSelection';
 import { OpeningPreview } from '../tools/opening/OpeningPreview';
 import { openingKindOf, openingToolClick, useOpeningTool } from '../tools/opening/openingTool';
+import { RoomPreview } from '../tools/room/RoomPreview';
+import { cancelRoomPolygon, roomToolClick, useRoomTool } from '../tools/room/roomTool';
 import { finishWallChain, wallToolClick } from '../tools/wall/wallTool';
 import { WallPreview } from '../tools/wall/WallPreview';
 import { useWallTool } from '../tools/wall/useWallTool';
@@ -28,6 +30,7 @@ import { usePanZoom } from './usePanZoom';
  */
 function selectForContextMenu(e: KonvaEventObject<PointerEvent>) {
   if (useUiStore.getState().tool === 'wall') finishWallChain();
+  if (useUiStore.getState().tool === 'room') cancelRoomPolygon();
   const stage = e.target.getStage();
   if (e.target === stage) {
     useSelectionStore.getState().clear();
@@ -55,6 +58,7 @@ export function EditorCanvas() {
   usePanZoom(containerRef);
   useWallTool();
   useOpeningTool();
+  useRoomTool();
   const openingKind = openingKindOf(tool);
 
   const onPointerDown = (e: KonvaEventObject<PointerEvent>) => {
@@ -66,6 +70,7 @@ export function EditorCanvas() {
     if (e.evt.button !== 0 || !pointer) return;
     const raw = screenToDocument(pointer, useViewportStore.getState().viewport);
     if (openingKind) openingToolClick(raw, openingKind, e.evt.altKey);
+    else if (tool === 'room') roomToolClick(raw, e.evt.altKey);
     else wallToolClick(raw, { shift: e.evt.shiftKey, alt: e.evt.altKey });
   };
 
@@ -101,6 +106,7 @@ export function EditorCanvas() {
             <InteractionLayer contentRef={contentRef} viewport={viewport} marquee={marquee} />
             {tool === 'wall' && <WallPreview viewport={viewport} />}
             {openingKind && <OpeningPreview viewport={viewport} kind={openingKind} />}
+            {tool === 'room' && <RoomPreview viewport={viewport} />}
           </Stage>
         )}
         <ScaleBar />

@@ -1,5 +1,6 @@
 import type { ProjectDocument } from '../model/document';
 import type { Id, Point } from '../model/primitives';
+import { roomPolygon, rooms } from '../rooms/rooms';
 import { walls } from './geometry';
 import {
   cutOutline,
@@ -18,6 +19,8 @@ export interface WallDisplay {
   symbols: Map<Id, Point[][]>;
   /** Retângulo do vão de cada porta/janela (área de clique e destaque). */
   gaps: Map<Id, Point[]>;
+  /** Polígono de cada ambiente (área útil, se ligado às paredes). */
+  rooms: Map<Id, Point[]>;
 }
 
 /** Tudo o que o canvas precisa para desenhar paredes e aberturas, calculado de uma vez. */
@@ -26,6 +29,8 @@ export function wallDisplay(doc: ProjectDocument): WallDisplay {
   const pieces = new Map<Id, Point[][]>();
   const symbols = new Map<Id, Point[][]>();
   const gaps = new Map<Id, Point[]>();
+  const roomPolygons = new Map<Id, Point[]>();
+  for (const room of rooms(doc)) roomPolygons.set(room.id, roomPolygon(doc, room));
   const spans = new Map<Id, [number, number][]>();
   for (const o of openings(doc)) {
     const list = spans.get(o.wallId) ?? [];
@@ -51,5 +56,5 @@ export function wallDisplay(doc: ProjectDocument): WallDisplay {
       framePoint(frame, from, -frame.half),
     ]);
   }
-  return { pieces, symbols, gaps };
+  return { pieces, symbols, gaps, rooms: roomPolygons };
 }

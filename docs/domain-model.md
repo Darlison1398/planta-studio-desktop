@@ -21,7 +21,7 @@ ProjectDocument
   settings { displayUnit: 'm'|'cm', gridMm, snapToGrid }
   layers: Layer[]           → do fundo para o topo; mínimo 1
      Layer { id, name, visible, locked, opacity, elementIds[] (fundo → topo) }
-  elements: { [id]: Element }   → image | wall | opening (porta/janela, docs/openings.md)
+  elements: { [id]: Element }   → image | wall | opening (porta/janela, docs/openings.md) | room (docs/rooms.md)
   wallNodes: { [id]: { id, x, y } }   → nós do grafo de paredes (docs/walls.md)
 ```
 
@@ -108,3 +108,10 @@ parede), `openingCenters`/`reattachOpenings` (dividir e reunir), `cutOutline` (v
 `openingPlacement.ts`: onde a abertura cai com o cursor. `display.ts`: pedaços e símbolos para o canvas.
 `WallError` mora em `walls/errors.ts`. Comandos `openingPlaced`, `openingChanged` (`updateOpening`, com
 limites e checagem da altura da parede) e `openingsFlipped`.
+
+## Ambientes (`rooms/`)
+
+Decisões em `docs/rooms.md`. `polygon.ts` (área, perímetro, cruzamento, rótulo), `rooms.ts` (faces do grafo,
+`faceAt`, `innerPolygon`, `roomPolygon`, `reconcileRooms` — chamado por `splitWall`, `mergeNodes`,
+`healNodes` e `removeElements`), `operations.ts` (`addRoom`, `updateRoom`, `roomLayerId`). Comandos
+`roomCreated` e `roomChanged`.

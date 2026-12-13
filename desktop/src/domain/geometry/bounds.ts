@@ -1,3 +1,4 @@
+import { roomPolygon } from '../rooms/rooms';
 import type { ProjectDocument } from '../model/document';
 import type { Element } from '../model/elements';
 import type { Point, Transform } from '../model/primitives';
@@ -46,6 +47,16 @@ export function elementBounds(element: Element, doc: ProjectDocument): Rect {
       return rectFromCorners(
         { x: Math.min(a.x, b.x) - pad, y: Math.min(a.y, b.y) - pad },
         { x: Math.max(a.x, b.x) + pad, y: Math.max(a.y, b.y) + pad },
+      );
+    }
+    case 'room': {
+      const poly = roomPolygon(doc, element);
+      if (poly.length === 0) return { x: 0, y: 0, width: 0, height: 0 };
+      const xs = poly.map((p) => p.x);
+      const ys = poly.map((p) => p.y);
+      return rectFromCorners(
+        { x: Math.min(...xs), y: Math.min(...ys) },
+        { x: Math.max(...xs), y: Math.max(...ys) },
       );
     }
     case 'opening': {

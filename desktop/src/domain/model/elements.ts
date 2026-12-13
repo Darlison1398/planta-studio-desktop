@@ -5,6 +5,7 @@ import {
   idSchema,
   mmSchema,
   opacitySchema,
+  pointSchema,
   positiveMmSchema,
   transformSchema,
   type Id,
@@ -158,6 +159,49 @@ export function createOpeningElement(input: {
   };
 }
 
+/** Cores de piso dos ambientes (o canvas traduz cada chave numa cor; docs/rooms.md). */
+export const ROOM_COLORS = ['neutral', 'sand', 'sage', 'sky', 'rose', 'lavender'] as const;
+export type RoomColor = (typeof ROOM_COLORS)[number];
+
+/**
+ * Contorno de um ambiente: ligado às paredes (sequência de nós do grafo; o contorno e a área
+ * seguem as paredes) ou polígono livre (pontos em mm).
+ */
+export const roomBoundarySchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('walls'), nodeIds: z.array(idSchema).min(3) }),
+  z.object({ kind: z.literal('free'), points: z.array(pointSchema).min(3) }),
+]);
+export type RoomBoundary = z.infer<typeof roomBoundarySchema>;
+
+/** Ambiente (cômodo): nome, cor do piso e contorno. A área é calculada (área útil). */
+export const roomElementSchema = z.object({
+  ...elementBase,
+  type: z.literal('room'),
+  name: z.string().trim().min(1).max(200),
+  color: z.enum(ROOM_COLORS),
+  boundary: roomBoundarySchema,
+});
+export type RoomElement = z.infer<typeof roomElementSchema>;
+
+export function createRoomElement(input: {
+  id?: Id;
+  layerId: Id;
+  name?: string;
+  color?: RoomColor;
+  boundary: RoomBoundary;
+}): RoomElement {
+  return {
+    id: input.id ?? createId(),
+    type: 'room',
+    layerId: input.layerId,
+    name: input.name ?? 'Ambiente',
+    color: input.color ?? 'neutral',
+    boundary: input.boundary,
+    visible: true,
+    locked: false,
+  };
+}
+
 /**
  * Todos os tipos de elemento, discriminados por `type`.
  * Cada novo tipo (móvel…) entra aqui na tarefa que o implementa.
@@ -166,6 +210,7 @@ export const elementSchema = z.discriminatedUnion('type', [
   imageElementSchema,
   wallElementSchema,
   openingElementSchema,
+  roomElementSchema,
 ]);
 export type Element = z.infer<typeof elementSchema>;
 export type ElementType = Element['type'];

@@ -3,6 +3,7 @@ import type { WallElement } from '../model/elements';
 import { createId, type Id, type Point } from '../model/primitives';
 import { roundMm } from '../units/length';
 import { distance, walls, wallsAtNode } from './geometry';
+import { linkedRoomPolygons, reconcileRooms, rooms } from '../rooms/rooms';
 import { splitWall, WallError } from './operations';
 import {
   assertOpeningsFit,
@@ -74,6 +75,12 @@ export function moveNodes(doc: ProjectDocument, nodeIds: Iterable<Id>, delta: Po
 export function mergeNodes(doc: ProjectDocument, fromId: Id, intoId: Id): void {
   if (fromId === intoId) return;
   if (!doc.wallNodes[intoId]) throw new WallError('Nó inexistente');
+  const roomsBefore = linkedRoomPolygons(doc);
+  for (const room of rooms(doc)) {
+    if (room.boundary.kind === 'walls') {
+      room.boundary.nodeIds = room.boundary.nodeIds.map((id) => (id === fromId ? intoId : id));
+    }
+  }
   const removed: Id[] = [];
   const pairs = new Set<string>();
   for (const wall of walls(doc)) {
@@ -86,6 +93,7 @@ export function mergeNodes(doc: ProjectDocument, fromId: Id, intoId: Id): void {
   deleteWalls(doc, removed);
   // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- wallNodes é um mapa por id
   delete doc.wallNodes[fromId];
+  reconcileRooms(doc, roomsBefore);
 }
 
 /** Apaga paredes e as portas/janelas delas. */
@@ -138,6 +146,7 @@ export function moveNode(doc: ProjectDocument, nodeId: Id, target: NodeDropTarge
  * opostos), da mesma camada, espessura e altura, elas viram uma só e o nó some.
  */
 export function healNodes(doc: ProjectDocument, nodeIds: Iterable<Id>): void {
+  const roomsBefore = linkedRoomPolygons(doc);
   for (const nodeId of nodeIds) {
     const node = doc.wallNodes[nodeId];
     const pair = node ? wallsAtNode(doc, nodeId) : [];
@@ -180,6 +189,7 @@ export function healNodes(doc: ProjectDocument, nodeIds: Iterable<Id>): void {
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- wallNodes é um mapa por id
     delete doc.wallNodes[nodeId];
   }
+  reconcileRooms(doc, roomsBefore);
 }
 
 /** Comprimento novo: o nó final anda sobre a direção atual (as paredes ligadas acompanham). */

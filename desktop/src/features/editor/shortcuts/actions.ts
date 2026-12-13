@@ -112,6 +112,15 @@ export const editorActions: EditorAction[] = [
     },
   },
   {
+    id: 'tool-room',
+    label: 'Ferramenta Ambiente',
+    group: 'Ferramentas',
+    keys: [{ code: 'KeyA' }],
+    run: () => {
+      selectTool('room');
+    },
+  },
+  {
     id: 'opening-flip-swing',
     label: 'Inverter lado de abertura',
     group: 'Edição',

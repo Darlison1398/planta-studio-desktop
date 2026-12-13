@@ -1,5 +1,6 @@
 import type { DocumentSettings, Layer, ProjectDocument } from '../model/document';
-import type { Element, ImageElement, OpeningElement } from '../model/elements';
+import type { Element, ImageElement, OpeningElement, RoomElement } from '../model/elements';
+import { addRoom, updateRoom, type RoomPatch } from '../rooms/operations';
 import { placeOpening, updateOpening, type OpeningPatch } from '../walls/openings';
 import {
   duplicateWalls,
@@ -47,6 +48,8 @@ export type CommandType =
   | 'WallChanged'
   | 'OpeningPlaced'
   | 'OpeningChanged'
+  | 'RoomCreated'
+  | 'RoomChanged'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -395,6 +398,27 @@ export function openingsFlipped(
           updateOpening(draft, id, { swing: o.swing === 'left' ? 'right' : 'left' });
         else updateOpening(draft, id, { hinge: o.hinge === 'start' ? 'end' : 'start' });
       }
+    },
+  };
+}
+
+/** Cria um ambiente; `layer` novo (objeto Layer) entra abaixo da camada das paredes. */
+export function roomCreated(layer: Layer | Id, room: RoomElement): Command {
+  return {
+    type: 'RoomCreated',
+    label: 'Criar ambiente',
+    run: (draft) => {
+      addRoom(draft, layer, room);
+    },
+  };
+}
+
+export function roomChanged(id: Id, patch: RoomPatch, label: string): Command {
+  return {
+    type: 'RoomChanged',
+    label,
+    run: (draft) => {
+      updateRoom(draft, id, patch);
     },
   };
 }

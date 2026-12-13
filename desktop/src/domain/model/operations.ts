@@ -8,6 +8,7 @@ import {
 import type { Mm } from '../units/length';
 import { healNodes, nodesOfWalls } from '../walls/edit';
 import { openingIdsOf } from '../walls/openings';
+import { linkedRoomPolygons, reconcileRooms } from '../rooms/rooms';
 import { elementSchema, isTransformable, type Element } from './elements';
 import type { Id, Transform } from './primitives';
 
@@ -71,6 +72,7 @@ export function removeElements(doc: ProjectDocument, ids: readonly Id[]): void {
   for (const id of ids) {
     if (!(id in doc.elements)) throw new Error(`Elemento ${id} não existe`);
   }
+  const roomsBefore = linkedRoomPolygons(doc);
   // Portas e janelas saem junto com a parede delas.
   const toRemove = new Set([...ids, ...openingIdsOf(doc, ids)]);
   const touchedNodes = nodesOfWalls(doc, toRemove);
@@ -84,6 +86,8 @@ export function removeElements(doc: ProjectDocument, ids: readonly Id[]): void {
     delete doc.elements[id];
   }
   removeOrphanWallNodes(doc);
+  // Ambientes cujo contorno perdeu uma parede viram polígono livre (com o contorno de antes).
+  reconcileRooms(doc, roomsBefore);
   healNodes(doc, touchedNodes);
 }
 

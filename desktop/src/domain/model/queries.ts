@@ -11,17 +11,37 @@ export function isSelectable(doc: ProjectDocument, id: Id): boolean {
   return !!layer && layer.visible && !layer.locked;
 }
 
-/** Ids selecionáveis cujo retângulo envolvente toca `rect`, do fundo para o topo. */
+/**
+ * Ids selecionáveis cujo retângulo envolvente toca `rect`, do fundo para o topo. Ambientes só
+ * entram se o retângulo os envolver inteiros (senão selecionar paredes pegaria o cômodo junto).
+ */
 export function selectableElementsInRect(doc: ProjectDocument, rect: Rect): Id[] {
   return doc.layers
     .flatMap((layer) => layer.elementIds)
     .filter((id) => {
       const element = doc.elements[id];
-      return element && isSelectable(doc, id) && rectsIntersect(elementBounds(element, doc), rect);
+      if (!element || !isSelectable(doc, id)) return false;
+      const bounds = elementBounds(element, doc);
+      return element.type === 'room' ? rectContains(rect, bounds) : rectsIntersect(bounds, rect);
     });
 }
 
-const TYPE_NAMES = { wall: 'parede', door: 'porta', window: 'janela', image: 'elemento' } as const;
+function rectContains(outer: Rect, inner: Rect): boolean {
+  return (
+    inner.x >= outer.x &&
+    inner.y >= outer.y &&
+    inner.x + inner.width <= outer.x + outer.width &&
+    inner.y + inner.height <= outer.y + outer.height
+  );
+}
+
+const TYPE_NAMES = {
+  wall: 'parede',
+  door: 'porta',
+  window: 'janela',
+  room: 'ambiente',
+  image: 'elemento',
+} as const;
 
 function typeName(element: Element): string {
   return element.type === 'opening' ? TYPE_NAMES[element.kind] : TYPE_NAMES[element.type];

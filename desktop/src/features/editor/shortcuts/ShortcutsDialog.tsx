@@ -25,6 +25,8 @@ const MOUSE_GESTURES: [string, string][] = [
   ['Parede: digitar número + Enter', 'Parede com o comprimento digitado'],
   ['Parede: Shift / Alt', 'Travar em 45° / sem encaixe'],
   ['Porta/Janela: clique sobre a parede', 'Colocar (o lado do cursor define para onde abre)'],
+  ['Ambiente: clique dentro das paredes', 'Criar ambiente ligado às paredes'],
+  ['Ambiente: cliques fora · Enter/Esc', 'Polígono livre: fechar / cancelar'],
 ];
 
 function Row({ keys, label }: { keys: string; label: string }) {

@@ -11,8 +11,8 @@ import { screenToDocument } from '../viewport/viewport';
 const MIN_DRAG_PX = 3;
 
 /**
- * Seleção por retângulo: arrastar no vazio seleciona tudo o que o retângulo tocar.
- * Clique no vazio limpa a seleção; com Shift, acrescenta à seleção atual.
+ * Seleção por retângulo: arrastar no vazio (ou sobre um ambiente) seleciona tudo o que o retângulo
+ * tocar. Clique no vazio limpa a seleção; clique num ambiente o seleciona; Shift acrescenta.
  * Devolve o retângulo em px de tela para desenho.
  */
 export function useMarqueeSelection() {
@@ -20,7 +20,9 @@ export function useMarqueeSelection() {
 
   const onStagePointerDown = (e: KonvaEventObject<PointerEvent>) => {
     const stage = e.target.getStage();
-    if (!stage || e.target !== stage || e.evt.button !== 0) return;
+    // Ambientes (pisos) se comportam como o vazio: arrastar faz retângulo, clicar seleciona.
+    const room = e.target.name() === 'room' ? e.target.id() : null;
+    if (!stage || (e.target !== stage && !room) || e.evt.button !== 0) return;
 
     const additive = e.evt.shiftKey;
     if (!additive) useSelectionStore.getState().clear();
@@ -39,6 +41,10 @@ export function useMarqueeSelection() {
 
       const end = local(ev);
       if (Math.abs(end.x - start.x) < MIN_DRAG_PX && Math.abs(end.y - start.y) < MIN_DRAG_PX) {
+        if (room) {
+          if (additive) useSelectionStore.getState().toggle(room);
+          else useSelectionStore.getState().setSelection([room]);
+        }
         return;
       }
       const { viewport } = useViewportStore.getState();

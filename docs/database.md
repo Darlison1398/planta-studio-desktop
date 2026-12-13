@@ -57,7 +57,8 @@ documento duplicado continua válido sem reescrita. `UNIQUE (project_id, sha256)
 Cada um é declarado em `build.rs` (manifesto do app) e liberado nominalmente em `capabilities/default.json`.
 Argumentos chegam em camelCase do JS; erros voltam como `{ code, message }` com código `not_found`, `invalid`,
 `conflict`, `db` ou `io`. `import_asset` recebe um corpo binário `[u32 LE: tamanho do JSON][JSON][bytes]`;
-`read_asset` devolve bytes crus (ArrayBuffer).
+`read_asset` devolve bytes crus (ArrayBuffer). Fora do banco, `export_image` grava a imagem exportada onde
+o usuário escolher no diálogo nativo (ver `docs/export.md`).
 
 ## Testes
 

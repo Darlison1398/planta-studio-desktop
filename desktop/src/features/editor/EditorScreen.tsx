@@ -8,6 +8,8 @@ import { useUiStore } from '@/stores/uiStore';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { CalibrationBar } from './tools/calibrate/CalibrationBar';
 import { ToolRail } from './ToolRail';
+import { ExportButton } from '@/features/export/ExportButton';
+import { ExportDialog } from '@/features/export/ExportDialog';
 import { UndoRedoButtons } from './UndoRedoButtons';
 import { useEditorShortcuts } from './shortcuts/useEditorShortcuts';
 import { CursorReadout } from './CursorReadout';
@@ -26,7 +28,10 @@ export function EditorScreen() {
     <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]">
       <TopBar>
         <ProjectHeader />
-        <UndoRedoButtons />
+        <div className="flex items-center gap-1">
+          <ExportButton />
+          <UndoRedoButtons />
+        </div>
       </TopBar>
       <div className="flex min-h-0">
         <ToolRail />
@@ -45,6 +50,7 @@ export function EditorScreen() {
           </aside>
         )}
       </div>
+      <ExportDialog />
       <StatusBar>
         <CursorReadout />
         <ZoomControls />

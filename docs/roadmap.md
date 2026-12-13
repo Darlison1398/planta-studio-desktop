@@ -34,7 +34,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 4.4a Móveis: catálogo de símbolos, painel com busca, colocar com R e Esc — ver furniture.md
 - [x] 4.4b Móveis: encostar na parede, painel completo (altura, espelhar, medidas do catálogo)
 - [x] 4.5a Calibração de escala de imagem: dois pontos, tamanho de 1 px, bloquear camada — ver images.md
-- [ ] 4.5b Exportação PNG/JPG: tema de impressão, diálogo, comando Rust com diálogo nativo
+- [x] 4.5b Exportação PNG/JPG: tema de impressão, diálogo, comando Rust com diálogo nativo — ver export.md
 
 **MVP = fim da Fase 4.**
 

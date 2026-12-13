@@ -7,7 +7,7 @@ import { useViewportStore } from '@/stores/viewportStore';
 import { getSelection } from '../../selection/useSelection';
 import { startOpeningDrag } from '../../selection/wallEditing';
 import { screenToDocument } from '../../viewport/viewport';
-import { canvasTheme } from '../canvasTheme';
+import { useContentTheme } from '../contentTheme';
 
 const STROKE_PX = 1.5;
 /** Cor quase transparente: o retângulo do vão só serve de área de clique. */
@@ -43,6 +43,7 @@ export function OpeningNode({
   symbol: Point[][];
   gap: Point[];
 }) {
+  const theme = useContentTheme();
   return (
     <Group
       id={element.id}
@@ -58,7 +59,7 @@ export function OpeningNode({
         <Line
           key={i}
           points={line.flatMap((p) => [p.x, p.y])}
-          stroke={element.kind === 'door' ? canvasTheme.door : canvasTheme.window}
+          stroke={element.kind === 'door' ? theme.door : theme.window}
           strokeWidth={STROKE_PX}
           strokeScaleEnabled={false}
           hitStrokeWidth={8}

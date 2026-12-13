@@ -13,6 +13,7 @@ const COMMANDS: &[&str] = &[
     "list_assets",
     "import_asset",
     "read_asset",
+    "export_image",
 ];
 
 fn main() {

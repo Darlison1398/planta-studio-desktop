@@ -62,6 +62,7 @@ desktop/
       properties/        Painel de propriedades (projeto, elemento)
       layers/            Painel de camadas
       furniture/         Painel do catálogo de móveis (busca, categorias, miniaturas)
+      export/            Exportar imagem: diálogo, prévia, renderização fora da tela (ver export.md)
       projects/          Tela inicial, diálogos de projeto, ações (abrir, salvar, duplicar…) e cabeçalho do editor
     domain/              TS puro (ver domain-model.md)
       units/             mm, conversão m/cm/mm, formatação e leitura de medidas
@@ -84,7 +85,7 @@ desktop/
     test/                setup do Vitest e utilitários de renderização
   e2e/                   testes de ponta a ponta (Playwright) — ver "Testes" abaixo
   src-tauri/
-    src/                 lib.rs (inicialização), commands.rs (API para a interface), store.rs (SQLite e
+    src/                 lib.rs (inicialização), commands.rs (API para a interface), export.rs (exportar imagem: diálogo nativo e gravação), store.rs (SQLite e
                          arquivos), validate.rs (validação de entradas), error.rs, ipc_tests.rs
     migrations/          SQL das migrações do banco
     capabilities/        permissões da janela: core:default, fechar a janela (destroy) e os 12 comandos do app

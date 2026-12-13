@@ -3,7 +3,7 @@ import type { RoomElement } from '@/domain/model/elements';
 import type { Point } from '@/domain/model/primitives';
 import { labelPoint, polygonArea } from '@/domain/rooms/polygon';
 import { formatArea } from '@/domain/units/area';
-import { canvasTheme } from '../canvasTheme';
+import { useContentTheme } from '../contentTheme';
 
 const NAME_PX = 13;
 const AREA_PX = 11;
@@ -14,6 +14,7 @@ const LABEL_WIDTH_PX = 160;
  * (arrastar começa um retângulo; clicar seleciona o ambiente), por isso o nó tem `name="room"`.
  */
 export function RoomNode({ element, polygon }: { element: RoomElement; polygon: Point[] }) {
+  const theme = useContentTheme();
   return (
     <Line
       id={element.id}
@@ -22,7 +23,7 @@ export function RoomNode({ element, polygon }: { element: RoomElement; polygon: 
       closed
       visible={element.visible}
       listening={!element.locked}
-      fill={canvasTheme.roomFill[element.color]}
+      fill={theme.roomFill[element.color]}
       perfectDrawEnabled={false}
     />
   );
@@ -38,6 +39,7 @@ export function RoomLabel({
   polygon: Point[];
   scale: number;
 }) {
+  const theme = useContentTheme();
   const at = labelPoint(polygon);
   const width = LABEL_WIDTH_PX / scale;
   return (
@@ -51,7 +53,7 @@ export function RoomLabel({
         align="center"
         fontSize={NAME_PX / scale}
         fontStyle="bold"
-        fill={canvasTheme.roomLabel}
+        fill={theme.roomLabel}
         ellipsis
         wrap="none"
       />
@@ -63,7 +65,7 @@ export function RoomLabel({
         width={width}
         align="center"
         fontSize={AREA_PX / scale}
-        fill={canvasTheme.roomLabelMuted}
+        fill={theme.roomLabelMuted}
       />
     </Group>
   );

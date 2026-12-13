@@ -1,5 +1,6 @@
 mod commands;
 mod error;
+mod export;
 #[cfg(test)]
 mod ipc_tests;
 mod store;
@@ -13,6 +14,8 @@ use tauri::Manager;
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Diálogo nativo usado só pelo Rust (export_image); a janela não recebe permissões dele.
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             // ~/.local/share/com.plantastudio.app no Linux (ver docs/database.md).
             let root = app.path().app_data_dir()?;
@@ -38,6 +41,7 @@ pub fn run() {
             commands::list_assets,
             commands::import_asset,
             commands::read_asset,
+            export::export_image,
         ])
         .run(tauri::generate_context!())
         .expect("falha ao iniciar o Planta Studio");

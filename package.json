@@ -9,6 +9,10 @@
     "check": "npm --prefix desktop run check",
     "test": "npm --prefix desktop run test",
     "test:e2e": "npm --prefix desktop run test:e2e",
-    "check:rust": "npm --prefix desktop run check:rust"
+    "check:rust": "npm --prefix desktop run check:rust",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
   }
 }

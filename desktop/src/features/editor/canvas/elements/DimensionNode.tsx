@@ -8,7 +8,7 @@ import { useViewportStore } from '@/stores/viewportStore';
 import { getSelection } from '../../selection/useSelection';
 import { startDimensionDrag } from '../../selection/wallEditing';
 import { screenToDocument } from '../../viewport/viewport';
-import { canvasTheme } from '../canvasTheme';
+import { useContentTheme } from '../contentTheme';
 import { DimensionShape } from './DimensionShape';
 
 /** Clique seleciona (Shift alterna); arrastar muda o afastamento da linha de cota. */
@@ -40,13 +40,14 @@ export function DimensionNode({
   unit: LengthUnit;
   scale: number;
 }) {
+  const theme = useContentTheme();
   return (
     <Group id={element.id} name="dimension" visible={element.visible} listening={!element.locked}>
       <DimensionShape
         geometry={geometry}
         text={formatLength(geometry.length, unit)}
         scale={scale}
-        color={canvasTheme.dimension}
+        color={theme.dimension}
         textName="dimension-text"
         listening
         onPointerDown={(e) => {

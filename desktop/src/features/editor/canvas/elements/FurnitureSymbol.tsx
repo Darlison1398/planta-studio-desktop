@@ -1,7 +1,7 @@
 import { Ellipse, Line, Rect } from 'react-konva';
 import type { SymbolShape } from '@/domain/furniture/catalog';
 import { placeShape } from '@/domain/furniture/symbol';
-import { canvasTheme } from '../canvasTheme';
+import { useContentTheme } from '../contentTheme';
 
 /** Formas Konva do móvel (traço fixo na tela; preenchimento opaco, para cobrir o piso). */
 export function FurnitureShapes({
@@ -9,8 +9,8 @@ export function FurnitureShapes({
   widthMm,
   depthMm,
   mirrored,
-  stroke = canvasTheme.furniture,
-  fill = canvasTheme.furnitureFill,
+  stroke,
+  fill,
 }: {
   shapes: SymbolShape[];
   widthMm: number;
@@ -19,6 +19,9 @@ export function FurnitureShapes({
   stroke?: string;
   fill?: string;
 }) {
+  const theme = useContentTheme();
+  stroke ??= theme.furniture;
+  fill ??= theme.furnitureFill;
   const p = { w: widthMm, h: depthMm, mirrored };
   const line = { stroke, strokeWidth: 1, strokeScaleEnabled: false, perfectDrawEnabled: false };
   return (

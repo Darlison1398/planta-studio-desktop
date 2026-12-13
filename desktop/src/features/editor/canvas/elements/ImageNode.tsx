@@ -2,10 +2,11 @@ import { Image as KonvaImage, Rect } from 'react-konva';
 import type { ImageElement } from '@/domain/model/elements';
 import { useAssetStore } from '@/stores/assetStore';
 import { useElementInteraction } from '../../selection/useElementInteraction';
-import { canvasTheme } from '../canvasTheme';
+import { useContentTheme } from '../contentTheme';
 
 /** Desenha um ImageElement. x/y do domínio são o centro: offset desloca a origem do nó para lá. */
 export function ImageNode({ element }: { element: ImageElement }) {
+  const theme = useContentTheme();
   const asset = useAssetStore((s) => s.images[element.assetId]);
   const interaction = useElementInteraction(element);
   const { transform, widthMm, heightMm } = element;
@@ -27,7 +28,7 @@ export function ImageNode({ element }: { element: ImageElement }) {
     return (
       <Rect
         {...common}
-        stroke={canvasTheme.missingAsset}
+        stroke={theme.missingAsset}
         strokeWidth={1}
         strokeScaleEnabled={false}
         dash={[6, 4]}

@@ -48,6 +48,8 @@ test('camada oculta some do canvas e camada bloqueada não é selecionável', as
 
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
+  // Espera o desbloqueio chegar à interface antes de clicar no canvas.
+  await expect(page.getByRole('button', { name: 'Desbloquear camada planta.png' })).toHaveCount(0);
   await page.mouse.click(x, y);
-  expect(await selectedCount(page)).toBe(1);
+  await expect.poll(() => selectedCount(page)).toBe(1);
 });

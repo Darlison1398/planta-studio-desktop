@@ -9,7 +9,7 @@ import { useViewportStore } from '@/stores/viewportStore';
 import { startSelectionMove } from '../../selection/wallEditing';
 import { getSelection } from '../../selection/useSelection';
 import { screenToDocument } from '../../viewport/viewport';
-import { canvasTheme } from '../canvasTheme';
+import { useContentTheme } from '../contentTheme';
 
 /*
  * Paredes em duas passadas (por camada): primeiro o traço de todas, depois o preenchimento de
@@ -39,11 +39,12 @@ function piecesScene(pieces: Point[][]) {
 
 /** 1ª passada: contorno (só a metade externa fica visível). */
 export function WallStroke({ element, pieces }: { element: WallElement; pieces: Point[][] }) {
+  const theme = useContentTheme();
   return (
     <Shape
       sceneFunc={piecesScene(pieces)}
       visible={element.visible}
-      stroke={canvasTheme.wallStroke}
+      stroke={theme.wallStroke}
       strokeWidth={OUTLINE_PX}
       strokeScaleEnabled={false}
       // Arredondado: a esquadria do traço passaria da ponta nos cantos externos.
@@ -69,14 +70,15 @@ function onWallPointerDown(id: string, e: KonvaEventObject<PointerEvent>) {
 
 /** 2ª passada: preenchimento; é a parte que recebe o clique. */
 export function WallNode({ element, pieces }: { element: WallElement; pieces: Point[][] }) {
+  const theme = useContentTheme();
   return (
     <Shape
       id={element.id}
       name="wall"
       sceneFunc={piecesScene(pieces)}
       visible={element.visible}
-      fill={canvasTheme.wallFill}
-      stroke={canvasTheme.wallFill}
+      fill={theme.wallFill}
+      stroke={theme.wallFill}
       strokeWidth={SEAM_PX}
       strokeScaleEnabled={false}
       lineJoin="miter"

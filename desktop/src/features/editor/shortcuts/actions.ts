@@ -1,3 +1,4 @@
+import { openExportDialog } from '@/features/export/exportImage';
 import { selectedImageId, startCalibration } from '../tools/calibrate/calibrateTool';
 import { allSelectable, contentBounds } from '@/domain/model/queries';
 import { saveProject } from '@/features/projects/projectActions';
@@ -62,6 +63,15 @@ export function selectTool(tool: Tool) {
 }
 
 export const editorActions: EditorAction[] = [
+  {
+    id: 'export-image',
+    label: 'Exportar imagem',
+    group: 'Arquivo',
+    keys: [{ code: 'KeyE', ctrl: true }],
+    run: () => {
+      openExportDialog();
+    },
+  },
   {
     id: 'save',
     label: 'Salvar',

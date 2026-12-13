@@ -9,12 +9,12 @@
 
 ## Navegação
 
-| Ação | Como |
-|---|---|
-| Zoom no cursor | Roda do mouse |
-| Mover a vista | Botão do meio arrastando, ou Espaço + botão esquerdo |
-| Zoom centrado | Botões − / + na barra de status |
-| Voltar a 100% com a origem no centro | Clique no percentual |
+| Ação                                 | Como                                                 |
+| ------------------------------------ | ---------------------------------------------------- |
+| Zoom no cursor                       | Roda do mouse                                        |
+| Mover a vista                        | Botão do meio arrastando, ou Espaço + botão esquerdo |
+| Zoom centrado                        | Botões − / + na barra de status                      |
+| Voltar a 100% com a origem no centro | Clique no percentual                                 |
 
 ## Camadas do Konva
 
@@ -33,19 +33,19 @@ A grade exibida é só referência visual; o passo de encaixe é `settings.gridM
 
 ## Seleção e transformação
 
-| Ação | Como |
-|---|---|
-| Selecionar | Clique no elemento |
-| Adicionar/remover da seleção | Shift + clique |
-| Seleção por retângulo | Arrastar no vazio (seleciona o que o retângulo tocar); com Shift, acrescenta |
-| Limpar seleção | Clique no vazio ou Esc |
-| Mover | Arrastar um elemento selecionado (move todos os selecionados) |
-| Mover sem encaixe | Segurar Alt enquanto arrasta |
-| Redimensionar | Alças laterais e de canto (cantos mantêm a proporção; Shift alterna) |
-| Girar | Alça acima da seleção; encaixa a cada 45° (tolerância de 5°) |
-| Apagar | Delete ou Backspace |
-| Duplicar | Ctrl+D (a cópia fica um passo da grade adiante e é selecionada) |
-| Deslocar | Setas: um passo da grade (10 mm sem encaixe); Shift+setas: 10× |
+| Ação                         | Como                                                                         |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| Selecionar                   | Clique no elemento                                                           |
+| Adicionar/remover da seleção | Shift + clique                                                               |
+| Seleção por retângulo        | Arrastar no vazio (seleciona o que o retângulo tocar); com Shift, acrescenta |
+| Limpar seleção               | Clique no vazio ou Esc                                                       |
+| Mover                        | Arrastar um elemento selecionado (move todos os selecionados)                |
+| Mover sem encaixe            | Segurar Alt enquanto arrasta                                                 |
+| Redimensionar                | Alças laterais e de canto (cantos mantêm a proporção; Shift alterna)         |
+| Girar                        | Alça acima da seleção; encaixa a cada 45° (tolerância de 5°)                 |
+| Apagar                       | Delete ou Backspace                                                          |
+| Duplicar                     | Ctrl+D (a cópia fica um passo da grade adiante e é selecionada)              |
+| Deslocar                     | Setas: um passo da grade (10 mm sem encaixe); Shift+setas: 10×               |
 
 Regras:
 
@@ -77,24 +77,24 @@ teclas, `run` e `isEnabled`. Desse registro saem:
 Teclas: letras e números usam a posição física (`code`), então Ctrl+Z funciona em qualquer layout; símbolos
 (`?`, `[`, `]`, `=`, `-`) usam o caractere (`key`).
 
-| Grupo | Ação | Atalho |
-|---|---|---|
-| Arquivo | Salvar (funciona até dentro de um campo, que é confirmado antes) | Ctrl+S |
-| Ferramentas | Selecionar / Parede / Porta / Janela / Ambiente / Cota | V / W / D / J / A / M |
-| Edição | Desfazer / Refazer | Ctrl+Z / Ctrl+Shift+Z ou Ctrl+Y |
-| | Duplicar | Ctrl+D |
-| | Apagar | Delete ou Backspace |
-| | Deslocar um passo da grade (Shift: 10×) | Setas |
-| Seleção | Selecionar tudo / Limpar | Ctrl+A / Esc |
-| Organização | Trazer para frente / Enviar para trás (dentro da camada) | Ctrl+] / Ctrl+[ |
-| Visualização | Aumentar / Diminuir zoom | Ctrl+= / Ctrl+− |
-| | Zoom 100% com a origem no centro | Ctrl+0 |
-| | Enquadrar tudo / Enquadrar seleção | Shift+1 / Shift+2 |
-| Ajuda | Atalhos de teclado | ? |
+| Grupo        | Ação                                                             | Atalho                          |
+| ------------ | ---------------------------------------------------------------- | ------------------------------- |
+| Arquivo      | Salvar (funciona até dentro de um campo, que é confirmado antes) | Ctrl+S                          |
+| Ferramentas  | Selecionar / Parede / Porta / Janela / Ambiente / Cota / Móveis  | V / W / D / J / A / M / B       |
+| Edição       | Desfazer / Refazer                                               | Ctrl+Z / Ctrl+Shift+Z ou Ctrl+Y |
+|              | Duplicar                                                         | Ctrl+D                          |
+|              | Apagar                                                           | Delete ou Backspace             |
+|              | Deslocar um passo da grade (Shift: 10×)                          | Setas                           |
+| Seleção      | Selecionar tudo / Limpar                                         | Ctrl+A / Esc                    |
+| Organização  | Trazer para frente / Enviar para trás (dentro da camada)         | Ctrl+] / Ctrl+[                 |
+| Visualização | Aumentar / Diminuir zoom                                         | Ctrl+= / Ctrl+−                 |
+|              | Zoom 100% com a origem no centro                                 | Ctrl+0                          |
+|              | Enquadrar tudo / Enquadrar seleção                               | Shift+1 / Shift+2               |
+| Ajuda        | Atalhos de teclado                                               | ?                               |
 
 ## Ferramentas
 
-`uiStore.tool`: **Selecionar** (padrão), **Parede**, **Porta**, **Janela** (`tools/opening/`, `docs/openings.md`) **Ambiente** (`tools/room/`, `docs/rooms.md`) ou **Cota** (`tools/dimension/`, `docs/dimensions.md`). Fora de Selecionar, a camada de conteúdo do Konva não
+`uiStore.tool`: **Selecionar** (padrão), **Parede**, **Porta**, **Janela** (`tools/opening/`, `docs/openings.md`) **Ambiente** (`tools/room/`, `docs/rooms.md`) **Cota** (`tools/dimension/`, `docs/dimensions.md`) ou **Móveis** (`tools/furniture/`, painel `features/furniture/`, `docs/furniture.md`). Fora de Selecionar, a camada de conteúdo do Konva não
 escuta o mouse e os cliques vão para a ferramenta. Trocar de ferramenta termina a sequência de paredes; ferramentas
 de desenho começam sem seleção. Uso e regras da ferramenta Parede: `docs/walls.md`.
 
@@ -126,13 +126,13 @@ desfazível.
 
 Do topo para o fundo, com os elementos de cada camada listados abaixo dela.
 
-| Ação | Como |
-|---|---|
-| Mostrar/ocultar, bloquear/desbloquear | Ícones de olho e cadeado |
-| Selecionar o conteúdo da camada | Clique no nome (Shift acrescenta) |
-| Selecionar um elemento | Clique no elemento (Shift alterna) |
-| Renomear | Duplo clique no nome ou F2; Enter confirma, Esc cancela |
-| Subir, descer, apagar | Botões que aparecem ao passar o mouse (a última camada não pode ser apagada) |
+| Ação                                  | Como                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------- |
+| Mostrar/ocultar, bloquear/desbloquear | Ícones de olho e cadeado                                                     |
+| Selecionar o conteúdo da camada       | Clique no nome (Shift acrescenta)                                            |
+| Selecionar um elemento                | Clique no elemento (Shift alterna)                                           |
+| Renomear                              | Duplo clique no nome ou F2; Enter confirma, Esc cancela                      |
+| Subir, descer, apagar                 | Botões que aparecem ao passar o mouse (a última camada não pode ser apagada) |
 
 Todas as ações de camada são comandos desfazíveis. Apagar uma camada apaga seus elementos.
 
@@ -152,8 +152,8 @@ Fluxo (`features/image-import/`):
 ## Histórico (desfazer/refazer)
 
 - `documentStore.execute(comando)` é **a única forma de alterar o documento**.
-- O Immer roda `comando.run` sobre um rascunho e devolve o documento novo + *patches* (o que mudou) +
-  *patches inversos*. O histórico guarda só os patches, nunca cópias do documento.
+- O Immer roda `comando.run` sobre um rascunho e devolve o documento novo + _patches_ (o que mudou) +
+  _patches inversos_. O histórico guarda só os patches, nunca cópias do documento.
 - Desfazer aplica os inversos; refazer reaplica os patches. Uma operação nova descarta o que foi desfeito.
 - Limite: 200 operações. Comando que lança erro ou não muda nada não entra no histórico.
 - Em desenvolvimento e testes, o documento é validado (`parseDocument`) após cada comando; um comando que
@@ -167,11 +167,11 @@ Atalhos: Ctrl+Z desfaz; Ctrl+Shift+Z ou Ctrl+Y refaz (ver "Ações, atalhos e me
 
 ## Stores
 
-| Store | Conteúdo | Salvo no projeto? |
-|---|---|---|
-| `documentStore` | o `ProjectDocument` aberto + histórico (past/future) | o documento, na Fase 3 |
-| `viewportStore` | tamanho do canvas, zoom/pan, cursor em mm | não |
-| `selectionStore` | ids selecionados | não |
-| `uiStore` | painéis abertos, trava de proporção | não |
-| `assetStore` | imagens decodificadas desta sessão | os arquivos, na Fase 3 |
-| `notificationStore` | mensagens ao usuário | não |
+| Store               | Conteúdo                                             | Salvo no projeto?      |
+| ------------------- | ---------------------------------------------------- | ---------------------- |
+| `documentStore`     | o `ProjectDocument` aberto + histórico (past/future) | o documento, na Fase 3 |
+| `viewportStore`     | tamanho do canvas, zoom/pan, cursor em mm            | não                    |
+| `selectionStore`    | ids selecionados                                     | não                    |
+| `uiStore`           | painéis abertos, trava de proporção                  | não                    |
+| `assetStore`        | imagens decodificadas desta sessão                   | os arquivos, na Fase 3 |
+| `notificationStore` | mensagens ao usuário                                 | não                    |

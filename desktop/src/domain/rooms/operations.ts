@@ -2,6 +2,7 @@ import type { Layer, ProjectDocument } from '../model/document';
 import type { RoomBoundary, RoomColor, RoomElement } from '../model/elements';
 import type { Id } from '../model/primitives';
 import { WallError } from '../walls/errors';
+import { furnitureLayerId } from '../furniture/operations';
 import { wallLayerId } from '../walls/operations';
 import { polygonArea, selfIntersects } from './polygon';
 import { rooms, sameCycle } from './rooms';
@@ -47,8 +48,11 @@ export function addRoom(doc: ProjectDocument, layer: Layer | Id, room: RoomEleme
   if (typeof layer === 'string') {
     target = doc.layers.find((l) => l.id === layer);
   } else {
-    const wallsAt = doc.layers.findIndex((l) => l.id === wallLayerId(doc));
-    doc.layers.splice(wallsAt >= 0 ? wallsAt : doc.layers.length, 0, layer);
+    // Abaixo das paredes e dos móveis (o piso fica por baixo de tudo).
+    const above = [wallLayerId(doc), furnitureLayerId(doc)]
+      .map((id) => doc.layers.findIndex((l) => l.id === id))
+      .filter((i) => i >= 0);
+    doc.layers.splice(above.length > 0 ? Math.min(...above) : doc.layers.length, 0, layer);
     target = doc.layers.find((l) => l.id === layer.id);
   }
   if (!target) throw new WallError('Camada inexistente');

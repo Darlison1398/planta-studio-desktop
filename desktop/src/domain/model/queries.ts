@@ -41,6 +41,7 @@ const TYPE_NAMES = {
   window: 'janela',
   room: 'ambiente',
   dimension: 'cota',
+  furniture: 'móvel',
   image: 'elemento',
 } as const;
 

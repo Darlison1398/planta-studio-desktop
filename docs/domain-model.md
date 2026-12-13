@@ -33,12 +33,12 @@ camada, que é a indicada no seu `layerId`, e toda referência aponta para algo 
 
 União discriminada por `type`. Cada tipo entra na tarefa que o implementa.
 
-| Tipo | Tarefa | Campos próprios |
-|---|---|---|
-| `image` | 1.3 | `assetId`, `transform`, `widthMm`, `heightMm`, `opacity` |
-| `wall`, `door`, `window` | 4.1–4.2 | (planejado) |
-| `room`, `dimension`, `text` | 4.3 | (planejado) |
-| `furniture` | 4.4 | (planejado) |
+| Tipo                        | Tarefa  | Campos próprios                                                                                         |
+| --------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
+| `image`                     | 1.3     | `assetId`, `transform`, `widthMm`, `heightMm`, `opacity`                                                |
+| `wall`, `door`, `window`    | 4.1–4.2 | (planejado)                                                                                             |
+| `room`, `dimension`, `text` | 4.3     | (planejado)                                                                                             |
+| `furniture`                 | 4.4     | `catalogId`, `transform`, `widthMm`, `heightMm` (profundidade), `tallMm`, `mirrored` — ver furniture.md |
 
 Comuns a todos: `id`, `layerId`, `name?`, `visible`, `locked`.
 
@@ -123,3 +123,9 @@ Decisões em `docs/dimensions.md`. `dimensions.ts`: `resolveAnchor`, `dimensionE
 `walls/links.ts` (`captureLinks`, `restoreLinks`, `renameNode`) reúne o que depende do grafo (ambientes e
 cotas) e é chamado por `splitWall`, `mergeNodes`, `healNodes` e `removeElements`. Comandos `dimensionCreated`
 e `dimensionOffsetChanged`.
+
+## Móveis (`furniture/`)
+
+Decisões em `docs/furniture.md`. `catalog.ts` (itens, `catalogItem`, `searchCatalog`), `symbol.ts`
+(`placeShape`), `operations.ts` (`furnitureLayerId`, `addFurniture`). Comando `furniturePlaced`. Móveis são
+`TransformableElement` (como imagens): os comandos de geometria e duplicar valem para eles.

@@ -7,15 +7,15 @@ arrastar ao longo da parede, propriedades, distâncias editáveis, inverter) —
 
 Elemento `opening` (`domain/model/elements.ts`), sempre **numa parede** e na mesma camada dela:
 
-| Campo | Significado |
-| --- | --- |
-| `kind` | `door` ou `window` |
-| `style` | `single` — reservado para outros modelos (correr, dupla…) sem mudar o formato |
-| `wallId` | parede onde está |
-| `offsetMm` | distância do nó inicial da parede até o **centro** da abertura, ao longo do eixo |
-| `widthMm`, `heightMm`, `sillHeightMm` | largura, altura e peitoril (altura e peitoril para o 3D) |
-| `hinge` | `start`/`end`: ponta da abertura com a dobradiça (relativo à direção início→fim da parede) |
-| `swing` | `left`/`right`: lado da parede para onde a porta abre (esquerda = +perpendicular) |
+| Campo                                 | Significado                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `kind`                                | `door` ou `window`                                                                         |
+| `style`                               | `single` — reservado para outros modelos (correr, dupla…) sem mudar o formato              |
+| `wallId`                              | parede onde está                                                                           |
+| `offsetMm`                            | distância do nó inicial da parede até o **centro** da abertura, ao longo do eixo           |
+| `widthMm`, `heightMm`, `sillHeightMm` | largura, altura e peitoril (altura e peitoril para o 3D)                                   |
+| `hinge`                               | `start`/`end`: ponta da abertura com a dobradiça (relativo à direção início→fim da parede) |
+| `swing`                               | `left`/`right`: lado da parede para onde a porta abre (esquerda = +perpendicular)          |
 
 Padrões: porta 80 × 210 cm; janela 120 × 120 cm com peitoril de 110 cm. Tipo novo na união de elementos:
 documentos da versão 2 continuam válidos, sem migração.

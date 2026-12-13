@@ -39,6 +39,7 @@ export function transformedBounds(transform: Transform, widthMm: Mm, heightMm: M
 export function elementBounds(element: Element, doc: ProjectDocument): Rect {
   switch (element.type) {
     case 'image':
+    case 'furniture':
       return transformedBounds(element.transform, element.widthMm, element.heightMm);
     case 'wall': {
       const a = doc.wallNodes[element.startNodeId];

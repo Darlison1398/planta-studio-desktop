@@ -257,6 +257,49 @@ export function createDimensionElement(input: {
 }
 
 /**
+ * Móvel do catálogo (docs/furniture.md). Na planta é uma caixa como a imagem: centro + rotação,
+ * `widthMm` × `heightMm` (largura × profundidade, vistas de cima). `tallMm` é a altura do móvel
+ * (para o 3D). `mirrored` espelha o desenho na largura. `catalogId` aponta para o catálogo
+ * embutido; id desconhecido é desenhado como uma caixa.
+ */
+export const furnitureElementSchema = z.object({
+  ...elementBase,
+  type: z.literal('furniture'),
+  catalogId: z.string().min(1).max(64),
+  transform: transformSchema,
+  widthMm: positiveMmSchema.max(20_000),
+  heightMm: positiveMmSchema.max(20_000),
+  tallMm: positiveMmSchema.max(20_000),
+  mirrored: z.boolean(),
+});
+export type FurnitureElement = z.infer<typeof furnitureElementSchema>;
+
+export function createFurnitureElement(input: {
+  id?: Id;
+  layerId: Id;
+  catalogId: string;
+  center: Point;
+  rotationDeg: number;
+  widthMm: Mm;
+  depthMm: Mm;
+  tallMm: Mm;
+}): FurnitureElement {
+  return {
+    id: input.id ?? createId(),
+    type: 'furniture',
+    layerId: input.layerId,
+    catalogId: input.catalogId,
+    transform: { x: input.center.x, y: input.center.y, rotationDeg: input.rotationDeg },
+    widthMm: input.widthMm,
+    heightMm: input.depthMm,
+    tallMm: input.tallMm,
+    mirrored: false,
+    visible: true,
+    locked: false,
+  };
+}
+
+/**
  * Todos os tipos de elemento, discriminados por `type`.
  * Cada novo tipo (móvel…) entra aqui na tarefa que o implementa.
  */
@@ -266,13 +309,14 @@ export const elementSchema = z.discriminatedUnion('type', [
   openingElementSchema,
   roomElementSchema,
   dimensionElementSchema,
+  furnitureElementSchema,
 ]);
 export type Element = z.infer<typeof elementSchema>;
 export type ElementType = Element['type'];
 
 /** Elementos posicionados por centro + rotação (movidos e girados pela caixa de transformação). */
-export type TransformableElement = ImageElement;
+export type TransformableElement = ImageElement | FurnitureElement;
 
 export function isTransformable(element: Element): element is TransformableElement {
-  return element.type === 'image';
+  return element.type === 'image' || element.type === 'furniture';
 }

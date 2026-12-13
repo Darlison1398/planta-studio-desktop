@@ -28,6 +28,7 @@ const MOUSE_GESTURES: [string, string][] = [
   ['Ambiente: clique dentro das paredes', 'Criar ambiente ligado às paredes'],
   ['Ambiente: cliques fora · Enter/Esc', 'Polígono livre: fechar / cancelar'],
   ['Cota: 3 cliques · Shift · Esc', 'Início, fim, afastamento / alinhar / cancelar'],
+  ['Móveis: R · Esc', 'Girar 90° / soltar o item'],
 ];
 
 function Row({ keys, label }: { keys: string; label: string }) {

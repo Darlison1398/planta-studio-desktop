@@ -39,12 +39,12 @@ O app não lê nem escreve neles.
 Ver `src-tauri/migrations/`. Migrações numeradas, embutidas no executável, controladas por `PRAGMA user_version`;
 cada uma roda numa transação.
 
-| Tabela | Conteúdo |
-|---|---|
-| `projects` | id (= id do documento), nome (1–200 caracteres), criado, atualizado, aberto por último |
-| `document_revisions` | cada salvamento: projeto, versão do esquema, tipo (`manual`/`auto`), JSON do documento, data |
-| `assets` | imagens do projeto: id (referenciado por `ImageElement.assetId`), sha256, mime, nome, bytes, pixels |
-| `app_settings` | preferências do app (chave → JSON) |
+| Tabela               | Conteúdo                                                                                            |
+| -------------------- | --------------------------------------------------------------------------------------------------- |
+| `projects`           | id (= id do documento), nome (1–200 caracteres), criado, atualizado, aberto por último              |
+| `document_revisions` | cada salvamento: projeto, versão do esquema, tipo (`manual`/`auto`), JSON do documento, data        |
+| `assets`             | imagens do projeto: id (referenciado por `ImageElement.assetId`), sha256, mime, nome, bytes, pixels |
+| `app_settings`       | preferências do app (chave → JSON)                                                                  |
 
 `assets` tem chave primária `(project_id, id)`: ao duplicar um projeto, as cópias mantêm os mesmos ids de asset, e o
 documento duplicado continua válido sem reescrita. `UNIQUE (project_id, sha256)` evita duplicar o mesmo arquivo.
@@ -87,18 +87,18 @@ Argumentos chegam em camelCase do JS; erros voltam como `{ code, message }` com 
 `features/projects/projectActions.ts` é a única ponte entre telas e repositório (os componentes só chamam essas
 funções; o repositório vem de `services.ts`, trocável nos testes).
 
-| Ação | Comportamento |
-|---|---|
-| Novo projeto | Pede o nome; cria o documento vazio como primeira revisão e abre o editor |
-| Novo a partir de imagem | Valida a imagem antes; cria o projeto com o nome do arquivo, importa e salva |
-| Abrir | Usa a revisão mais recente válida (se a última estiver danificada, tenta as anteriores e avisa); recarrega as imagens; histórico do desfazer vazio; enquadra o conteúdo |
-| Importar imagem | O arquivo original vai para o repositório antes de entrar no documento; o mesmo conteúdo reaproveita o asset existente |
-| Ctrl+S / botão Salvar | Revisão `manual` |
-| Salvamento automático | 2 s depois da última alteração do documento, revisão `auto` (`autosave.ts`) |
-| Fechar a janela | Se houver alterações, salva antes (`closeGuard.ts`; permissão `core:window:allow-destroy`). Se falhar, a janela fica aberta com aviso; fechar de novo sai sem salvar. No navegador, só pede confirmação |
-| Versões salvas | Lista as revisões; "Restaurar" traz o conteúdo como comando (Ctrl+Z desfaz) e grava como revisão `manual` nova |
-| Voltar aos projetos | Se houver alterações, salva (`auto`) antes; se falhar, continua no editor com o erro |
-| Renomear / Duplicar / Excluir | Na lista; duplicar usa a última versão salva; excluir pede confirmação |
+| Ação                          | Comportamento                                                                                                                                                                                           |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Novo projeto                  | Pede o nome; cria o documento vazio como primeira revisão e abre o editor                                                                                                                               |
+| Novo a partir de imagem       | Valida a imagem antes; cria o projeto com o nome do arquivo, importa e salva                                                                                                                            |
+| Abrir                         | Usa a revisão mais recente válida (se a última estiver danificada, tenta as anteriores e avisa); recarrega as imagens; histórico do desfazer vazio; enquadra o conteúdo                                 |
+| Importar imagem               | O arquivo original vai para o repositório antes de entrar no documento; o mesmo conteúdo reaproveita o asset existente                                                                                  |
+| Ctrl+S / botão Salvar         | Revisão `manual`                                                                                                                                                                                        |
+| Salvamento automático         | 2 s depois da última alteração do documento, revisão `auto` (`autosave.ts`)                                                                                                                             |
+| Fechar a janela               | Se houver alterações, salva antes (`closeGuard.ts`; permissão `core:window:allow-destroy`). Se falhar, a janela fica aberta com aviso; fechar de novo sai sem salvar. No navegador, só pede confirmação |
+| Versões salvas                | Lista as revisões; "Restaurar" traz o conteúdo como comando (Ctrl+Z desfaz) e grava como revisão `manual` nova                                                                                          |
+| Voltar aos projetos           | Se houver alterações, salva (`auto`) antes; se falhar, continua no editor com o erro                                                                                                                    |
+| Renomear / Duplicar / Excluir | Na lista; duplicar usa a última versão salva; excluir pede confirmação                                                                                                                                  |
 
 "Alterações não salvas" compara a identidade do documento com o da última gravação: desfazer até o estado salvo
 continua contando como alterado (conservador).
@@ -119,8 +119,8 @@ Isso volta o banco inteiro àquele dia: alterações feitas depois em outros pro
 
 ## Entregas
 
-| Entrega | Conteúdo |
-|---|---|
-| 3.1 | Banco, migrações, comandos Rust, repositórios TS, testes (`cargo test` e contrato) |
-| 3.2 | Tela inicial, criar/abrir/renomear/duplicar/excluir, Ctrl+S, imagens no disco |
-| 3.3 | Salvamento automático (2 s), indicador, salvar ao fechar, histórico de revisões, backup diário |
+| Entrega | Conteúdo                                                                                       |
+| ------- | ---------------------------------------------------------------------------------------------- |
+| 3.1     | Banco, migrações, comandos Rust, repositórios TS, testes (`cargo test` e contrato)             |
+| 3.2     | Tela inicial, criar/abrir/renomear/duplicar/excluir, Ctrl+S, imagens no disco                  |
+| 3.3     | Salvamento automático (2 s), indicador, salvar ao fechar, histórico de revisões, backup diário |

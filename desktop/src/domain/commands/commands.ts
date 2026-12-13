@@ -1,12 +1,15 @@
 import type { DocumentSettings, Layer, ProjectDocument } from '../model/document';
-import type {
-  DimensionElement,
-  Element,
-  ImageElement,
-  OpeningElement,
-  RoomElement,
+import {
+  isTransformable,
+  type DimensionElement,
+  type Element,
+  type FurnitureElement,
+  type ImageElement,
+  type OpeningElement,
+  type RoomElement,
 } from '../model/elements';
 import { addDimension, setDimensionOffset } from '../dimensions/dimensions';
+import { addFurniture } from '../furniture/operations';
 import { addRoom, updateRoom, type RoomPatch } from '../rooms/operations';
 import { placeOpening, updateOpening, type OpeningPatch } from '../walls/openings';
 import {
@@ -59,6 +62,7 @@ export type CommandType =
   | 'RoomChanged'
   | 'DimensionCreated'
   | 'DimensionChanged'
+  | 'FurniturePlaced'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -214,7 +218,7 @@ export function elementsDuplicated(
   offset: Point,
   subject: string,
 ): { command: Command; copyIds: Id[] } {
-  const images = elements.filter((e): e is ImageElement => e.type === 'image');
+  const images = elements.filter(isTransformable);
   const wallIds = elements.filter((e) => e.type === 'wall').map((e) => e.id);
   const wallCopyIds = wallIds.map(() => createId());
   const copies = images.map((original) => ({
@@ -222,7 +226,9 @@ export function elementsDuplicated(
     copy: {
       ...original,
       id: createId(),
-      name: `${original.name ?? 'elemento'} (cópia)`.slice(0, 200),
+      ...(original.name || original.type === 'image'
+        ? { name: `${original.name ?? 'elemento'} (cópia)`.slice(0, 200) }
+        : {}),
       transform: {
         ...original.transform,
         x: original.transform.x + offset.x,
@@ -449,6 +455,21 @@ export function dimensionOffsetChanged(id: Id, offsetMm: number): Command {
     label: 'Mover linha de cota',
     run: (draft) => {
       setDimensionOffset(draft, id, offsetMm);
+    },
+  };
+}
+
+/** Coloca um móvel; `layer` novo (objeto Layer) entra abaixo das paredes. */
+export function furniturePlaced(
+  layer: Layer | Id,
+  element: FurnitureElement,
+  name: string,
+): Command {
+  return {
+    type: 'FurniturePlaced',
+    label: `Colocar ${name.toLowerCase()}`,
+    run: (draft) => {
+      addFurniture(draft, layer, element);
     },
   };
 }

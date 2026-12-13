@@ -186,7 +186,12 @@ export function startSelectionMove(stage: Konva.Stage, start: Point, onEnd?: () 
   const { document } = useDocumentStore.getState();
   const selected = getSelection();
   const nodeIds = nodesOfWalls(document, selected);
-  const imageIds = new Set(selected.filter((id) => document.elements[id]?.type === 'image'));
+  const imageIds = new Set(
+    selected.filter((id) => {
+      const el = document.elements[id];
+      return !!el && isTransformable(el);
+    }),
+  );
   let delta: Point = { x: 0, y: 0 };
   pointerDrag(
     stage,

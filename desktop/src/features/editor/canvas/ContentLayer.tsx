@@ -9,15 +9,18 @@ import { useDisplayedDocument } from '../selection/wallEditing';
 import type { Viewport } from '../viewport/viewport';
 import { ImageNode } from './elements/ImageNode';
 import { DimensionNode } from './elements/DimensionNode';
+import { FurnitureNode } from './elements/FurnitureNode';
 import { OpeningNode } from './elements/OpeningNode';
 import { RoomLabel, RoomNode } from './elements/RoomNode';
 import { WallNode, WallStroke } from './elements/WallNode';
 
 function ElementNode({ element, display }: { element: Element; display: WallDisplay }) {
-  // Um case por tipo de elemento; móveis… entram nas próximas tarefas.
+  // Um case por tipo de elemento.
   switch (element.type) {
     case 'image':
       return <ImageNode element={element} />;
+    case 'furniture':
+      return <FurnitureNode element={element} />;
     case 'wall': {
       const pieces = display.pieces.get(element.id);
       return pieces ? <WallNode element={element} pieces={pieces} /> : null;

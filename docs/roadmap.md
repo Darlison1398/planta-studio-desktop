@@ -3,6 +3,7 @@
 Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes de seguir.
 
 ## Fase 1 — Fundação
+
 - [x] 1.1 Esqueleto: git, Tauri 2 + React + TS estrito + Vite, ESLint, Prettier, Vitest
 - [x] 1.2 Layout do editor (barra superior, ferramentas, canvas, painéis), tema escuro, Tailwind + Radix
 - [x] 1.3 Modelo de domínio inicial (esquemas Zod, unidades e conversões) com testes
@@ -10,29 +11,34 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 1.5 Importar imagem (diálogo nativo, validação) e exibir como elemento (sem salvar)
 
 ## Fase 2 — Editor gráfico
+
 - [x] 2.1 Comandos com desfazer/refazer (histórico dentro da documentStore)
 - [x] 2.2 Seleção (clique e retângulo), mover, redimensionar, rotacionar, snap
 - [x] 2.3 Painel de camadas e painel de propriedades (entrada em m/cm)
 - [x] 2.4 Atalhos de teclado e menu de contexto
 
 ## Fase 3 — Persistência
+
 - [x] 3.1 Núcleo: SQLite, migrações, comandos Rust, repositórios TS, testes (ver database.md)
 - [x] 3.2 Tela inicial, criar/abrir/renomear/duplicar/excluir, Ctrl+S, imagens no disco
 - [x] 3.3 Salvamento automático, indicador, salvar ao fechar, histórico de revisões, backup diário
 
 ## Fase 4 — Criação arquitetônica
+
 - [x] 4.1a Paredes: desenhar (grafo, junções L/T/cruz, encaixes, comprimento digitado) — ver walls.md
 - [x] 4.1b Paredes: editar (selecionar, arrastar paredes e nós, propriedades, apagar)
 - [x] 4.2a Portas e janelas: modelo, vão na parede, desenho, posicionar — ver openings.md
 - [x] 4.2b Portas e janelas: arrastar na parede, propriedades, distâncias, inverter
 - [x] 4.3a Ambientes: região fechada ou polígono livre, área útil, vínculo com paredes — ver rooms.md
 - [x] 4.3b Cotas: ferramenta, encaixes, cotas ligadas, desenho técnico — ver dimensions.md
-- [ ] 4.4 Catálogo de móveis
+- [x] 4.4a Móveis: catálogo de símbolos, painel com busca, colocar com R e Esc — ver furniture.md
+- [ ] 4.4b Móveis: encostar na parede, painel completo (altura, espelhar, medidas do catálogo)
 - [ ] 4.5 Calibração de escala de imagem; exportação PNG/JPG
 
 **MVP = fim da Fase 4.**
 
 ## Fases seguintes
+
 - Fase 5 — Serviço Python/FastAPI, OpenCV, avaliação do SAM 2 com imagens reais
 - Fase 6 — Remoção de objetos (LaMa), adaptadores de IA generativa
 - Fase 7 — Visualização 3D (Three.js), apresentações, exportações avançadas

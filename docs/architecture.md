@@ -18,13 +18,13 @@ Serviço de IA (Fase 5+): Python/FastAPI em localhost, com token, opcional.
 
 ## Decisões aprovadas (2026-12-13)
 
-| # | Decisão | Motivo |
-|---|---|---|
-| 1 | Unidade interna do documento: **milímetro**; exibição em m/cm | Sem erros de arredondamento; padrão CAD. Zoom e pan existem só na transformação da tela. |
-| 2 | **Documento JSON versionado** (validado por Zod) é a fonte única da composição gráfica; SQLite guarda catálogo, revisões, assets e configurações | Evita duas cópias do mesmo dado. Integridade referencial validada no domínio. |
-| 3 | Persistência (Fase 3) antes das ferramentas arquitetônicas (Fase 4) | Permite testar as ferramentas salvando projetos reais. |
-| 4 | Interface com Tailwind + Radix UI + lucide-react | Componentes acessíveis (menus, tooltips, diálogos) sem reinventar. |
-| 5 | IA generativa via API externa (adaptador trocável); local só modelos leves na CPU (OpenCV, SAM 2 tiny, LaMa) | A máquina de desenvolvimento não tem GPU dedicada e tem 7,5 GB de RAM. |
+| #   | Decisão                                                                                                                                          | Motivo                                                                                   |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| 1   | Unidade interna do documento: **milímetro**; exibição em m/cm                                                                                    | Sem erros de arredondamento; padrão CAD. Zoom e pan existem só na transformação da tela. |
+| 2   | **Documento JSON versionado** (validado por Zod) é a fonte única da composição gráfica; SQLite guarda catálogo, revisões, assets e configurações | Evita duas cópias do mesmo dado. Integridade referencial validada no domínio.            |
+| 3   | Persistência (Fase 3) antes das ferramentas arquitetônicas (Fase 4)                                                                              | Permite testar as ferramentas salvando projetos reais.                                   |
+| 4   | Interface com Tailwind + Radix UI + lucide-react                                                                                                 | Componentes acessíveis (menus, tooltips, diálogos) sem reinventar.                       |
+| 5   | IA generativa via API externa (adaptador trocável); local só modelos leves na CPU (OpenCV, SAM 2 tiny, LaMa)                                     | A máquina de desenvolvimento não tem GPU dedicada e tem 7,5 GB de RAM.                   |
 
 ## Outras diretrizes
 
@@ -56,9 +56,11 @@ desktop/
         tools/opening/   ferramentas Porta e Janela: posicionar na parede, prévia
         tools/room/      ferramenta Ambiente: região fechada ou polígono livre
         tools/dimension/ ferramenta Cota: três cliques, encaixes, prévia
+        tools/furniture/ ferramenta Móveis: item preso ao cursor, R gira, clique coloca
       image-import/      Leitura, validação e importação de imagens
       properties/        Painel de propriedades (projeto, elemento)
       layers/            Painel de camadas
+      furniture/         Painel do catálogo de móveis (busca, categorias, miniaturas)
       projects/          Tela inicial, diálogos de projeto, ações (abrir, salvar, duplicar…) e cabeçalho do editor
     domain/              TS puro (ver domain-model.md)
       units/             mm, conversão m/cm/mm, formatação e leitura de medidas
@@ -69,6 +71,7 @@ desktop/
       walls/             grafo de paredes, portas e janelas (ver walls.md, openings.md)
       rooms/             ambientes: regiões, área útil, vínculo com paredes (ver rooms.md)
       dimensions/        cotas: pontas ligadas, encaixe, desenho (ver dimensions.md)
+      furniture/         catálogo de móveis embutido, símbolos, camada (ver furniture.md)
       persistence/       registros salvos (projeto, revisão, imagem) validados com Zod; regras de nome
       ports/             interfaces para a infraestrutura (ProjectRepository)
     infrastructure/      implementações das portas (ver database.md)
@@ -89,12 +92,12 @@ docs/
 
 ### Testes
 
-| Tipo | Ferramenta | Onde | Comando |
-|---|---|---|---|
-| Unitários e de componentes | Vitest + Testing Library (jsdom) | `src/**/*.test.ts(x)` | `npm run test` (também em `npm run check`) |
-| Ponta a ponta | Playwright + Chromium | `desktop/e2e/` | `npm run test:e2e` |
-| Contrato do repositório | Vitest | `src/infrastructure/projectRepositoryContract.ts` | dentro de `npm run test` |
-| Processo nativo | `cargo test` (inclui o IPC com runtime simulado do Tauri) | `src-tauri/src/*.rs` | `npm run check:rust` (fmt + clippy + testes) |
+| Tipo                       | Ferramenta                                                | Onde                                              | Comando                                      |
+| -------------------------- | --------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------- |
+| Unitários e de componentes | Vitest + Testing Library (jsdom)                          | `src/**/*.test.ts(x)`                             | `npm run test` (também em `npm run check`)   |
+| Ponta a ponta              | Playwright + Chromium                                     | `desktop/e2e/`                                    | `npm run test:e2e`                           |
+| Contrato do repositório    | Vitest                                                    | `src/infrastructure/projectRepositoryContract.ts` | dentro de `npm run test`                     |
+| Processo nativo            | `cargo test` (inclui o IPC com runtime simulado do Tauri) | `src-tauri/src/*.rs`                              | `npm run check:rust` (fmt + clippy + testes) |
 
 Os de ponta a ponta cobrem o que o jsdom não alcança: canvas Konva, gestos de mouse e teclado. Rodam contra o
 servidor de desenvolvimento (reaproveitam o `npm run dev` se estiver aberto). O `@playwright/test` está fixado em

@@ -1,7 +1,7 @@
 import { Link2, Link2Off } from 'lucide-react';
 import { elementOpacityChanged, elementRenamed } from '@/domain/commands/commands';
 import { normalizeDegrees } from '@/domain/geometry/bounds';
-import type { ImageElement } from '@/domain/model/elements';
+import type { TransformableElement } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
 import { formatDecimal, parseDecimal } from '@/domain/units/decimal';
 import { formatLength, type Mm } from '@/domain/units/length';
@@ -16,13 +16,16 @@ import { FieldPair, PropertySection } from './PropertySection';
 
 const MIN_SIZE_MM = 1;
 
-/** Propriedades de um elemento posicionável (hoje: imagem). */
-export function ElementProperties({ element }: { element: ImageElement }) {
+/** Propriedades de um elemento posicionável: imagem ou móvel. */
+export function ElementProperties({ element }: { element: TransformableElement }) {
   const unit = useDocumentStore((s) => s.document.settings.displayUnit);
   const execute = useDocumentStore((s) => s.execute);
   const keepAspectRatio = useUiStore((s) => s.keepAspectRatio);
   const toggleKeepAspectRatio = useUiStore((s) => s.toggleKeepAspectRatio);
-  const asset = useAssetStore((s) => s.images[element.assetId]);
+  const asset = useAssetStore((s) =>
+    element.type === 'image' ? s.images[element.assetId] : undefined,
+  );
+  const isImage = element.type === 'image';
   const { transform, widthMm, heightMm } = element;
 
   const geometry = (
@@ -50,7 +53,7 @@ export function ElementProperties({ element }: { element: ImageElement }) {
 
   return (
     <>
-      <PropertySection title="Elemento">
+      <PropertySection title={isImage ? 'Elemento' : 'Móvel'}>
         <TextField
           label="Nome"
           shortLabel="Aa"
@@ -96,8 +99,8 @@ export function ElementProperties({ element }: { element: ImageElement }) {
                 onCommit={(mm) => resize('width', mm)}
               />
               <LengthField
-                label="Altura"
-                shortLabel="A"
+                label={isImage ? 'Altura' : 'Profundidade'}
+                shortLabel={isImage ? 'A' : 'P'}
                 mm={heightMm}
                 unit={unit}
                 onCommit={(mm) => resize('height', mm)}
@@ -114,7 +117,7 @@ export function ElementProperties({ element }: { element: ImageElement }) {
         </div>
       </PropertySection>
 
-      <PropertySection title="Rotação e opacidade">
+      <PropertySection title={isImage ? 'Rotação e opacidade' : 'Rotação'}>
         <FieldPair>
           <TextField
             label="Rotação em graus"
@@ -128,42 +131,46 @@ export function ElementProperties({ element }: { element: ImageElement }) {
               });
             }}
           />
-          <TextField
-            label="Opacidade em porcentagem"
-            shortLabel="%"
-            value={formatDecimal(element.opacity * 100, 0)}
-            onCommit={(text) => {
-              const parsed = parseDecimal(text.replace('%', ''));
-              if (!parsed.ok) return parsed.error;
-              if (parsed.value < 0 || parsed.value > 100) return 'Use um valor entre 0 e 100.';
-              const opacity = parsed.value / 100;
-              if (opacity !== element.opacity) execute(elementOpacityChanged(element, opacity));
-              return null;
-            }}
-          />
+          {element.type === 'image' && (
+            <TextField
+              label="Opacidade em porcentagem"
+              shortLabel="%"
+              value={formatDecimal(element.opacity * 100, 0)}
+              onCommit={(text) => {
+                const parsed = parseDecimal(text.replace('%', ''));
+                if (!parsed.ok) return parsed.error;
+                if (parsed.value < 0 || parsed.value > 100) return 'Use um valor entre 0 e 100.';
+                const opacity = parsed.value / 100;
+                if (opacity !== element.opacity) execute(elementOpacityChanged(element, opacity));
+                return null;
+              }}
+            />
+          )}
         </FieldPair>
       </PropertySection>
 
-      <PropertySection title="Imagem original">
-        {asset ? (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
-            <dt className="text-muted">Arquivo</dt>
-            <dd className="truncate" title={asset.fileName}>
-              {asset.fileName}
-            </dd>
-            <dt className="text-muted">Pixels</dt>
-            <dd className="tabular-nums">
-              {asset.widthPx} × {asset.heightPx}
-            </dd>
-            <dt className="text-muted">Escala</dt>
-            <dd className="tabular-nums">
-              1 px = {formatLength(widthMm / asset.widthPx, 'cm', 2)}
-            </dd>
-          </dl>
-        ) : (
-          <p className="text-xs text-muted">Arquivo da imagem indisponível nesta sessão.</p>
-        )}
-      </PropertySection>
+      {isImage && (
+        <PropertySection title="Imagem original">
+          {asset ? (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+              <dt className="text-muted">Arquivo</dt>
+              <dd className="truncate" title={asset.fileName}>
+                {asset.fileName}
+              </dd>
+              <dt className="text-muted">Pixels</dt>
+              <dd className="tabular-nums">
+                {asset.widthPx} × {asset.heightPx}
+              </dd>
+              <dt className="text-muted">Escala</dt>
+              <dd className="tabular-nums">
+                1 px = {formatLength(widthMm / asset.widthPx, 'cm', 2)}
+              </dd>
+            </dl>
+          ) : (
+            <p className="text-xs text-muted">Arquivo da imagem indisponível nesta sessão.</p>
+          )}
+        </PropertySection>
+      )}
     </>
   );
 }

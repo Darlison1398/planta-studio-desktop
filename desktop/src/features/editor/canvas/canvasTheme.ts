@@ -23,6 +23,8 @@ export const canvasTheme = {
   roomLabel: '#f0f1f4',
   roomLabelMuted: 'rgba(240, 241, 244, 0.7)',
   dimension: '#d6dbe6',
+  furniture: '#c3c8d2',
+  furnitureFill: '#2a2e36',
   door: '#e4e6eb',
   window: '#7cc4ff',
   openingPreviewInvalid: 'rgba(255, 120, 120, 0.9)',

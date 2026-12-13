@@ -10,12 +10,12 @@ entre as pontas (com Shift no segundo clique, horizontal ou vertical).
 
 Cada ponta (`DimensionAnchor`) é:
 
-| `kind` | Presa a | Acompanha as paredes |
-| --- | --- | --- |
-| `node` | um canto (nó do grafo, no eixo) | sim |
-| `face` | uma face de parede: `wallId`, `side` (left/right), `u` (mm do nó inicial) | sim |
-| `opening` | borda de porta/janela: `openingId`, `edge` (from/to), `side` | sim |
-| `point` | ponto fixo em mm | não |
+| `kind`    | Presa a                                                                   | Acompanha as paredes |
+| --------- | ------------------------------------------------------------------------- | -------------------- |
+| `node`    | um canto (nó do grafo, no eixo)                                           | sim                  |
+| `face`    | uma face de parede: `wallId`, `side` (left/right), `u` (mm do nó inicial) | sim                  |
+| `opening` | borda de porta/janela: `openingId`, `edge` (from/to), `side`              | sim                  |
+| `point`   | ponto fixo em mm                                                          | não                  |
 
 Integridade: pontas ligadas apontam para nó, parede ou abertura existentes. Tipo novo, sem migração. Cotas
 ficam na camada "Cotas", criada no **topo**, e são desenhadas por cima de tudo.

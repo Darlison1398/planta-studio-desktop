@@ -17,9 +17,9 @@ Decisões aprovadas em 2026-12-13 (proposta da tarefa 4.1).
 O contorno de cada parede é calculado do grafo (`domain/walls/outline.ts`), nunca guardado. Em cada nó, as
 paredes são ordenadas pelo ângulo; a borda de cada uma encontra a borda da vizinha:
 
-| Nó com | Resultado |
-|---|---|
-| 1 parede | ponta reta |
+| Nó com    | Resultado                                                                                |
+| --------- | ---------------------------------------------------------------------------------------- |
+| 1 parede  | ponta reta                                                                               |
 | 2 ou mais | canto em esquadria entre vizinhas; ângulo muito agudo vira chanfro (limite de esquadria) |
 
 O nó entra no contorno de cada parede, para o centro de junções em T e cruz ficar preenchido.

@@ -1,4 +1,12 @@
-import { AppWindow, BrickWall, DoorOpen, MousePointer2, Ruler, SquareDashed } from 'lucide-react';
+import {
+  AppWindow,
+  BrickWall,
+  DoorOpen,
+  MousePointer2,
+  Ruler,
+  Sofa,
+  SquareDashed,
+} from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
 import { ImportImageButton } from '@/features/image-import/ImportImageButton';
 import { useUiStore, type Tool } from '@/stores/uiStore';
@@ -11,6 +19,7 @@ const TOOLS: { tool: Tool; label: string; icon: typeof MousePointer2 }[] = [
   { tool: 'window', label: 'Janela (J)', icon: AppWindow },
   { tool: 'room', label: 'Ambiente (A)', icon: SquareDashed },
   { tool: 'dimension', label: 'Cota (M)', icon: Ruler },
+  { tool: 'furniture', label: 'Móveis (B)', icon: Sofa },
 ];
 
 /** Barra de ferramentas à esquerda. Cada ferramenta entra quando estiver implementada. */

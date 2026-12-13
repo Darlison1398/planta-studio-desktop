@@ -130,6 +130,15 @@ export const editorActions: EditorAction[] = [
     },
   },
   {
+    id: 'tool-furniture',
+    label: 'Ferramenta Móveis',
+    group: 'Ferramentas',
+    keys: [{ code: 'KeyB' }],
+    run: () => {
+      selectTool('furniture');
+    },
+  },
+  {
     id: 'opening-flip-swing',
     label: 'Inverter lado de abertura',
     group: 'Edição',

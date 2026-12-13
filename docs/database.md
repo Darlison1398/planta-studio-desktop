@@ -27,6 +27,8 @@ projects/<id-do-projeto>/assets/
     <sha256>.<png|jpg|webp>           imagens originais, nunca alteradas
 backups/
     planta-studio-AAAA-MM-DD.db       cópia diária do banco (últimas 7)
+trash/
+    AAAA-MM-DD_<id-do-projeto>/       imagens de projetos excluídos (7 dias)
 ```
 
 A mesma pasta também recebe dados do navegador embutido (WebKitGTK: `CacheStorage/`, `storage/`, etc.).
@@ -73,8 +75,11 @@ Argumentos chegam em camelCase do JS; erros voltam como `{ code, message }` com 
 - Imagens: o Rust confere de novo formato (assinatura dos bytes), tamanho (≤ 50 MB) e dimensões informadas;
   grava de forma atômica; o mesmo conteúdo no mesmo projeto é reaproveitado.
 - Bytes de imagem trafegam como binário bruto no IPC do Tauri (sem base64).
-- Excluir projeto: confirmação na interface; apaga do banco e a pasta de assets. Recuperável pelo backup diário.
-- Backup: `VACUUM INTO` (cópia consistente) uma vez por dia; mantém os 7 mais recentes.
+- Excluir projeto: confirmação na interface; apaga do banco e move a pasta de imagens para `trash/`, onde fica
+  7 dias. Recuperação manual: o banco do backup do dia anterior + a pasta da lixeira (ver abaixo).
+- Manutenção diária, ao abrir o app: backup com `VACUUM INTO` (cópia consistente, gravada num temporário e
+  renomeada) se ainda não houver o do dia; mantém os 7 mais recentes; apaga da lixeira o que tem mais de 7 dias.
+  Falhas aparecem no terminal e não impedem o app de abrir.
 - Desfazer/refazer não é persistido; entre sessões valem as revisões.
 
 ## Na interface
@@ -89,6 +94,9 @@ funções; o repositório vem de `services.ts`, trocável nos testes).
 | Abrir | Usa a revisão mais recente válida (se a última estiver danificada, tenta as anteriores e avisa); recarrega as imagens; histórico do desfazer vazio; enquadra o conteúdo |
 | Importar imagem | O arquivo original vai para o repositório antes de entrar no documento; o mesmo conteúdo reaproveita o asset existente |
 | Ctrl+S / botão Salvar | Revisão `manual` |
+| Salvamento automático | 2 s depois da última alteração do documento, revisão `auto` (`autosave.ts`) |
+| Fechar a janela | Se houver alterações, salva antes (`closeGuard.ts`; permissão `core:window:allow-destroy`). Se falhar, a janela fica aberta com aviso; fechar de novo sai sem salvar. No navegador, só pede confirmação |
+| Versões salvas | Lista as revisões; "Restaurar" traz o conteúdo como comando (Ctrl+Z desfaz) e grava como revisão `manual` nova |
 | Voltar aos projetos | Se houver alterações, salva (`auto`) antes; se falhar, continua no editor com o erro |
 | Renomear / Duplicar / Excluir | Na lista; duplicar usa a última versão salva; excluir pede confirmação |
 
@@ -96,6 +104,18 @@ funções; o repositório vem de `services.ts`, trocável nos testes).
 continua contando como alterado (conservador).
 
 No modo navegador o repositório é o em memória, e a tela inicial avisa que nada é gravado em disco.
+
+Gravações não se sobrepõem: um pedido durante outra gravação espera por ela (uma automática redundante é
+descartada). Assim Ctrl+S, salvamento automático e fechar a janela nunca gravam fora de ordem.
+
+## Recuperar um projeto excluído (manual)
+
+1. Feche o app.
+2. Copie `backups/planta-studio-<data anterior à exclusão>.db` por cima de `planta-studio.db` (guarde o atual
+   antes, e apague `planta-studio.db-wal` e `-shm`).
+3. Mova `trash/<data>_<id>` de volta para `projects/<id>`.
+
+Isso volta o banco inteiro àquele dia: alterações feitas depois em outros projetos se perdem.
 
 ## Entregas
 

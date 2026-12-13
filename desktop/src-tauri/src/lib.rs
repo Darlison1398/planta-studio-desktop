@@ -17,6 +17,11 @@ pub fn run() {
             // ~/.local/share/com.plantastudio.app no Linux (ver docs/database.md).
             let root = app.path().app_data_dir()?;
             let store = store::Store::open(root)?;
+            // Backup e limpeza não impedem o app de abrir: falha vira aviso no terminal.
+            match store.daily_maintenance(chrono::Local::now().date_naive()) {
+                Ok(report) => eprintln!("[planta-studio] manutenção diária: {report:?}"),
+                Err(error) => eprintln!("[planta-studio] manutenção diária falhou: {error}"),
+            }
             app.manage(Mutex::new(store));
             Ok(())
         })

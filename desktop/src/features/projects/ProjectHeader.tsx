@@ -1,8 +1,9 @@
-import { ArrowLeft, Save } from 'lucide-react';
+import { ArrowLeft, History, Save } from 'lucide-react';
 import { useState } from 'react';
 import { IconButton } from '@/components/ui/IconButton';
 import { useIsDirty, useProjectStore } from '@/stores/projectStore';
 import { closeProject, saveProject } from './projectActions';
+import { RevisionsDialog } from './RevisionsDialog';
 
 const timeFormat = new Intl.DateTimeFormat('pt-BR', { timeStyle: 'short' });
 
@@ -34,8 +35,8 @@ export function SaveIndicator() {
 /** Na barra do editor: voltar aos projetos, nome do projeto, salvar e estado da gravação. */
 export function ProjectHeader() {
   const project = useProjectStore((s) => s.project);
-  const saving = useProjectStore((s) => s.saveStatus.kind === 'saving');
   const [leaving, setLeaving] = useState(false);
+  const [showRevisions, setShowRevisions] = useState(false);
   if (!project) return null;
 
   return (
@@ -54,13 +55,16 @@ export function ProjectHeader() {
       <span className="max-w-64 truncate text-sm" title={project.name}>
         {project.name}
       </span>
+      <IconButton label="Salvar (Ctrl+S)" icon={Save} onClick={() => void saveProject('manual')} />
       <IconButton
-        label="Salvar (Ctrl+S)"
-        icon={Save}
-        disabled={saving}
-        onClick={() => void saveProject('manual')}
+        label="Versões salvas"
+        icon={History}
+        onClick={() => {
+          setShowRevisions(true);
+        }}
       />
       <SaveIndicator />
+      <RevisionsDialog open={showRevisions} onOpenChange={setShowRevisions} />
     </div>
   );
 }

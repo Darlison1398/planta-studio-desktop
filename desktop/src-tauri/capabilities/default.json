@@ -1,10 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões da janela principal: núcleo do Tauri e os comandos de persistência do app (lista fechada; ver src/commands.rs). Sem acesso livre a arquivos nem a SQL.",
+  "description": "Permissões da janela principal: núcleo do Tauri, fechar a janela depois de salvar (core:window:allow-destroy) e os comandos de persistência do app (lista fechada; ver src/commands.rs). Sem acesso livre a arquivos nem a SQL.",
   "windows": ["main"],
   "permissions": [
     "core:default",
+    "core:window:allow-destroy",
     "allow-list-projects",
     "allow-create-project",
     "allow-open-project",

@@ -6,6 +6,7 @@ use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
+use chrono::NaiveDate;
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -16,6 +17,18 @@ use crate::validate;
 pub const DB_FILE: &str = "planta-studio.db";
 /// Revisões automáticas mantidas por projeto (as manuais ficam todas).
 pub const MAX_AUTO_REVISIONS: i64 = 20;
+/// Dias de backups do banco e de permanência na lixeira interna.
+pub const KEEP_DAYS: u64 = 7;
+const BACKUP_DIR: &str = "backups";
+const TRASH_DIR: &str = "trash";
+
+/// O que a manutenção diária fez (para o log).
+#[derive(Debug, PartialEq, Eq)]
+pub struct Maintenance {
+    pub created_backup: Option<String>,
+    pub removed_backups: usize,
+    pub purged_trash: usize,
+}
 
 /// Migrações em ordem; a posição + 1 é a versão gravada em `PRAGMA user_version`.
 const MIGRATIONS: &[&str] = &[include_str!("../migrations/0001_init.sql")];
@@ -111,6 +124,10 @@ pub struct Store {
 
 fn now() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+}
+
+fn today() -> NaiveDate {
+    chrono::Local::now().date_naive()
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {
@@ -384,14 +401,20 @@ impl Store {
         };
         if let Err(error) = copy(self) {
             // Sem projeto pela metade: desfaz a criação.
-            let _ = self.delete_project(new_id);
+            let _ = self.remove_project(new_id, false);
             return Err(error);
         }
         Ok(created)
     }
 
-    /// Apaga o projeto, suas revisões e assets (linhas e arquivos).
+    /// Apaga o projeto do banco (revisões e assets em cascata). A pasta de imagens vai para a
+    /// lixeira interna (`trash/`) por `KEEP_DAYS` dias: junto com o backup diário do banco, o
+    /// projeto ainda pode ser recuperado manualmente.
     pub fn delete_project(&mut self, id: &str) -> StoreResult<()> {
+        self.remove_project(id, true)
+    }
+
+    fn remove_project(&mut self, id: &str, to_trash: bool) -> StoreResult<()> {
         validate::id(id)?;
         let changed = self
             .conn
@@ -399,10 +422,78 @@ impl Store {
         if changed == 0 {
             return Err(not_found_project(id));
         }
-        match fs::remove_dir_all(self.root.join("projects").join(id)) {
-            Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
-            _ => Ok(()),
+        let dir = self.root.join("projects").join(id);
+        if !dir.exists() {
+            return Ok(());
         }
+        if to_trash {
+            let trash = self.root.join(TRASH_DIR);
+            fs::create_dir_all(&trash)?;
+            let target = trash.join(format!("{}_{id}", today()));
+            if target.exists() {
+                fs::remove_dir_all(&target)?;
+            }
+            fs::rename(&dir, &target)?;
+        } else {
+            fs::remove_dir_all(&dir)?;
+        }
+        Ok(())
+    }
+
+    // ---------------------------------------------------------------- manutenção
+
+    /// Uma vez por dia (chamada ao abrir o app): cópia consistente do banco em `backups/`,
+    /// mantendo as `KEEP_DAYS` mais recentes, e limpeza da lixeira com mais de `KEEP_DAYS` dias.
+    pub fn daily_maintenance(&self, today: NaiveDate) -> StoreResult<Maintenance> {
+        let backups = self.root.join(BACKUP_DIR);
+        fs::create_dir_all(&backups)?;
+        let name = format!("planta-studio-{today}.db");
+        let target = backups.join(&name);
+        let mut created_backup = None;
+        if !target.exists() {
+            // VACUUM INTO não sobrescreve: grava num temporário e renomeia (atômico).
+            let tmp = backups.join(format!(".{name}.tmp"));
+            if tmp.exists() {
+                fs::remove_file(&tmp)?;
+            }
+            self.conn
+                .execute("VACUUM INTO ?1", [tmp.to_string_lossy().as_ref()])?;
+            fs::rename(&tmp, &target)?;
+            created_backup = Some(name);
+        }
+
+        let mut existing: Vec<_> = fs::read_dir(&backups)?
+            .filter_map(Result::ok)
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| n.starts_with("planta-studio-") && n.ends_with(".db"))
+            .collect();
+        existing.sort(); // nomes com data ISO: ordem alfabética = cronológica
+        let excess = existing.len().saturating_sub(KEEP_DAYS as usize);
+        for old in &existing[..excess] {
+            fs::remove_file(backups.join(old))?;
+        }
+
+        let mut purged_trash = 0;
+        let trash = self.root.join(TRASH_DIR);
+        if trash.exists() {
+            let limit = today - chrono::Days::new(KEEP_DAYS);
+            for entry in fs::read_dir(&trash)?.filter_map(Result::ok) {
+                let name = entry.file_name().to_string_lossy().into_owned();
+                let date = name
+                    .split('_')
+                    .next()
+                    .and_then(|d| NaiveDate::parse_from_str(d, "%Y-%m-%d").ok());
+                if date.is_some_and(|d| d < limit) {
+                    fs::remove_dir_all(entry.path())?;
+                    purged_trash += 1;
+                }
+            }
+        }
+        Ok(Maintenance {
+            created_backup,
+            removed_backups: excess,
+            purged_trash,
+        })
     }
 
     // ---------------------------------------------------------------- revisões
@@ -805,6 +896,60 @@ mod tests {
         assert_eq!(s.read_asset(P2, A1).unwrap(), PNG);
     }
 
+    fn date(s: &str) -> NaiveDate {
+        NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+    }
+
+    #[test]
+    fn backup_diario_uma_vez_por_dia_mantendo_7() {
+        let (dir, mut s) = store();
+        s.create_project(P1, "Casa", &doc(P1, 0)).unwrap();
+        let first = s.daily_maintenance(date("2026-12-01")).unwrap();
+        assert_eq!(
+            first.created_backup.as_deref(),
+            Some("planta-studio-2026-12-01.db")
+        );
+        assert_eq!(
+            s.daily_maintenance(date("2026-12-01"))
+                .unwrap()
+                .created_backup,
+            None
+        );
+
+        // O backup é um banco válido com os dados.
+        let copy =
+            Connection::open(dir.path().join("backups/planta-studio-2026-12-01.db")).unwrap();
+        let n: i64 = copy
+            .query_row("SELECT count(*) FROM projects", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(n, 1);
+
+        for day in 2..=9 {
+            s.daily_maintenance(date(&format!("2026-12-{day:02}")))
+                .unwrap();
+        }
+        let mut names: Vec<_> = fs::read_dir(dir.path().join("backups"))
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        names.sort();
+        assert_eq!(names.len(), 7);
+        assert_eq!(names[0], "planta-studio-2026-12-03.db");
+    }
+
+    #[test]
+    fn lixeira_e_limpa_depois_de_7_dias() {
+        let (dir, mut s) = store();
+        let trash = dir.path().join("trash");
+        fs::create_dir_all(trash.join(format!("2026-12-01_{P1}"))).unwrap();
+        fs::create_dir_all(trash.join(format!("2026-12-05_{P2}"))).unwrap();
+        let report = s.daily_maintenance(date("2026-12-09")).unwrap();
+        assert_eq!(report.purged_trash, 1);
+        assert!(!trash.join(format!("2026-12-01_{P1}")).exists());
+        assert!(trash.join(format!("2026-12-05_{P2}")).exists());
+        s.create_project(P1, "x", &doc(P1, 0)).unwrap();
+    }
+
     #[test]
     fn apagar_remove_linhas_e_arquivos() {
         let (dir, mut s) = store();
@@ -813,6 +958,9 @@ mod tests {
         s.delete_project(P1).unwrap();
         assert!(s.list_projects().unwrap().is_empty());
         assert!(!dir.path().join("projects").join(P1).exists());
+        // As imagens ficam na lixeira por 7 dias.
+        let in_trash = dir.path().join("trash").join(format!("{}_{P1}", today()));
+        assert!(in_trash.join("assets").exists());
         let orphans: i64 = s
             .conn
             .query_row("SELECT count(*) FROM document_revisions", [], |r| r.get(0))

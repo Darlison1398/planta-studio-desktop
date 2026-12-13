@@ -14,9 +14,11 @@ import {
   createProject,
   deleteProject,
   duplicateProject,
+  listOpenProjectRevisions,
   loadProjectList,
   openProject,
   renameProject,
+  restoreRevision,
   saveProject,
 } from './projectActions';
 
@@ -143,5 +145,38 @@ describe('ações de projeto', () => {
   it('nome da cópia respeita o limite de 200 caracteres', () => {
     expect(copyName('Casa')).toBe('Casa (cópia)');
     expect(Array.from(copyName('a'.repeat(200)))).toHaveLength(200);
+  });
+});
+
+describe('versões salvas', () => {
+  beforeEach(() => {
+    repo = resetWithMemoryProjects();
+  });
+
+  it('restaurar traz a versão antiga, grava como nova e pode ser desfeito', async () => {
+    await createProject('Casa');
+    changeGrid(200);
+    await saveProject('manual');
+    changeGrid(500);
+    await saveProject('auto');
+
+    const revisions = (await listOpenProjectRevisions()) ?? [];
+    expect(revisions).toHaveLength(3);
+    const older = revisions[1];
+    if (!older) throw new Error('sem versão');
+
+    expect(await restoreRevision(older)).toBe(true);
+    expect(docStore().document.settings.gridMm).toBe(200);
+    expect(docStore().past.at(-1)?.label).toMatch(/^Restaurar versão de /);
+    expect(isDirty()).toBe(false);
+    expect((await listOpenProjectRevisions())?.map((r) => r.kind)).toEqual([
+      'manual',
+      'auto',
+      'manual',
+      'manual',
+    ]);
+
+    docStore().undo();
+    expect(docStore().document.settings.gridMm).toBe(500);
   });
 });

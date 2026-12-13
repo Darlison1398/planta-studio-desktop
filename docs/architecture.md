@@ -76,7 +76,7 @@ desktop/
     src/                 lib.rs (inicialização), commands.rs (API para a interface), store.rs (SQLite e
                          arquivos), validate.rs (validação de entradas), error.rs, ipc_tests.rs
     migrations/          SQL das migrações do banco
-    capabilities/        permissões da janela: core:default + os 12 comandos do app, um a um
+    capabilities/        permissões da janela: core:default, fechar a janela (destroy) e os 12 comandos do app
 docs/
 ```
 

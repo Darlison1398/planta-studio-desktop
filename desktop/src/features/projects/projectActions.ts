@@ -1,3 +1,4 @@
+import { documentRestored } from '@/domain/commands/commands';
 import { createEmptyDocument, parseDocument, type ProjectDocument } from '@/domain/model/document';
 import { createId, type Id } from '@/domain/model/primitives';
 import { contentBounds } from '@/domain/model/queries';
@@ -144,10 +145,28 @@ export async function openProject(id: Id): Promise<boolean> {
   }
 }
 
-/** Grava o documento atual como nova revisão. Ignorado se já houver uma gravação em curso. */
+let inFlight: Promise<boolean> | null = null;
+
+/**
+ * Grava o documento atual como nova revisão. Gravações não se sobrepõem: se uma estiver em
+ * curso, espera por ela e grava de novo só se ainda houver alteração (ou se for manual).
+ */
 export async function saveProject(kind: RevisionKind): Promise<boolean> {
+  while (inFlight) {
+    const previous = await inFlight;
+    if (kind === 'auto' && previous && !isDirty()) return true;
+  }
+  if (!useProjectStore.getState().project) return false;
+  inFlight = writeRevision(kind);
+  try {
+    return await inFlight;
+  } finally {
+    inFlight = null;
+  }
+}
+
+async function writeRevision(kind: RevisionKind): Promise<boolean> {
   const store = useProjectStore.getState();
-  if (!store.project || store.saveStatus.kind === 'saving') return false;
   const document = useDocumentStore.getState().document;
   store.setSaving();
   try {
@@ -215,5 +234,45 @@ export async function deleteProject(project: ProjectSummary): Promise<boolean> {
     return true;
   } catch (error) {
     return fail('Não foi possível excluir o projeto', error);
+  }
+}
+
+/** Versões salvas do projeto aberto, da mais recente para a mais antiga. */
+export async function listOpenProjectRevisions(): Promise<RevisionInfo[] | null> {
+  const project = useProjectStore.getState().project;
+  if (!project) return null;
+  try {
+    return await repo().listRevisions(project.id);
+  } catch (error) {
+    fail('Não foi possível listar as versões', error);
+    return null;
+  }
+}
+
+/**
+ * Traz o conteúdo de uma versão salva para o editor (pode ser desfeito) e grava como versão
+ * nova: nada é apagado.
+ */
+export async function restoreRevision(info: RevisionInfo): Promise<boolean> {
+  const project = useProjectStore.getState().project;
+  if (!project) return false;
+  try {
+    const revision = await repo().loadRevision(project.id, info.id);
+    const parsed = parseForProject(project.id, revision.data);
+    if (!parsed.ok)
+      throw new RepositoryError('invalid', `Esta versão está danificada. ${parsed.error}`);
+    useSelectionStore.getState().clear();
+    useDocumentStore
+      .getState()
+      .execute(documentRestored(parsed.value, formatDateTime(info.savedAt)));
+    if (!(await saveProject('manual'))) return false;
+    notify({
+      kind: 'success',
+      title: `Versão de ${formatDateTime(info.savedAt)} restaurada`,
+      description: 'Ctrl+Z desfaz a restauração.',
+    });
+    return true;
+  } catch (error) {
+    return fail('Não foi possível restaurar a versão', error);
   }
 }

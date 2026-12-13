@@ -30,6 +30,7 @@ export type CommandType =
   | 'ElementOpacityChanged'
   | 'ElementDuplicated'
   | 'ElementReordered'
+  | 'DocumentRestored'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -220,6 +221,23 @@ export function elementsReordered(ids: readonly Id[], direction: 1 | -1, subject
       const order = draft.layers.flatMap((l) => l.elementIds).filter((id) => ids.includes(id));
       if (direction === 1) order.reverse();
       for (const id of order) moveElementInLayer(draft, id, direction);
+    },
+  };
+}
+
+/**
+ * Volta o conteúdo do documento ao de uma versão salva (configurações, camadas, elementos).
+ * É um comando como os outros: pode ser desfeito.
+ */
+export function documentRestored(version: ProjectDocument, when: string): Command {
+  return {
+    type: 'DocumentRestored',
+    label: `Restaurar versão de ${when}`,
+    run: (draft) => {
+      if (draft.id !== version.id) throw new Error('A versão é de outro projeto');
+      draft.settings = structuredClone(version.settings);
+      draft.layers = structuredClone(version.layers);
+      draft.elements = structuredClone(version.elements);
     },
   };
 }

@@ -63,8 +63,7 @@ export const editorActions: EditorAction[] = [
       void saveProject('manual');
     },
     isEnabled: () => {
-      const { project, saveStatus } = useProjectStore.getState();
-      return project !== null && saveStatus.kind !== 'saving';
+      return useProjectStore.getState().project !== null;
     },
     inTextInput: true,
   },

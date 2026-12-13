@@ -9,6 +9,8 @@ import { useUiStore } from '@/stores/uiStore';
 import { useViewportStore } from '@/stores/viewportStore';
 import { getSelection } from '../selection/useSelection';
 import { useMarqueeSelection } from '../selection/useMarqueeSelection';
+import { OpeningPreview } from '../tools/opening/OpeningPreview';
+import { openingKindOf, openingToolClick, useOpeningTool } from '../tools/opening/openingTool';
 import { finishWallChain, wallToolClick } from '../tools/wall/wallTool';
 import { WallPreview } from '../tools/wall/WallPreview';
 import { useWallTool } from '../tools/wall/useWallTool';
@@ -52,6 +54,8 @@ export function EditorCanvas() {
 
   usePanZoom(containerRef);
   useWallTool();
+  useOpeningTool();
+  const openingKind = openingKindOf(tool);
 
   const onPointerDown = (e: KonvaEventObject<PointerEvent>) => {
     if (tool === 'select') {
@@ -61,7 +65,8 @@ export function EditorCanvas() {
     const pointer = e.target.getStage()?.getPointerPosition();
     if (e.evt.button !== 0 || !pointer) return;
     const raw = screenToDocument(pointer, useViewportStore.getState().viewport);
-    wallToolClick(raw, { shift: e.evt.shiftKey, alt: e.evt.altKey });
+    if (openingKind) openingToolClick(raw, openingKind, e.evt.altKey);
+    else wallToolClick(raw, { shift: e.evt.shiftKey, alt: e.evt.altKey });
   };
 
   useEffect(() => {
@@ -82,7 +87,7 @@ export function EditorCanvas() {
     <CanvasContextMenu>
       <div
         ref={containerRef}
-        className={`absolute inset-0 overflow-hidden ${tool === 'wall' ? 'cursor-crosshair' : ''}`}
+        className={`absolute inset-0 overflow-hidden ${tool !== 'select' ? 'cursor-crosshair' : ''}`}
       >
         {size && (
           <Stage
@@ -95,6 +100,7 @@ export function EditorCanvas() {
             <ContentLayer ref={contentRef} viewport={viewport} />
             <InteractionLayer contentRef={contentRef} viewport={viewport} marquee={marquee} />
             {tool === 'wall' && <WallPreview viewport={viewport} />}
+            {openingKind && <OpeningPreview viewport={viewport} kind={openingKind} />}
           </Stage>
         )}
         <ScaleBar />

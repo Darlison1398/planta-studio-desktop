@@ -1,5 +1,7 @@
 import type { KonvaEventObject } from 'konva/lib/Node';
-import { Line } from 'react-konva';
+import type { Context } from 'konva/lib/Context';
+import type { Shape as KonvaShape } from 'konva/lib/Shape';
+import { Shape } from 'react-konva';
 import type { WallElement } from '@/domain/model/elements';
 import type { Point } from '@/domain/model/primitives';
 import { useSelectionStore } from '@/stores/selectionStore';
@@ -20,14 +22,26 @@ import { canvasTheme } from '../canvasTheme';
 const OUTLINE_PX = 3;
 const SEAM_PX = 1;
 
-const flat = (outline: Point[]) => outline.flatMap((p) => [p.x, p.y]);
+/** Desenha os pedaços da parede (separados pelos vãos de portas e janelas) num só caminho. */
+function piecesScene(pieces: Point[][]) {
+  return (ctx: Context, shape: KonvaShape) => {
+    ctx.beginPath();
+    for (const piece of pieces) {
+      piece.forEach((p, i) => {
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      });
+      ctx.closePath();
+    }
+    ctx.fillStrokeShape(shape);
+  };
+}
 
 /** 1ª passada: contorno (só a metade externa fica visível). */
-export function WallStroke({ element, outline }: { element: WallElement; outline: Point[] }) {
+export function WallStroke({ element, pieces }: { element: WallElement; pieces: Point[][] }) {
   return (
-    <Line
-      points={flat(outline)}
-      closed
+    <Shape
+      sceneFunc={piecesScene(pieces)}
       visible={element.visible}
       stroke={canvasTheme.wallStroke}
       strokeWidth={OUTLINE_PX}
@@ -54,13 +68,12 @@ function onWallPointerDown(id: string, e: KonvaEventObject<PointerEvent>) {
 }
 
 /** 2ª passada: preenchimento; é a parte que recebe o clique. */
-export function WallNode({ element, outline }: { element: WallElement; outline: Point[] }) {
+export function WallNode({ element, pieces }: { element: WallElement; pieces: Point[][] }) {
   return (
-    <Line
+    <Shape
       id={element.id}
       name="wall"
-      points={flat(outline)}
-      closed
+      sceneFunc={piecesScene(pieces)}
       visible={element.visible}
       fill={canvasTheme.wallFill}
       stroke={canvasTheme.wallFill}

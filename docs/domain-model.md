@@ -21,7 +21,7 @@ ProjectDocument
   settings { displayUnit: 'm'|'cm', gridMm, snapToGrid }
   layers: Layer[]           → do fundo para o topo; mínimo 1
      Layer { id, name, visible, locked, opacity, elementIds[] (fundo → topo) }
-  elements: { [id]: Element }   → image | wall
+  elements: { [id]: Element }   → image | wall | opening (porta/janela, docs/openings.md)
   wallNodes: { [id]: { id, x, y } }   → nós do grafo de paredes (docs/walls.md)
 ```
 
@@ -99,3 +99,11 @@ Grafo de nós e paredes; decisões em `docs/walls.md`.
   `elementsDuplicated` aceita paredes.
 - `removeElements` apaga também os nós que ficam soltos (`removeOrphanWallNodes`) e reúne paredes divididas
   (`healNodes`).
+
+## Portas e janelas (`walls/openings.ts`)
+
+Decisões em `docs/openings.md`. `openings.ts`: referencial da parede (`wallFrame`, `framePoint`, `toFrame`),
+`openingProblem` (cabe? sobrepõe?), `placeOpening`, `assertOpeningsFit` (chamada pelas operações de edição de
+parede), `openingCenters`/`reattachOpenings` (dividir e reunir), `cutOutline` (vãos) e `openingSymbol`.
+`openingPlacement.ts`: onde a abertura cai com o cursor. `display.ts`: pedaços e símbolos para o canvas.
+`WallError` mora em `walls/errors.ts`. Comando `openingPlaced`.

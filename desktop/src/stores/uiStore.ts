@@ -16,7 +16,7 @@ interface UiState {
   setTool: (tool: Tool) => void;
 }
 
-export type Tool = 'select' | 'wall';
+export type Tool = 'select' | 'wall' | 'door' | 'window';
 
 export const useUiStore = create<UiState>()((set) => ({
   isInspectorOpen: true,

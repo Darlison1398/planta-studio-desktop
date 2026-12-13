@@ -48,6 +48,28 @@ export function elementBounds(element: Element, doc: ProjectDocument): Rect {
         { x: Math.max(a.x, b.x) + pad, y: Math.max(a.y, b.y) + pad },
       );
     }
+    case 'opening': {
+      // O trecho da parede ocupado, com a espessura (o arco da porta não entra).
+      const wall = doc.elements[element.wallId];
+      const a = wall?.type === 'wall' ? doc.wallNodes[wall.startNodeId] : undefined;
+      const b = wall?.type === 'wall' ? doc.wallNodes[wall.endNodeId] : undefined;
+      if (wall?.type !== 'wall' || !a || !b) return { x: 0, y: 0, width: 0, height: 0 };
+      const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      const dir = { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
+      const half = wall.thicknessMm / 2;
+      const corners = [-1, 1].flatMap((su) =>
+        [-1, 1].map((sv) => {
+          const u = element.offsetMm + (su * element.widthMm) / 2;
+          return { x: a.x + dir.x * u - dir.y * sv * half, y: a.y + dir.y * u + dir.x * sv * half };
+        }),
+      );
+      const xs = corners.map((p) => p.x);
+      const ys = corners.map((p) => p.y);
+      return rectFromCorners(
+        { x: Math.min(...xs), y: Math.min(...ys) },
+        { x: Math.max(...xs), y: Math.max(...ys) },
+      );
+    }
   }
 }
 

@@ -7,6 +7,7 @@ import {
 } from './document';
 import type { Mm } from '../units/length';
 import { healNodes, nodesOfWalls } from '../walls/edit';
+import { openingIdsOf } from '../walls/openings';
 import { elementSchema, isTransformable, type Element } from './elements';
 import type { Id, Transform } from './primitives';
 
@@ -67,10 +68,11 @@ export function setElementGeometry(doc: ProjectDocument, change: GeometryChange)
  * somem, e paredes que ficarem alinhadas num nó (T desfeito) voltam a ser uma só.
  */
 export function removeElements(doc: ProjectDocument, ids: readonly Id[]): void {
-  const toRemove = new Set(ids);
-  for (const id of toRemove) {
+  for (const id of ids) {
     if (!(id in doc.elements)) throw new Error(`Elemento ${id} não existe`);
   }
+  // Portas e janelas saem junto com a parede delas.
+  const toRemove = new Set([...ids, ...openingIdsOf(doc, ids)]);
   const touchedNodes = nodesOfWalls(doc, toRemove);
   for (const layer of doc.layers) {
     if (layer.elementIds.some((id) => toRemove.has(id))) {

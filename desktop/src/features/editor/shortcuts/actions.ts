@@ -92,6 +92,24 @@ export const editorActions: EditorAction[] = [
     },
   },
   {
+    id: 'tool-door',
+    label: 'Ferramenta Porta',
+    group: 'Ferramentas',
+    keys: [{ code: 'KeyD' }],
+    run: () => {
+      selectTool('door');
+    },
+  },
+  {
+    id: 'tool-window',
+    label: 'Ferramenta Janela',
+    group: 'Ferramentas',
+    keys: [{ code: 'KeyJ' }],
+    run: () => {
+      selectTool('window');
+    },
+  },
+  {
     id: 'undo',
     label: 'Desfazer',
     group: 'Edição',

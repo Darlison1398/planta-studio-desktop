@@ -3,6 +3,7 @@ import type { Mm } from '../units/length';
 import {
   createId,
   idSchema,
+  mmSchema,
   opacitySchema,
   positiveMmSchema,
   transformSchema,
@@ -99,11 +100,73 @@ export function createWallElement(input: {
   };
 }
 
+/** Padrões de porta e janela novas (docs/openings.md). */
+export const OPENING_DEFAULTS = {
+  door: { widthMm: 800, heightMm: 2100, sillHeightMm: 0 },
+  window: { widthMm: 1200, heightMm: 1200, sillHeightMm: 1100 },
+} as const;
+export const MAX_OPENING_WIDTH_MM = 10_000;
+
+/**
+ * Porta ou janela: pertence a uma parede (`wallId`), na mesma camada dela. `offsetMm` é a
+ * distância do nó inicial da parede até o centro da abertura, ao longo do eixo.
+ * `hinge`: em que ponta da abertura fica a dobradiça (relativo à direção início→fim da parede);
+ * `swing`: para que lado da parede a porta abre (esquerda = +perpendicular). Janelas ignoram os dois.
+ * `style` reserva espaço para outros modelos (correr, dupla…) sem mudar o formato.
+ */
+export const openingElementSchema = z.object({
+  ...elementBase,
+  type: z.literal('opening'),
+  kind: z.enum(['door', 'window']),
+  style: z.literal('single'),
+  wallId: idSchema,
+  offsetMm: mmSchema.min(0),
+  widthMm: positiveMmSchema.max(MAX_OPENING_WIDTH_MM),
+  heightMm: positiveMmSchema.max(20_000),
+  sillHeightMm: mmSchema.min(0).max(20_000),
+  hinge: z.enum(['start', 'end']),
+  swing: z.enum(['left', 'right']),
+});
+export type OpeningElement = z.infer<typeof openingElementSchema>;
+export type OpeningKind = OpeningElement['kind'];
+
+export function createOpeningElement(input: {
+  id?: Id;
+  layerId: Id;
+  wallId: Id;
+  kind: OpeningKind;
+  offsetMm: Mm;
+  hinge?: OpeningElement['hinge'];
+  swing?: OpeningElement['swing'];
+}): OpeningElement {
+  const defaults = OPENING_DEFAULTS[input.kind];
+  return {
+    id: input.id ?? createId(),
+    type: 'opening',
+    kind: input.kind,
+    style: 'single',
+    layerId: input.layerId,
+    wallId: input.wallId,
+    offsetMm: input.offsetMm,
+    widthMm: defaults.widthMm,
+    heightMm: defaults.heightMm,
+    sillHeightMm: defaults.sillHeightMm,
+    hinge: input.hinge ?? 'start',
+    swing: input.swing ?? 'left',
+    visible: true,
+    locked: false,
+  };
+}
+
 /**
  * Todos os tipos de elemento, discriminados por `type`.
- * Cada novo tipo (porta, móvel…) entra aqui na tarefa que o implementa.
+ * Cada novo tipo (móvel…) entra aqui na tarefa que o implementa.
  */
-export const elementSchema = z.discriminatedUnion('type', [imageElementSchema, wallElementSchema]);
+export const elementSchema = z.discriminatedUnion('type', [
+  imageElementSchema,
+  wallElementSchema,
+  openingElementSchema,
+]);
 export type Element = z.infer<typeof elementSchema>;
 export type ElementType = Element['type'];
 

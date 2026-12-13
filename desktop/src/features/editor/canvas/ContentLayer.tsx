@@ -3,23 +3,26 @@ import type { Ref } from 'react';
 import { Group, Layer } from 'react-konva';
 import { useMemo } from 'react';
 import type { Element } from '@/domain/model/elements';
-import type { Id, Point } from '@/domain/model/primitives';
-import { wallOutlines } from '@/domain/walls/outline';
+import { wallDisplay, type WallDisplay } from '@/domain/walls/display';
 import { useUiStore } from '@/stores/uiStore';
 import { useDisplayedDocument } from '../selection/wallEditing';
 import type { Viewport } from '../viewport/viewport';
 import { ImageNode } from './elements/ImageNode';
+import { OpeningNode } from './elements/OpeningNode';
 import { WallNode, WallStroke } from './elements/WallNode';
 
-function ElementNode({ element, outlines }: { element: Element; outlines: Map<Id, Point[]> }) {
-  // Um case por tipo de elemento; portas, móveis… entram nas próximas tarefas.
+function ElementNode({ element, display }: { element: Element; display: WallDisplay }) {
+  // Um case por tipo de elemento; móveis… entram nas próximas tarefas.
   switch (element.type) {
     case 'image':
       return <ImageNode element={element} />;
     case 'wall': {
-      const outline = outlines.get(element.id);
-      return outline ? <WallNode element={element} outline={outline} /> : null;
+      const pieces = display.pieces.get(element.id);
+      return pieces ? <WallNode element={element} pieces={pieces} /> : null;
     }
+    case 'opening':
+      // Desenhadas numa passada própria, por cima das paredes.
+      return null;
   }
 }
 
@@ -32,7 +35,7 @@ export function ContentLayer({ viewport, ref }: { viewport: Viewport; ref?: Ref<
   const document = useDisplayedDocument();
   // Só a ferramenta Selecionar interage com os elementos; as outras recebem os cliques no Stage.
   const isSelecting = useUiStore((s) => s.tool === 'select');
-  const outlines = useMemo(() => wallOutlines(document), [document]);
+  const display = useMemo(() => wallDisplay(document), [document]);
 
   return (
     <Layer
@@ -52,14 +55,21 @@ export function ContentLayer({ viewport, ref }: { viewport: Viewport; ref?: Ref<
         >
           {layer.elementIds.map((id) => {
             const element = document.elements[id];
-            const outline = outlines.get(id);
-            return element?.type === 'wall' && outline ? (
-              <WallStroke key={`stroke-${id}`} element={element} outline={outline} />
+            const pieces = display.pieces.get(id);
+            return element?.type === 'wall' && pieces ? (
+              <WallStroke key={`stroke-${id}`} element={element} pieces={pieces} />
             ) : null;
           })}
           {layer.elementIds.map((id) => {
             const element = document.elements[id];
-            return element ? <ElementNode key={id} element={element} outlines={outlines} /> : null;
+            return element ? <ElementNode key={id} element={element} display={display} /> : null;
+          })}
+          {layer.elementIds.map((id) => {
+            const element = document.elements[id];
+            const symbol = display.symbols.get(id);
+            return element?.type === 'opening' && symbol ? (
+              <OpeningNode key={id} element={element} symbol={symbol} />
+            ) : null;
           })}
         </Group>
       ))}

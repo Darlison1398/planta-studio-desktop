@@ -53,6 +53,7 @@ desktop/
         selection/       seleção (clique, retângulo), arraste com encaixe, registro das transformações
         shortcuts/       registro de ações (teclado, menu de contexto, janela de atalhos)
         tools/wall/      ferramenta Parede: estado da sequência, encaixe, prévia, teclado
+        tools/opening/   ferramentas Porta e Janela: posicionar na parede, prévia
       image-import/      Leitura, validação e importação de imagens
       properties/        Painel de propriedades (projeto, elemento)
       layers/            Painel de camadas
@@ -63,7 +64,7 @@ desktop/
       commands/          comandos nomeados (unidade do desfazer/refazer)
       images/            formatos e limites de imagens importadas
       geometry/          retângulos envolventes, interseção, encaixe na grade
-      walls/             grafo de paredes: geometria, junções, desenho, encaixe (ver walls.md)
+      walls/             grafo de paredes, portas e janelas (ver walls.md, openings.md)
       persistence/       registros salvos (projeto, revisão, imagem) validados com Zod; regras de nome
       ports/             interfaces para a infraestrutura (ProjectRepository)
     infrastructure/      implementações das portas (ver database.md)

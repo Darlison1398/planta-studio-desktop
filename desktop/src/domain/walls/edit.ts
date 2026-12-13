@@ -4,6 +4,13 @@ import { createId, type Id, type Point } from '../model/primitives';
 import { roundMm } from '../units/length';
 import { distance, walls, wallsAtNode } from './geometry';
 import { splitWall, WallError } from './operations';
+import {
+  assertOpeningsFit,
+  openingCenters,
+  openingIdsOf,
+  openingsOnWall,
+  reattachOpenings,
+} from './openings';
 
 /*
  * Edição do grafo de paredes (tarefa 4.1b). Funções que mutam um rascunho (Immer) e lançam
@@ -57,6 +64,7 @@ export function moveNodes(doc: ProjectDocument, nodeIds: Iterable<Id>, delta: Po
     setNode(doc, id, { x: node.x + delta.x, y: node.y + delta.y });
   }
   assertWallsValid(doc, ids);
+  assertOpeningsFit(doc);
 }
 
 /**
@@ -80,8 +88,9 @@ export function mergeNodes(doc: ProjectDocument, fromId: Id, intoId: Id): void {
   delete doc.wallNodes[fromId];
 }
 
+/** Apaga paredes e as portas/janelas delas. */
 function deleteWalls(doc: ProjectDocument, ids: readonly Id[]) {
-  const set = new Set(ids);
+  const set = new Set([...ids, ...openingIdsOf(doc, ids)]);
   for (const layer of doc.layers) layer.elementIds = layer.elementIds.filter((id) => !set.has(id));
   // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- elements é um mapa por id
   for (const id of set) delete doc.elements[id];
@@ -101,11 +110,13 @@ export function moveNode(doc: ProjectDocument, nodeId: Id, target: NodeDropTarge
     case 'point':
       setNode(doc, nodeId, target.point);
       assertWallsValid(doc, [nodeId]);
+      assertOpeningsFit(doc);
       return;
     case 'node':
       if (target.nodeId === nodeId) return;
       mergeNodes(doc, nodeId, target.nodeId);
       assertWallsValid(doc, [target.nodeId]);
+      assertOpeningsFit(doc);
       return;
     case 'wall': {
       const wall = doc.elements[target.wallId];
@@ -116,6 +127,7 @@ export function moveNode(doc: ProjectDocument, nodeId: Id, target: NodeDropTarge
       splitWall(doc, wall, target.point, target.ids.node, target.ids.wall);
       mergeNodes(doc, nodeId, target.ids.node);
       assertWallsValid(doc, [target.ids.node]);
+      assertOpeningsFit(doc);
       return;
     }
   }
@@ -155,10 +167,16 @@ export function healNodes(doc: ProjectDocument, nodeIds: Iterable<Id>): void {
     const cross = (u.x * v.y - u.y * v.x) / (lu * lv);
     const dot = (u.x * v.x + u.y * v.y) / (lu * lv);
     if (Math.abs(cross) > COLLINEAR_EPSILON || dot > 0) continue;
-    // w1 passa a ir até a ponta de w2; w2 e o nó do meio somem.
+    // w1 passa a ir até a ponta de w2; w2 e o nó do meio somem. Aberturas das duas vão para w1.
+    const centers = openingCenters(doc, [w1.id, w2.id]);
     if (w1.startNodeId === nodeId) w1.startNodeId = far2;
     else w1.endNodeId = far2;
+    for (const id of centers.keys()) {
+      const o = doc.elements[id];
+      if (o?.type === 'opening') o.wallId = w1.id;
+    }
     deleteWalls(doc, [w2.id]);
+    reattachOpenings(doc, centers, [w1.id]);
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- wallNodes é um mapa por id
     delete doc.wallNodes[nodeId];
   }
@@ -178,6 +196,7 @@ export function setWallLength(doc: ProjectDocument, wallId: Id, lengthMm: number
     y: a.y + ((b.y - a.y) / d) * lengthMm,
   });
   assertWallsValid(doc, [b.id]);
+  assertOpeningsFit(doc);
 }
 
 export interface WallPatch {
@@ -247,5 +266,11 @@ export function duplicateWalls(
     const layer = doc.layers.find((l) => l.id === wall.layerId);
     if (!layer) throw new WallError('Camada inexistente');
     layer.elementIds.splice(layer.elementIds.indexOf(id) + 1, 0, copyId);
+    // Portas e janelas vão junto com a parede.
+    for (const o of openingsOnWall(doc, id)) {
+      const openingCopy = { ...o, id: createId(), wallId: copyId };
+      doc.elements[openingCopy.id] = openingCopy;
+      layer.elementIds.splice(layer.elementIds.indexOf(copyId) + 1, 0, openingCopy.id);
+    }
   });
 }

@@ -12,6 +12,8 @@ export const CURRENT_SCHEMA_VERSION = 2;
 
 /** Comprimento mínimo de uma parede (eixo), em mm. */
 export const MIN_WALL_LENGTH_MM = 10;
+/** Folga das checagens de aberturas (ruído de arredondamento). */
+export const OPENING_EPSILON_MM = 0.01;
 
 export const documentSettingsSchema = z.object({
   /** Unidade usada para exibir e digitar medidas. Internamente tudo é mm. */
@@ -121,6 +123,34 @@ export const projectDocumentSchema = documentShape.superRefine((doc, ctx) => {
     }
     pairs.add(pair);
   }
+  // Portas e janelas: na parede indicada (mesma camada), cabendo nela, sem sobrepor outra.
+  const spans = new Map<string, [number, number][]>();
+  for (const [key, element] of Object.entries(doc.elements)) {
+    if (element.type !== 'opening') continue;
+    const path = ['elements', key];
+    const wall = doc.elements[element.wallId];
+    const a = wall?.type === 'wall' ? doc.wallNodes[wall.startNodeId] : undefined;
+    const b = wall?.type === 'wall' ? doc.wallNodes[wall.endNodeId] : undefined;
+    if (wall?.type !== 'wall' || !a || !b) {
+      ctx.addIssue({ code: 'custom', path, message: 'Abertura aponta para parede inexistente' });
+      continue;
+    }
+    if (wall.layerId !== element.layerId) {
+      ctx.addIssue({ code: 'custom', path, message: 'Abertura fora da camada da parede' });
+    }
+    const from = element.offsetMm - element.widthMm / 2;
+    const to = element.offsetMm + element.widthMm / 2;
+    if (from < -OPENING_EPSILON_MM || to > Math.hypot(b.x - a.x, b.y - a.y) + OPENING_EPSILON_MM) {
+      ctx.addIssue({ code: 'custom', path, message: 'Abertura não cabe na parede' });
+    }
+    const list = spans.get(wall.id) ?? [];
+    if (list.some(([f, t]) => from < t - OPENING_EPSILON_MM && to > f + OPENING_EPSILON_MM)) {
+      ctx.addIssue({ code: 'custom', path, message: 'Aberturas sobrepostas' });
+    }
+    list.push([from, to]);
+    spans.set(wall.id, list);
+  }
+
   for (const [key, node] of Object.entries(doc.wallNodes)) {
     if (key !== node.id) {
       ctx.addIssue({ code: 'custom', path: ['wallNodes', key, 'id'], message: 'Chave ≠ id' });

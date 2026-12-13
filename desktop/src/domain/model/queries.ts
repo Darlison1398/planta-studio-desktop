@@ -3,10 +3,13 @@ import type { ProjectDocument } from './document';
 import type { Element } from './elements';
 import type { Id } from './primitives';
 
-/** Elemento visível e desbloqueado, numa camada visível e desbloqueada. */
+/**
+ * Elemento visível e desbloqueado, numa camada visível e desbloqueada.
+ * Portas e janelas ainda não são selecionáveis: a edição delas chega na tarefa 4.2b.
+ */
 export function isSelectable(doc: ProjectDocument, id: Id): boolean {
   const element = doc.elements[id];
-  if (!element?.visible || element.locked) return false;
+  if (!element?.visible || element.locked || element.type === 'opening') return false;
   const layer = doc.layers.find((l) => l.id === element.layerId);
   return !!layer && layer.visible && !layer.locked;
 }
@@ -21,16 +24,23 @@ export function selectableElementsInRect(doc: ProjectDocument, rect: Rect): Id[]
     });
 }
 
-/** Nome para exibir: o dado pelo usuário, ou o do tipo ("Parede"). */
+const TYPE_NAMES = { wall: 'parede', door: 'porta', window: 'janela', image: 'elemento' } as const;
+
+function typeName(element: Element): string {
+  return element.type === 'opening' ? TYPE_NAMES[element.kind] : TYPE_NAMES[element.type];
+}
+
+/** Nome para exibir: o dado pelo usuário, ou o do tipo ("Parede", "Porta"…). */
 export function elementLabel(element: Element): string {
-  return element.name ?? (element.type === 'wall' ? 'Parede' : 'elemento');
+  if (element.name) return element.name;
+  const name = typeName(element);
+  return element.type === 'image' ? name : name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 /** Texto curto para rótulos de comandos: "planta.png", "parede", "3 paredes", "4 elementos". */
 export function describeElements(elements: readonly Element[]): string {
   const [first] = elements;
-  if (elements.length === 1 && first)
-    return first.name ?? (first.type === 'wall' ? 'parede' : 'elemento');
+  if (elements.length === 1 && first) return first.name ?? typeName(first);
   const n = String(elements.length);
   return elements.every((e) => e.type === 'wall') ? `${n} paredes` : `${n} elementos`;
 }

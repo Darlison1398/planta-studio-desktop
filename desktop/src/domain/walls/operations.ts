@@ -3,6 +3,8 @@ import { createWallElement, type WallElement } from '../model/elements';
 import type { Id, Point } from '../model/primitives';
 import { roundMm } from '../units/length';
 import { distance, projectOnSegment, walls } from './geometry';
+import { WallError } from './errors';
+import { openingSpan, openingsOnWall } from './openings';
 
 /** Onde começa ou termina uma parede nova. */
 export type WallEndpoint =
@@ -23,7 +25,7 @@ export interface DrawWallInput {
   ids: { wall: Id; fromNode: Id; toNode: Id; fromSplit: Id; toSplit: Id };
 }
 
-export class WallError extends Error {}
+export { WallError } from './errors';
 
 /** Nó com coordenadas arredondadas a 0,001 mm (remove ruído de projeções e conversões). */
 function makeNode(id: Id, point: Point) {
@@ -57,10 +59,27 @@ export function splitWall(
   if (distance(a, onAxis) < MIN_WALL_LENGTH_MM || distance(b, onAxis) < MIN_WALL_LENGTH_MM) {
     throw new WallError('Ponto muito perto da ponta da parede');
   }
+  const at = distance(a, onAxis);
+  const onWall = openingsOnWall(doc, wall.id);
+  if (
+    onWall.some((o) => {
+      const [from, to] = openingSpan(o);
+      return at > from && at < to;
+    })
+  ) {
+    throw new WallError('Ponto dentro de uma porta ou janela');
+  }
   doc.wallNodes[nodeId] = makeNode(nodeId, onAxis);
   const rest: WallElement = { ...wall, id: newWallId, startNodeId: nodeId, endNodeId: b.id };
   wall.endNodeId = nodeId;
   doc.elements[rest.id] = rest;
+  // Aberturas depois do ponto passam para o pedaço novo.
+  for (const o of onWall) {
+    if (o.offsetMm > at) {
+      o.wallId = rest.id;
+      o.offsetMm = roundMm(o.offsetMm - at);
+    }
+  }
   const layer = doc.layers.find((l) => l.id === wall.layerId);
   if (!layer) throw new WallError('Camada da parede não existe');
   layer.elementIds.splice(layer.elementIds.indexOf(wall.id) + 1, 0, rest.id);

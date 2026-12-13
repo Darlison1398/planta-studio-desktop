@@ -1,5 +1,6 @@
 import type { DocumentSettings, Layer, ProjectDocument } from '../model/document';
-import type { Element, ImageElement } from '../model/elements';
+import type { Element, ImageElement, OpeningElement } from '../model/elements';
+import { placeOpening } from '../walls/openings';
 import {
   duplicateWalls,
   moveNode,
@@ -44,6 +45,7 @@ export type CommandType =
   | 'WallDrawn'
   | 'WallNodeMoved'
   | 'WallChanged'
+  | 'OpeningPlaced'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -349,6 +351,17 @@ export function wallDrawn(input: {
           ids,
         });
       },
+    },
+  };
+}
+
+/** Coloca uma porta ou janela numa parede (a abertura chega pronta, com id). */
+export function openingPlaced(opening: OpeningElement): Command {
+  return {
+    type: 'OpeningPlaced',
+    label: opening.kind === 'door' ? 'Colocar porta' : 'Colocar janela',
+    run: (draft) => {
+      placeOpening(draft, opening);
     },
   };
 }

@@ -1,0 +1,37 @@
+import type { ProjectDocument } from '../model/document';
+import type { Id, Point } from '../model/primitives';
+import { walls } from './geometry';
+import { cutOutline, openings, openingSpan, openingSymbol, wallFrame } from './openings';
+import { wallOutlines } from './outline';
+
+export interface WallDisplay {
+  /** Pedaços do contorno de cada parede (separados pelos vãos). */
+  pieces: Map<Id, Point[][]>;
+  /** Linhas do símbolo de cada porta/janela. */
+  symbols: Map<Id, Point[][]>;
+}
+
+/** Tudo o que o canvas precisa para desenhar paredes e aberturas, calculado de uma vez. */
+export function wallDisplay(doc: ProjectDocument): WallDisplay {
+  const outlines = wallOutlines(doc);
+  const pieces = new Map<Id, Point[][]>();
+  const symbols = new Map<Id, Point[][]>();
+  const spans = new Map<Id, [number, number][]>();
+  for (const o of openings(doc)) {
+    const list = spans.get(o.wallId) ?? [];
+    list.push(openingSpan(o));
+    spans.set(o.wallId, list);
+  }
+  for (const wall of walls(doc)) {
+    const outline = outlines.get(wall.id);
+    const frame = wallFrame(doc, wall);
+    if (!outline || !frame) continue;
+    pieces.set(wall.id, cutOutline(outline, frame, spans.get(wall.id) ?? []));
+  }
+  for (const o of openings(doc)) {
+    const wall = doc.elements[o.wallId];
+    const frame = wall?.type === 'wall' ? wallFrame(doc, wall) : null;
+    if (frame) symbols.set(o.id, openingSymbol(frame, o));
+  }
+  return { pieces, symbols };
+}

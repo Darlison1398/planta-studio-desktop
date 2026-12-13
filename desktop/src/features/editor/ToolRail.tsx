@@ -1,4 +1,4 @@
-import { BrickWall, MousePointer2 } from 'lucide-react';
+import { AppWindow, BrickWall, DoorOpen, MousePointer2 } from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
 import { ImportImageButton } from '@/features/image-import/ImportImageButton';
 import { useUiStore, type Tool } from '@/stores/uiStore';
@@ -7,6 +7,8 @@ import { selectTool } from './shortcuts/actions';
 const TOOLS: { tool: Tool; label: string; icon: typeof MousePointer2 }[] = [
   { tool: 'select', label: 'Selecionar (V)', icon: MousePointer2 },
   { tool: 'wall', label: 'Parede (W)', icon: BrickWall },
+  { tool: 'door', label: 'Porta (D)', icon: DoorOpen },
+  { tool: 'window', label: 'Janela (J)', icon: AppWindow },
 ];
 
 /** Barra de ferramentas à esquerda. Cada ferramenta entra quando estiver implementada. */

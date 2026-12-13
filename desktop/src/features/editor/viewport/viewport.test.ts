@@ -5,6 +5,7 @@ import {
   MIN_SCALE,
   centeredViewport,
   documentToScreen,
+  fitViewport,
   panBy,
   screenToDocument,
   wheelZoomFactor,
@@ -86,5 +87,20 @@ describe('wheelZoomFactor', () => {
   it('converte linhas em pixels e limita saltos grandes', () => {
     expect(wheelZoomFactor(3, 1)).toBeCloseTo(wheelZoomFactor(48, 0), 10);
     expect(wheelZoomFactor(10_000, 0)).toBe(wheelZoomFactor(200, 0));
+  });
+});
+
+describe('fitViewport', () => {
+  it('enquadra o retângulo inteiro, centralizado, com margem', () => {
+    const size = { width: 1000, height: 600 };
+    const rect = { x: -7500, y: -5000, width: 15_000, height: 10_000 };
+    const vp = fitViewport(size, rect, 50);
+    // A altura limita: (600 - 100) / 10 000 = 0,05 px/mm
+    expect(vp.scale).toBeCloseTo(0.05);
+    const topLeft = documentToScreen({ x: rect.x, y: rect.y }, vp);
+    const bottomRight = documentToScreen({ x: rect.x + rect.width, y: rect.y + rect.height }, vp);
+    expect(topLeft.y).toBeCloseTo(50);
+    expect(bottomRight.y).toBeCloseTo(550);
+    expect((topLeft.x + bottomRight.x) / 2).toBeCloseTo(500);
   });
 });

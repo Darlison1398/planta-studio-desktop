@@ -1,5 +1,14 @@
 import { z } from 'zod';
-import { idSchema, opacitySchema, positiveMmSchema, transformSchema } from './primitives';
+import type { Mm } from '../units/length';
+import {
+  createId,
+  idSchema,
+  opacitySchema,
+  positiveMmSchema,
+  transformSchema,
+  type Id,
+  type Point,
+} from './primitives';
 
 /** Campos comuns a todo elemento gráfico. */
 const elementBase = {
@@ -25,6 +34,31 @@ export const imageElementSchema = z.object({
   opacity: opacitySchema,
 });
 export type ImageElement = z.infer<typeof imageElementSchema>;
+
+export interface NewImageElement {
+  layerId: Id;
+  assetId: Id;
+  name: string;
+  center: Point;
+  widthMm: Mm;
+  heightMm: Mm;
+}
+
+export function createImageElement(input: NewImageElement): ImageElement {
+  return {
+    id: createId(),
+    type: 'image',
+    layerId: input.layerId,
+    assetId: input.assetId,
+    name: input.name,
+    transform: { x: input.center.x, y: input.center.y, rotationDeg: 0 },
+    widthMm: input.widthMm,
+    heightMm: input.heightMm,
+    opacity: 1,
+    visible: true,
+    locked: false,
+  };
+}
 
 /**
  * Todos os tipos de elemento, discriminados por `type`.

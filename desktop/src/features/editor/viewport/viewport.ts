@@ -59,6 +59,23 @@ export function centeredViewport(size: Size, scale = BASE_SCALE): Viewport {
   return { scale: clampScale(scale), x: size.width / 2, y: size.height / 2 };
 }
 
+export interface DocumentRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Viewport que enquadra o retângulo do documento (mm) inteiro, com margem em px. */
+export function fitViewport(size: Size, rect: DocumentRect, paddingPx = 48): Viewport {
+  const availableW = Math.max(1, size.width - paddingPx * 2);
+  const availableH = Math.max(1, size.height - paddingPx * 2);
+  const scale = clampScale(Math.min(availableW / rect.width, availableH / rect.height));
+  const centerX = rect.x + rect.width / 2;
+  const centerY = rect.y + rect.height / 2;
+  return { scale, x: size.width / 2 - centerX * scale, y: size.height / 2 - centerY * scale };
+}
+
 export function zoomPercent(vp: Viewport): number {
   return Math.round((vp.scale / BASE_SCALE) * 100);
 }

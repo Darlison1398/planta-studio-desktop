@@ -23,10 +23,24 @@ Fixas e técnicas (as camadas do usuário serão `Group`s dentro da de conteúdo
 1. **Grade** — um único `Shape` desenhado em coordenadas de tela, sem eventos. Adaptativa:
    o menor passo legível (≥ 10 px) entre 1 cm, 5 cm, 10 cm, 50 cm, 1 m… e linhas de destaque a cada 10 passos.
    Os eixos da origem aparecem em azul.
-2. **Conteúdo** — tarefa 1.5.
+2. **Conteúdo** — o documento em mm, com a transformação da viewport. Cada camada do usuário é um `Group`;
+   cada elemento é desenhado por um componente do seu tipo (`canvas/elements/`). Ainda sem eventos (seleção na 2.2).
 3. **Interação** (seleção, transformador, guias) — tarefa 2.2.
 
 A grade exibida é só referência visual; o passo de encaixe é `settings.gridMm` (snap na 2.2).
+
+## Importação de imagens
+
+Fluxo (`features/image-import/`):
+
+1. O botão da barra de ferramentas abre o seletor de arquivos do sistema (`<input type="file">`; no Linux é o
+   seletor GTK). Não exige permissões de sistema de arquivos do Tauri.
+2. `readImageFile` valida, nesta ordem: tamanho do arquivo (≤ 50 MB) → formato real pela assinatura dos bytes
+   (PNG, JPEG, WEBP — a extensão é ignorada) → decodificação → dimensões (≤ 12 000 px por lado, ≤ 50 MP).
+3. A imagem decodificada vai para a `assetStore` (memória da sessão) com um id próprio. O arquivo original não é alterado.
+4. Cria-se uma **camada nova no topo**, com o nome do arquivo, contendo um `ImageElement` centralizado na vista.
+5. **Escala provisória: 1 px = 1 cm.** A medida real virá da calibração (tarefa 4.5).
+6. A vista enquadra a imagem e uma notificação confirma (ou explica o erro).
 
 ## Stores
 
@@ -35,3 +49,5 @@ A grade exibida é só referência visual; o passo de encaixe é `settings.gridM
 | `documentStore` | o `ProjectDocument` aberto | sim (Fase 3) |
 | `viewportStore` | tamanho do canvas, zoom/pan, cursor em mm | não |
 | `uiStore` | painéis abertos | não |
+| `assetStore` | imagens decodificadas desta sessão | os arquivos, na Fase 3 |
+| `notificationStore` | mensagens ao usuário | não |

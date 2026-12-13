@@ -40,5 +40,15 @@ União discriminada por `type`. Cada tipo entra na tarefa que o implementa.
 
 Comuns a todos: `id`, `layerId`, `name?`, `visible`, `locked`.
 
+## Operações (`model/operations.ts`)
+
+Funções puras que devolvem um documento novo: `addLayerOnTop`, `addElement`. Lançam erro em uso inválido
+(camada inexistente, id repetido). Na tarefa 2.1 passam a ser executadas como comandos com desfazer/refazer.
+
+## Imagens (`images/imageFile.ts`)
+
+Formatos aceitos reconhecidos pela assinatura dos bytes (PNG, JPEG, WEBP) e limites de tamanho:
+50 MB por arquivo, 12 000 px por lado, 50 megapixels.
+
 **Convenção de `transform`:** `x`/`y` são o **centro** do elemento, em mm. A rotação (graus,
 sentido horário) é em torno do centro, então girar não muda a posição.

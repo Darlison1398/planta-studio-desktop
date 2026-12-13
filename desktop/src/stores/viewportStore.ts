@@ -4,6 +4,9 @@ import {
   BASE_SCALE,
   ZOOM_STEP,
   centeredViewport,
+  fitViewport,
+  screenToDocument,
+  type DocumentRect,
   panBy,
   zoomAt,
   type ScreenPoint,
@@ -27,6 +30,10 @@ interface ViewportState {
   /** Volta a 100% com a origem do documento no centro. */
   resetView: () => void;
   setCursor: (cursor: Point | null) => void;
+  /** Ajusta zoom e posição para mostrar o retângulo (mm) inteiro. */
+  fitRect: (rect: DocumentRect) => void;
+  /** Ponto do documento no centro da área visível. */
+  visibleCenter: () => Point;
 }
 
 export const useViewportStore = create<ViewportState>()((set, get) => ({
@@ -56,5 +63,15 @@ export const useViewportStore = create<ViewportState>()((set, get) => ({
   },
   setCursor: (cursor) => {
     set({ cursor });
+  },
+  fitRect: (rect) => {
+    const { size } = get();
+    if (size) set({ viewport: fitViewport(size, rect) });
+  },
+  visibleCenter: () => {
+    const { size, viewport } = get();
+    return size
+      ? screenToDocument({ x: size.width / 2, y: size.height / 2 }, viewport)
+      : { x: 0, y: 0 };
   },
 }));

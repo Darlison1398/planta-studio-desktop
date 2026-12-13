@@ -1,13 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { Stage } from 'react-konva';
 import { useViewportStore } from '@/stores/viewportStore';
+import { ContentLayer } from './ContentLayer';
 import { GridLayer } from './GridLayer';
 import { ScaleBar } from './ScaleBar';
 import { usePanZoom } from './usePanZoom';
 
 /**
  * Área de desenho (Konva). As camadas técnicas do Konva são fixas:
- * grade (agora) · conteúdo do documento (1.5) · interação (2.2).
+ * grade · conteúdo do documento · interação (tarefa 2.2).
  */
 export function EditorCanvas() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -35,6 +36,7 @@ export function EditorCanvas() {
       {size && (
         <Stage width={size.width} height={size.height}>
           <GridLayer size={size} viewport={viewport} />
+          <ContentLayer viewport={viewport} />
         </Stage>
       )}
       <ScaleBar />

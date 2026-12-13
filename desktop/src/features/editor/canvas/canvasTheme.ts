@@ -6,4 +6,5 @@ export const canvasTheme = {
   gridMinor: 'rgba(255, 255, 255, 0.045)',
   gridMajor: 'rgba(255, 255, 255, 0.1)',
   axis: 'rgba(76, 141, 255, 0.45)',
+  missingAsset: 'rgba(255, 120, 120, 0.8)',
 } as const;

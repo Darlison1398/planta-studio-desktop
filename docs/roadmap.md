@@ -7,7 +7,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 1.2 Layout do editor (barra superior, ferramentas, canvas, painéis), tema escuro, Tailwind + Radix
 - [x] 1.3 Modelo de domínio inicial (esquemas Zod, unidades e conversões) com testes
 - [x] 1.4 Viewport Konva: zoom no cursor, pan, grade adaptativa, indicador de escala
-- [ ] 1.5 Importar imagem (diálogo nativo, validação) e exibir como elemento (sem salvar)
+- [x] 1.5 Importar imagem (diálogo nativo, validação) e exibir como elemento (sem salvar)
 
 ## Fase 2 — Editor gráfico
 - [ ] 2.1 Stores (documento, UI, histórico) e comandos com desfazer/refazer

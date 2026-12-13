@@ -44,17 +44,20 @@ desktop/
     app/                 App raiz (providers) e integração com o runtime
     components/
       ui/                Peças genéricas: IconButton (com tooltip), Panel
+      feedback/          Notificações (Radix Toast)
       layout/            TopBar, StatusBar
     features/
       editor/            EditorScreen, controles de zoom, leitura do cursor
-        canvas/          Stage Konva, grade, barra de escala, pan/zoom (ver editor.md)
+        canvas/          Stage Konva, grade, conteúdo, barra de escala, pan/zoom (ver editor.md)
         viewport/        matemática pura: documento ↔ tela, zoom, grade adaptativa
+      image-import/      Leitura, validação e importação de imagens
       properties/        Painel de propriedades
       layers/            Painel de camadas
     domain/              TS puro (ver domain-model.md)
       units/             mm, conversão m/cm/mm, formatação e leitura de medidas
-      model/             esquemas Zod: documento, camadas, elementos
-    stores/              documentStore, viewportStore, uiStore (ver editor.md)
+      model/             esquemas Zod: documento, camadas, elementos; operações puras
+      images/            formatos e limites de imagens importadas
+    stores/              document, viewport, ui, asset, notification (ver editor.md)
     styles/              global.css: Tailwind + tokens de tema
     test/                setup do Vitest (jest-dom, cleanup)
   src-tauri/

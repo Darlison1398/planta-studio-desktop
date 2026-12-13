@@ -16,8 +16,9 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 2.4 Atalhos de teclado e menu de contexto
 
 ## Fase 3 — Persistência
-- [ ] 3.1 SQLite, migrações, repositório; tela inicial com operações de projeto
-- [ ] 3.2 Salvamento manual e automático, revisões, recuperação, assets em $APPDATA
+- [x] 3.1 Núcleo: SQLite, migrações, comandos Rust, repositórios TS, testes (ver database.md)
+- [ ] 3.2 Tela inicial, criar/abrir/renomear/duplicar/excluir, Ctrl+S, imagens no disco
+- [ ] 3.3 Salvamento automático, indicador, salvar ao fechar, histórico de revisões, backup diário
 
 ## Fase 4 — Criação arquitetônica
 - [ ] 4.1 Paredes (grafo, junções L/T, comprimento digitado)

@@ -1,7 +1,21 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões da janela principal. Mínimas: apenas o núcleo do Tauri.",
+  "description": "Permissões da janela principal: núcleo do Tauri e os comandos de persistência do app (lista fechada; ver src/commands.rs). Sem acesso livre a arquivos nem a SQL.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    "allow-list-projects",
+    "allow-create-project",
+    "allow-open-project",
+    "allow-rename-project",
+    "allow-duplicate-project",
+    "allow-delete-project",
+    "allow-save-document",
+    "allow-list-revisions",
+    "allow-load-revision",
+    "allow-list-assets",
+    "allow-import-asset",
+    "allow-read-asset"
+  ]
 }

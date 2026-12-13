@@ -1,8 +1,39 @@
-/// Ponto de entrada do app. Plugins (dialog, fs, sql) serão registrados aqui
-/// à medida que cada tarefa precisar deles.
+mod commands;
+mod error;
+#[cfg(test)]
+mod ipc_tests;
+mod store;
+mod validate;
+
+use std::sync::Mutex;
+
+use tauri::Manager;
+
+/// Ponto de entrada do app.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            // ~/.local/share/com.plantastudio.app no Linux (ver docs/database.md).
+            let root = app.path().app_data_dir()?;
+            let store = store::Store::open(root)?;
+            app.manage(Mutex::new(store));
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::list_projects,
+            commands::create_project,
+            commands::open_project,
+            commands::rename_project,
+            commands::duplicate_project,
+            commands::delete_project,
+            commands::save_document,
+            commands::list_revisions,
+            commands::load_revision,
+            commands::list_assets,
+            commands::import_asset,
+            commands::read_asset,
+        ])
         .run(tauri::generate_context!())
         .expect("falha ao iniciar o Planta Studio");
 }

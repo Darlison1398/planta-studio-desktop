@@ -61,14 +61,21 @@ desktop/
       commands/          comandos nomeados (unidade do desfazer/refazer)
       images/            formatos e limites de imagens importadas
       geometry/          retângulos envolventes, interseção, encaixe na grade
+      persistence/       registros salvos (projeto, revisão, imagem) validados com Zod; regras de nome
+      ports/             interfaces para a infraestrutura (ProjectRepository)
+    infrastructure/      implementações das portas (ver database.md)
+      tauri/             TauriProjectRepository: comandos do processo nativo
+      memory/            InMemoryProjectRepository: testes e modo navegador
     lib/                 utilidades sem regra de negócio (ex.: detecção de campo de texto)
     stores/              document (+ histórico), selection, viewport, ui, asset, notification (ver editor.md)
     styles/              global.css: Tailwind + tokens de tema
     test/                setup do Vitest e utilitários de renderização
   e2e/                   testes de ponta a ponta (Playwright) — ver "Testes" abaixo
   src-tauri/
-    src/                 main.rs / lib.rs (sem comandos próprios ainda)
-    capabilities/        permissões da janela (apenas core:default)
+    src/                 lib.rs (inicialização), commands.rs (API para a interface), store.rs (SQLite e
+                         arquivos), validate.rs (validação de entradas), error.rs, ipc_tests.rs
+    migrations/          SQL das migrações do banco
+    capabilities/        permissões da janela: core:default + os 12 comandos do app, um a um
 docs/
 ```
 
@@ -78,6 +85,8 @@ docs/
 |---|---|---|---|
 | Unitários e de componentes | Vitest + Testing Library (jsdom) | `src/**/*.test.ts(x)` | `npm run test` (também em `npm run check`) |
 | Ponta a ponta | Playwright + Chromium | `desktop/e2e/` | `npm run test:e2e` |
+| Contrato do repositório | Vitest | `src/infrastructure/projectRepositoryContract.ts` | dentro de `npm run test` |
+| Processo nativo | `cargo test` (inclui o IPC com runtime simulado do Tauri) | `src-tauri/src/*.rs` | `npm run check:rust` (fmt + clippy + testes) |
 
 Os de ponta a ponta cobrem o que o jsdom não alcança: canvas Konva, gestos de mouse e teclado. Rodam contra o
 servidor de desenvolvimento (reaproveitam o `npm run dev` se estiver aberto). O `@playwright/test` está fixado em

@@ -3,7 +3,7 @@
 Editor desktop para criação e edição de plantas residenciais (uso pessoal).
 Stack: Tauri 2 · React + TypeScript + Vite · Konva · Zustand · Zod · SQLite · (futuro) Python/FastAPI.
 
-Documentação: [arquitetura](docs/architecture.md) · [modelo de domínio](docs/domain-model.md) · [editor](docs/editor.md) · [roadmap](docs/roadmap.md)
+Documentação: [arquitetura](docs/architecture.md) · [modelo de domínio](docs/domain-model.md) · [editor](docs/editor.md) · [persistência](docs/database.md) · [roadmap](docs/roadmap.md)
 
 ## Pré-requisitos (Ubuntu 24.04)
 
@@ -28,6 +28,7 @@ npm run dev        # abre o app desktop (Tauri + Vite)
 npm run dev:web    # só o frontend no navegador, sem recursos nativos
 npm run check      # typecheck + lint + formatação + testes unitários
 npm run test:e2e   # testes de ponta a ponta no Chromium (Playwright)
+npm run check:rust # formatação + clippy + testes do processo nativo (Rust)
 npm run build      # gera pacotes .deb / AppImage
 ```
 

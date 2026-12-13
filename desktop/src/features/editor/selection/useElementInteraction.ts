@@ -11,6 +11,7 @@ import { documentToScreen, screenToDocument } from '../viewport/viewport';
 import { commitGeometry } from './editSelection';
 import { dragSession } from './dragSession';
 import { getSelection } from './useSelection';
+import { selectionHasWalls, startSelectionMove } from './wallEditing';
 
 /** Elementos com posição/tamanho livres (hoje: imagens; depois móveis, textos…). */
 type PositionedElement = TransformableElement;
@@ -47,6 +48,16 @@ export function useElementInteraction(element: PositionedElement) {
       const selection = useSelectionStore.getState();
       if (e.evt.shiftKey) selection.toggle(id);
       else if (!getSelection().includes(id)) selection.setSelection([id]);
+      // Seleção com paredes: o movimento é feito à mão (as paredes ligadas esticam).
+      const node = e.target;
+      const stage = node.getStage();
+      const pos = stage?.getPointerPosition();
+      if (stage && pos && getSelection().includes(id) && selectionHasWalls()) {
+        node.draggable(false);
+        startSelectionMove(stage, screenToDocument(pos, useViewportStore.getState().viewport), () =>
+          node.draggable(true),
+        );
+      }
     },
 
     onDragStart: (e: KonvaEventObject<DragEvent>) => {

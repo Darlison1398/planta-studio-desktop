@@ -3,13 +3,10 @@ import type { ProjectDocument } from './document';
 import type { Element } from './elements';
 import type { Id } from './primitives';
 
-/**
- * Elemento visível e desbloqueado, numa camada visível e desbloqueada.
- * Paredes ainda não são selecionáveis: a edição de paredes chega na tarefa 4.1b.
- */
+/** Elemento visível e desbloqueado, numa camada visível e desbloqueada. */
 export function isSelectable(doc: ProjectDocument, id: Id): boolean {
   const element = doc.elements[id];
-  if (!element?.visible || element.locked || element.type === 'wall') return false;
+  if (!element?.visible || element.locked) return false;
   const layer = doc.layers.find((l) => l.id === element.layerId);
   return !!layer && layer.visible && !layer.locked;
 }
@@ -24,10 +21,18 @@ export function selectableElementsInRect(doc: ProjectDocument, rect: Rect): Id[]
     });
 }
 
-/** Texto curto para rótulos: o nome do elemento, ou "N elementos". */
+/** Nome para exibir: o dado pelo usuário, ou o do tipo ("Parede"). */
+export function elementLabel(element: Element): string {
+  return element.name ?? (element.type === 'wall' ? 'Parede' : 'elemento');
+}
+
+/** Texto curto para rótulos de comandos: "planta.png", "parede", "3 paredes", "4 elementos". */
 export function describeElements(elements: readonly Element[]): string {
-  if (elements.length === 1) return elements[0]?.name ?? 'elemento';
-  return `${String(elements.length)} elementos`;
+  const [first] = elements;
+  if (elements.length === 1 && first)
+    return first.name ?? (first.type === 'wall' ? 'parede' : 'elemento');
+  const n = String(elements.length);
+  return elements.every((e) => e.type === 'wall') ? `${n} paredes` : `${n} elementos`;
 }
 
 /** Retângulo que envolve os elementos indicados (todos, se omitido); null se não houver nenhum. */

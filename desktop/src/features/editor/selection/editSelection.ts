@@ -11,6 +11,7 @@ import { roundMm } from '@/domain/units/length';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { getSelection } from './useSelection';
+import { commitSelectionMove, selectionHasWalls } from './wallEditing';
 
 const EPSILON_MM = 0.001;
 
@@ -69,9 +70,17 @@ function selectedElements(): TransformableElement[] {
     .filter((e): e is TransformableElement => !!e && isTransformable(e));
 }
 
+/** Todos os elementos selecionados. */
+function allSelected(): Element[] {
+  const { elements } = useDocumentStore.getState().document;
+  return getSelection()
+    .map((id) => elements[id])
+    .filter((e): e is Element => !!e);
+}
+
 /** Duplica a seleção deslocada um passo da grade e seleciona as cópias. */
 export function duplicateSelection() {
-  const elements = selectedElements();
+  const elements = allSelected();
   if (elements.length === 0) return;
   const { document, execute } = useDocumentStore.getState();
   const step = document.settings.gridMm;
@@ -86,10 +95,14 @@ export function duplicateSelection() {
 
 /** Desloca a seleção: um passo da grade (10 mm sem encaixe); `far` multiplica por 10. */
 export function nudgeSelection(dx: -1 | 0 | 1, dy: -1 | 0 | 1, far: boolean) {
-  const elements = selectedElements();
-  if (elements.length === 0) return;
   const { settings } = useDocumentStore.getState().document;
   const step = (settings.snapToGrid ? settings.gridMm : 10) * (far ? 10 : 1);
+  if (selectionHasWalls()) {
+    commitSelectionMove({ x: dx * step, y: dy * step });
+    return;
+  }
+  const elements = selectedElements();
+  if (elements.length === 0) return;
   commitGeometry(
     'ElementMoved',
     elements.map((el) => ({
@@ -106,7 +119,7 @@ export function canReorderSelection(direction: 1 | -1): boolean {
 }
 
 export function reorderSelection(direction: 1 | -1) {
-  const elements = selectedElements();
+  const elements = allSelected();
   if (!canReorderSelection(direction)) return;
   useDocumentStore.getState().execute(
     elementsReordered(

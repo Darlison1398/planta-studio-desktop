@@ -92,4 +92,10 @@ Grafo de nós e paredes; decisões em `docs/walls.md`.
   com `WallError`), `splitWall`, `wallLayerId`. Coordenadas de nós arredondadas a 0,001 mm.
 - `walls/snap.ts`: `snapWallPoint` — nó → eixo de parede → grade; só paredes visíveis atraem.
 - Comando `wallDrawn` (ids gerados fora do `run`; cria a camada "Paredes" na primeira parede).
-- `removeElements` apaga também os nós que ficam soltos (`removeOrphanWallNodes`).
+- `walls/edit.ts`: `moveNodes`, `moveNode` (ponto, unir a nó, T sobre parede), `mergeNodes`, `healNodes`,
+  `setWallLength`, `updateWalls` (limites em `WALL_LIMITS`), `duplicateWalls`. Lança `WallError` se alguma
+  parede ligada ficaria curta demais; o comando inteiro é recusado.
+- Comandos de edição: `selectionMoved` (imagens + nós), `wallNodeMoved`, `wallsChanged`, `wallLengthChanged`;
+  `elementsDuplicated` aceita paredes.
+- `removeElements` apaga também os nós que ficam soltos (`removeOrphanWallNodes`) e reúne paredes divididas
+  (`healNodes`).

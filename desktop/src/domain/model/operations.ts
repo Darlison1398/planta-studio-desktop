@@ -6,6 +6,7 @@ import {
   type ProjectDocument,
 } from './document';
 import type { Mm } from '../units/length';
+import { healNodes, nodesOfWalls } from '../walls/edit';
 import { elementSchema, isTransformable, type Element } from './elements';
 import type { Id, Transform } from './primitives';
 
@@ -61,12 +62,16 @@ export function setElementGeometry(doc: ProjectDocument, change: GeometryChange)
   element.heightMm = change.heightMm;
 }
 
-/** Remove elementos do documento e das camadas em que estão; nós de parede que ficarem soltos também. */
+/**
+ * Remove elementos do documento e das camadas em que estão. Paredes: nós que ficarem soltos
+ * somem, e paredes que ficarem alinhadas num nó (T desfeito) voltam a ser uma só.
+ */
 export function removeElements(doc: ProjectDocument, ids: readonly Id[]): void {
   const toRemove = new Set(ids);
   for (const id of toRemove) {
     if (!(id in doc.elements)) throw new Error(`Elemento ${id} não existe`);
   }
+  const touchedNodes = nodesOfWalls(doc, toRemove);
   for (const layer of doc.layers) {
     if (layer.elementIds.some((id) => toRemove.has(id))) {
       layer.elementIds = layer.elementIds.filter((id) => !toRemove.has(id));
@@ -77,6 +82,7 @@ export function removeElements(doc: ProjectDocument, ids: readonly Id[]): void {
     delete doc.elements[id];
   }
   removeOrphanWallNodes(doc);
+  healNodes(doc, touchedNodes);
 }
 
 /** Apaga nós que não pertencem a nenhuma parede. */

@@ -1,6 +1,12 @@
+import type { KonvaEventObject } from 'konva/lib/Node';
 import { Line } from 'react-konva';
 import type { WallElement } from '@/domain/model/elements';
 import type { Point } from '@/domain/model/primitives';
+import { useSelectionStore } from '@/stores/selectionStore';
+import { useViewportStore } from '@/stores/viewportStore';
+import { startSelectionMove } from '../../selection/wallEditing';
+import { getSelection } from '../../selection/useSelection';
+import { screenToDocument } from '../../viewport/viewport';
 import { canvasTheme } from '../canvasTheme';
 
 /*
@@ -34,7 +40,20 @@ export function WallStroke({ element, outline }: { element: WallElement; outline
   );
 }
 
-/** 2ª passada: preenchimento. */
+/** Clique seleciona (Shift alterna); arrastar move a seleção, esticando as paredes ligadas. */
+function onWallPointerDown(id: string, e: KonvaEventObject<PointerEvent>) {
+  if (e.evt.button !== 0) return;
+  e.cancelBubble = true; // não inicia a seleção por retângulo
+  const selection = useSelectionStore.getState();
+  if (e.evt.shiftKey) selection.toggle(id);
+  else if (!getSelection().includes(id)) selection.setSelection([id]);
+  const stage = e.target.getStage();
+  const pos = stage?.getPointerPosition();
+  if (!stage || !pos || !getSelection().includes(id)) return;
+  startSelectionMove(stage, screenToDocument(pos, useViewportStore.getState().viewport));
+}
+
+/** 2ª passada: preenchimento; é a parte que recebe o clique. */
 export function WallNode({ element, outline }: { element: WallElement; outline: Point[] }) {
   return (
     <Line
@@ -49,8 +68,10 @@ export function WallNode({ element, outline }: { element: WallElement; outline: 
       strokeScaleEnabled={false}
       lineJoin="miter"
       perfectDrawEnabled={false}
-      // Até a 4.1b paredes não são selecionáveis.
-      listening={false}
+      listening={!element.locked}
+      onPointerDown={(e) => {
+        onWallPointerDown(element.id, e);
+      }}
     />
   );
 }

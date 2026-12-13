@@ -1,6 +1,15 @@
 import type { DocumentSettings, Layer, ProjectDocument } from '../model/document';
 import type { Element, ImageElement } from '../model/elements';
 import {
+  duplicateWalls,
+  moveNode,
+  moveNodes,
+  setWallLength,
+  updateWalls,
+  type NodeDropTarget,
+  type WallPatch,
+} from '../walls/edit';
+import {
   addElement,
   addLayerOnTop,
   insertElementAfter,
@@ -33,6 +42,8 @@ export type CommandType =
   | 'ElementReordered'
   | 'DocumentRestored'
   | 'WallDrawn'
+  | 'WallNodeMoved'
+  | 'WallChanged'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -179,16 +190,19 @@ export function settingsChanged(patch: Partial<DocumentSettings>, label: string)
 }
 
 /**
- * Duplica elementos posicionáveis, deslocando as cópias por `offset` (mm). Cada cópia fica logo
- * acima do original, na mesma camada. Os ids das cópias são gerados aqui (não em `run`) e
- * devolvidos, para que quem chamou possa selecioná-las.
+ * Duplica elementos deslocando as cópias por `offset` (mm). Cada cópia fica logo acima do
+ * original, na mesma camada; paredes copiadas juntas continuam ligadas entre si. Os ids das
+ * cópias são gerados aqui (não em `run`) e devolvidos, para quem chamou selecioná-las.
  */
 export function elementsDuplicated(
-  elements: readonly ImageElement[],
+  elements: readonly Element[],
   offset: Point,
   subject: string,
 ): { command: Command; copyIds: Id[] } {
-  const copies = elements.map((original) => ({
+  const images = elements.filter((e): e is ImageElement => e.type === 'image');
+  const wallIds = elements.filter((e) => e.type === 'wall').map((e) => e.id);
+  const wallCopyIds = wallIds.map(() => createId());
+  const copies = images.map((original) => ({
     originalId: original.id,
     copy: {
       ...original,
@@ -202,13 +216,65 @@ export function elementsDuplicated(
     },
   }));
   return {
-    copyIds: copies.map((c) => c.copy.id),
+    copyIds: [...copies.map((c) => c.copy.id), ...wallCopyIds],
     command: {
       type: 'ElementDuplicated',
       label: `Duplicar ${subject}`,
       run: (draft) => {
         for (const { originalId, copy } of copies) insertElementAfter(draft, copy, originalId);
+        duplicateWalls(draft, wallIds, wallCopyIds, offset);
       },
+    },
+  };
+}
+
+/**
+ * Move a seleção de uma vez: imagens pela nova geometria, paredes deslocando os nós delas
+ * (paredes ligadas que não estão na seleção esticam).
+ */
+export function selectionMoved(input: {
+  images: readonly GeometryChange[];
+  nodeIds: readonly Id[];
+  delta: Point;
+  subject: string;
+}): Command {
+  return {
+    type: 'ElementMoved',
+    label: `Mover ${input.subject}`,
+    run: (draft) => {
+      for (const change of input.images) setElementGeometry(draft, change);
+      if (input.nodeIds.length > 0) moveNodes(draft, input.nodeIds, input.delta);
+    },
+  };
+}
+
+/** Arrastar um canto de parede: move o nó, ou liga a um nó ou parede onde foi solto. */
+export function wallNodeMoved(nodeId: Id, target: NodeDropTarget): Command {
+  return {
+    type: 'WallNodeMoved',
+    label: target.kind === 'point' ? 'Mover canto de parede' : 'Ligar canto de parede',
+    run: (draft) => {
+      moveNode(draft, nodeId, target);
+    },
+  };
+}
+
+export function wallsChanged(ids: readonly Id[], patch: WallPatch, label: string): Command {
+  return {
+    type: 'WallChanged',
+    label,
+    run: (draft) => {
+      updateWalls(draft, ids, patch);
+    },
+  };
+}
+
+export function wallLengthChanged(id: Id, lengthMm: number): Command {
+  return {
+    type: 'WallChanged',
+    label: 'Comprimento da parede',
+    run: (draft) => {
+      setWallLength(draft, id, lengthMm);
     },
   };
 }

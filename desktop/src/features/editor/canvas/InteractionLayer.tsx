@@ -8,7 +8,9 @@ import { useDocumentStore } from '@/stores/documentStore';
 import { commitGeometry } from '../selection/editSelection';
 import { useSelection } from '../selection/useSelection';
 import type { Viewport } from '../viewport/viewport';
+import { useEditPreviewStore } from '../selection/wallEditing';
 import { canvasTheme } from './canvasTheme';
+import { WallSelection } from './WallSelection';
 
 const ROTATION_SNAPS = [0, 45, 90, 135, 180, 225, 270, 315];
 const MIN_BOX_PX = 4;
@@ -28,20 +30,29 @@ export function InteractionLayer({ contentRef, viewport, marquee }: InteractionL
   const transformerRef = useRef<Konva.Transformer>(null);
   const transformKind = useRef<'ElementResized' | 'ElementRotated'>('ElementResized');
   const selection = useSelection();
+  const elements = useDocumentStore((s) => s.document.elements);
+  const preview = useEditPreviewStore((s) => s.preview);
 
   useEffect(() => {
     const transformer = transformerRef.current;
     const layer = contentRef.current;
     if (!transformer || !layer) return;
-    const nodes = selection
-      .map((id) => layer.findOne((node: Konva.Node) => node.id() === id))
-      .filter((node): node is Konva.Node => !!node);
+    // Caixa de redimensionar/girar só quando tudo na seleção é transformável (sem paredes).
+    const allTransformable = selection.every((id) => {
+      const el = elements[id];
+      return !!el && isTransformable(el);
+    });
+    const nodes = allTransformable
+      ? selection
+          .map((id) => layer.findOne((node: Konva.Node) => node.id() === id))
+          .filter((node): node is Konva.Node => !!node)
+      : [];
     transformer.nodes(nodes);
-  }, [selection, contentRef]);
+  }, [selection, elements, contentRef]);
 
   useEffect(() => {
     transformerRef.current?.forceUpdate();
-  }, [viewport]);
+  }, [viewport, preview]);
 
   const onTransformStart = () => {
     const anchor = transformerRef.current?.getActiveAnchor();
@@ -72,6 +83,7 @@ export function InteractionLayer({ contentRef, viewport, marquee }: InteractionL
 
   return (
     <Layer>
+      <WallSelection selection={selection} viewport={viewport} />
       <Transformer
         ref={transformerRef}
         flipEnabled={false}

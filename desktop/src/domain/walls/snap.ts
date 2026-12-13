@@ -14,6 +14,8 @@ export interface WallSnapOptions {
   toleranceMm: number;
   /** Passo da grade, ou null sem encaixe na grade. */
   gridMm: number | null;
+  /** Nós e paredes que não atraem (ex.: o canto sendo arrastado e as paredes dele). */
+  exclude?: { nodeIds: ReadonlySet<Id>; wallIds: ReadonlySet<Id> };
 }
 
 function visibleWallIds(doc: ProjectDocument): Set<Id> {
@@ -38,12 +40,14 @@ export function snapWallPoint(
 ): WallSnap {
   const visible = visibleWallIds(doc);
   const shown = walls(doc).filter((w) => visible.has(w.id));
+  const excludedNodes = options.exclude?.nodeIds;
+  const excludedWalls = options.exclude?.wallIds;
 
   let bestNode: { nodeId: Id; point: Point; d: number } | null = null;
   for (const wall of shown) {
     for (const nodeId of [wall.startNodeId, wall.endNodeId]) {
       const node = doc.wallNodes[nodeId];
-      if (!node) continue;
+      if (!node || excludedNodes?.has(nodeId)) continue;
       const d = distance(node, raw);
       if (d <= options.toleranceMm && (!bestNode || d < bestNode.d)) {
         bestNode = { nodeId, point: { x: node.x, y: node.y }, d };
@@ -56,7 +60,7 @@ export function snapWallPoint(
   for (const wall of shown) {
     const a = doc.wallNodes[wall.startNodeId];
     const b = doc.wallNodes[wall.endNodeId];
-    if (!a || !b) continue;
+    if (!a || !b || excludedWalls?.has(wall.id)) continue;
     const { point, t } = projectOnSegment(raw, a, b);
     if (t <= 0 || t >= 1) continue;
     const d = distance(point, raw);

@@ -101,6 +101,10 @@ de desenho começam sem seleção. Uso e regras da ferramenta Parede: `docs/wall
 O teclado da ferramenta Parede escuta na fase de **captura**, antes do registro de atalhos: durante uma sequência,
 números começam um comprimento digitado, Enter e Esc terminam; com Ctrl a tecla segue para os atalhos.
 
+Paredes selecionadas não usam o Transformer: o arraste é feito à mão (`selection/wallEditing.ts`) com uma
+prévia aplicada ao documento exibido, e `canvas/WallSelection.tsx` desenha o destaque e as alças dos cantos.
+Uma seleção que mistura imagens e paredes move tudo por esse caminho.
+
 Paredes são desenhadas em duas passadas por camada (traço de todas, depois preenchimento), para o contorno sair
 contínuo, sem costuras nas junções.
 

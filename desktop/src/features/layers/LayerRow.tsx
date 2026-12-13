@@ -9,7 +9,7 @@ import {
 } from '@/domain/commands/commands';
 import type { Layer } from '@/domain/model/document';
 import type { Id } from '@/domain/model/primitives';
-import { isSelectable } from '@/domain/model/queries';
+import { elementLabel, isSelectable } from '@/domain/model/queries';
 import { IconButton } from '@/components/ui/IconButton';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useSelectionStore } from '@/stores/selectionStore';
@@ -152,7 +152,7 @@ export function LayerRow({ layer, index, layerCount, selection }: LayerRowProps)
                   }}
                   className="h-6 w-full truncate rounded px-1 text-left text-xs text-muted hover:bg-hover aria-pressed:bg-accent/20 aria-pressed:text-fg"
                 >
-                  {element.name ?? 'elemento'}
+                  {elementLabel(element)}
                 </button>
               </li>
             );

@@ -5,8 +5,8 @@ import { useMemo } from 'react';
 import type { Element } from '@/domain/model/elements';
 import type { Id, Point } from '@/domain/model/primitives';
 import { wallOutlines } from '@/domain/walls/outline';
-import { useDocumentStore } from '@/stores/documentStore';
 import { useUiStore } from '@/stores/uiStore';
+import { useDisplayedDocument } from '../selection/wallEditing';
 import type { Viewport } from '../viewport/viewport';
 import { ImageNode } from './elements/ImageNode';
 import { WallNode, WallStroke } from './elements/WallNode';
@@ -28,7 +28,8 @@ function ElementNode({ element, outlines }: { element: Element; outlines: Map<Id
  * Cada camada do usuário é um Group (não uma Layer do Konva).
  */
 export function ContentLayer({ viewport, ref }: { viewport: Viewport; ref?: Ref<Konva.Layer> }) {
-  const document = useDocumentStore((s) => s.document);
+  // Com a prévia de um arraste de paredes aplicada (paredes ligadas esticam ao vivo).
+  const document = useDisplayedDocument();
   // Só a ferramenta Selecionar interage com os elementos; as outras recebem os cliques no Stage.
   const isSelecting = useUiStore((s) => s.tool === 'select');
   const outlines = useMemo(() => wallOutlines(document), [document]);

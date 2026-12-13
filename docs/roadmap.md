@@ -22,7 +22,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 
 ## Fase 4 — Criação arquitetônica
 - [x] 4.1a Paredes: desenhar (grafo, junções L/T/cruz, encaixes, comprimento digitado) — ver walls.md
-- [ ] 4.1b Paredes: editar (selecionar, arrastar paredes e nós, propriedades, apagar)
+- [x] 4.1b Paredes: editar (selecionar, arrastar paredes e nós, propriedades, apagar)
 - [ ] 4.2 Portas e janelas paramétricas
 - [ ] 4.3 Ambientes (polígono, área) e cotas
 - [ ] 4.4 Catálogo de móveis

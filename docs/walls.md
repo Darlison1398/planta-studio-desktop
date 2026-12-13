@@ -40,8 +40,26 @@ O nó entra no contorno de cada parede, para o centro de junções em T e cruz f
 
 ## Edição (4.1b)
 
-Seleção de paredes com alças nos nós; arrastar parede (as ligadas esticam) e nó (soltar sobre outro nó une);
-propriedades (comprimento, espessura, altura); apagar remove nós soltos e reúne paredes alinhadas iguais.
-Até a 4.1b, paredes não são selecionáveis (Ctrl+Z desfaz o desenho).
+Com a ferramenta Selecionar:
+
+- **Clique** seleciona a parede (Shift soma/tira); o retângulo de seleção também pega paredes. A parede
+  selecionada ganha contorno azul e uma **alça em cada canto**. Paredes não usam a caixa de girar/redimensionar.
+- **Arrastar a parede** move a seleção inteira (paredes e imagens juntas) em passos da grade (Alt solta).
+  Paredes ligadas que não estão na seleção **esticam** — ao vivo, durante o arraste. Setas também movem.
+- **Arrastar uma alça** move o canto. Soltar sobre **outro canto** une os dois (fecha contornos); soltar
+  sobre o **eixo de outra parede** a divide e forma um T. A alça fica laranja/verde quando vai ligar.
+  Ao unir, a parede que ligava os dois cantos some e paredes que ficariam repetidas viram uma.
+- **Propriedades** (uma parede): nome, comprimento, espessura, altura. O comprimento move o canto final na
+  direção da parede (as ligadas esticam até ele). Várias paredes: espessura e altura para todas (campo vazio
+  quando diferem). Limites: espessura 1 cm–2 m, altura 10 cm–20 m.
+- **Apagar** (Delete): nós que ficam soltos somem, e um T desfeito reúne a parede dividida — se as duas
+  metades estão alinhadas e têm camada, espessura, altura, visibilidade e bloqueio iguais.
+- **Duplicar** (Ctrl+D): cópias com nós novos; paredes copiadas juntas continuam ligadas entre si.
+- Operações que deixariam uma parede com menos de 1 cm são recusadas inteiras, com aviso.
+
+Implementação: `domain/walls/edit.ts` (operações no rascunho), comandos `selectionMoved`, `wallNodeMoved`,
+`wallsChanged`, `wallLengthChanged`; no canvas, `features/editor/selection/wallEditing.ts` faz os arrastes à
+mão e mantém uma **prévia** (`useDisplayedDocument` = documento + prévia), e `canvas/WallSelection.tsx`
+desenha destaque e alças.
 
 Fora do escopo: paredes curvas, materiais/camadas internas, vários andares.

@@ -1,19 +1,26 @@
 import { Panel, PanelEmptyState } from '@/components/ui/Panel';
-import { isTransformable } from '@/domain/model/elements';
+import { useMemo } from 'react';
+import { isTransformable, type WallElement } from '@/domain/model/elements';
 import { useSelection } from '@/features/editor/selection/useSelection';
 import { useDocumentStore } from '@/stores/documentStore';
 import { DocumentSettingsSection } from './DocumentSettingsSection';
 import { ElementProperties } from './ElementProperties';
+import { WallProperties } from './WallProperties';
 
 /**
- * Sem seleção: configurações do projeto. Um elemento: suas propriedades.
- * Vários: contagem (edição em grupo fica para depois).
+ * Sem seleção: configurações do projeto. Um elemento: suas propriedades. Só paredes (uma ou
+ * várias): propriedades de parede. Outras combinações: contagem.
  */
 export function PropertiesPanel() {
   const selection = useSelection();
-  const element = useDocumentStore((s) =>
-    selection.length === 1 && selection[0] ? s.document.elements[selection[0]] : undefined,
-  );
+  const elements = useDocumentStore((s) => s.document.elements);
+  const element = selection.length === 1 && selection[0] ? elements[selection[0]] : undefined;
+  const walls = useMemo(() => {
+    const selected = selection
+      .map((id) => elements[id])
+      .filter((e): e is WallElement => e?.type === 'wall');
+    return selected.length > 0 && selected.length === selection.length ? selected : null;
+  }, [selection, elements]);
 
   return (
     <Panel title={selection.length === 0 ? 'Projeto' : 'Propriedades'} className="min-h-0 flex-1">
@@ -21,10 +28,10 @@ export function PropertiesPanel() {
       {element && isTransformable(element) && (
         <ElementProperties key={element.id} element={element} />
       )}
-      {selection.length > 1 && (
+      {walls && <WallProperties walls={walls} />}
+      {selection.length > 1 && !walls && (
         <PanelEmptyState>
-          {selection.length} elementos selecionados. Arraste para mover todos juntos, ou use as
-          alças para redimensionar e girar.
+          {selection.length} elementos selecionados. Arraste para mover todos juntos.
         </PanelEmptyState>
       )}
     </Panel>

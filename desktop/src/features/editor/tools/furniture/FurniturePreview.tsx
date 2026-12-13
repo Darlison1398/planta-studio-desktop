@@ -1,17 +1,20 @@
 import { Group, Layer } from 'react-konva';
+import { useDocumentStore } from '@/stores/documentStore';
 import { useViewportStore } from '@/stores/viewportStore';
 import { canvasTheme } from '../../canvas/canvasTheme';
 import { FurnitureShapes } from '../../canvas/elements/FurnitureSymbol';
 import type { Viewport } from '../../viewport/viewport';
-import { furnitureCenterAt, heldItem, useFurnitureToolStore } from './furnitureTool';
+import { furniturePlacementAt, heldItem, useFurnitureToolStore } from './furnitureTool';
 
 /** O móvel preso ao cursor, em tamanho real, onde vai ser colocado. */
 export function FurniturePreview({ viewport }: { viewport: Viewport }) {
   const cursor = useViewportStore((s) => s.cursor);
-  const { itemId, rotationDeg, alt } = useFurnitureToolStore();
+  const { itemId, alt } = useFurnitureToolStore();
+  useFurnitureToolStore((s) => s.rotationDeg);
+  useDocumentStore((s) => s.document);
   const item = itemId ? heldItem() : null;
   if (!cursor || !item) return null;
-  const center = furnitureCenterAt(item, cursor, alt);
+  const { center, rotationDeg, onWall } = furniturePlacementAt(item, cursor, alt);
   return (
     <Layer
       listening={false}
@@ -26,7 +29,7 @@ export function FurniturePreview({ viewport }: { viewport: Viewport }) {
           widthMm={item.widthMm}
           depthMm={item.depthMm}
           mirrored={false}
-          stroke={canvasTheme.selection}
+          stroke={onWall ? canvasTheme.snapWall : canvasTheme.selection}
         />
       </Group>
     </Layer>

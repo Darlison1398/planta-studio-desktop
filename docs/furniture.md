@@ -1,7 +1,7 @@
 # Móveis
 
-Proposta aprovada na tarefa 4.4. Entregas: **4.4a** (catálogo e colocação, esta) e **4.4b** (encostar na
-parede, painel completo, espelhar).
+Proposta aprovada na tarefa 4.4. Entregas: **4.4a** (catálogo e colocação) e **4.4b** (encostar na parede,
+painel completo, espelhar).
 
 ## Catálogo (`domain/furniture/catalog.ts`)
 
@@ -13,7 +13,7 @@ opaco, que cobre o piso; `accent` = forma cheia na cor do traço (TV, torneira, 
 
 22 itens em 6 categorias, com medidas usuais no Brasil (cama de casal 1,38 × 1,88 m, queen 1,58 × 1,98 m,
 solteiro 0,88 × 1,88 m…). Cada item tem largura, profundidade, altura (para o 3D), `againstWall` (tem
-costas, usado na 4.4b) e palavras-chave. `searchCatalog` ignora acentos e maiúsculas.
+costas: encosta na parede) e palavras-chave. `searchCatalog` ignora acentos e maiúsculas.
 
 ## Modelo
 
@@ -30,11 +30,24 @@ por baixo de tudo).
 Abre o painel do catálogo (por cima da borda esquerda do canvas, sem deslocar o desenho): busca, categorias,
 miniaturas proporcionais com as medidas. Clicar num item o **prende ao cursor** em tamanho real; **R** gira
 90°; **clique** coloca e o item continua preso, para colocar outro; **Esc** solta (clicar de novo no item
-também). As bordas do móvel encaixam na grade (Alt solta). Trocar de ferramenta fecha o painel.
+também). Trocar de ferramenta fecha o painel.
 
-## Painel
+## Encostar na parede (`domain/furniture/wallSnap.ts`)
 
-Por enquanto, o painel comum dos elementos transformáveis: nome, posição do centro, largura e
-**profundidade**, rotação. Altura, espelhar e "Medidas do catálogo" chegam na 4.4b.
+Itens com costas (`againstWall`: sofá, cama, guarda-roupa, pia, vaso, geladeira…) com o cursor a até 24 px
+de uma face de parede (ou já entrando nela) **encostam as costas na face** e giram para ficar de frente para o
+lado em que estão (dentro ou fora da casa); a prévia fica verde. O móvel não passa das pontas da parede. Se
+um lado ficar perto de uma **parede perpendicular**, encosta nela também (canto). Sem parede perto — e
+sempre para mesas, cadeiras, poltrona — as bordas encaixam na grade, na rotação escolhida com R. **Alt** solta
+tudo. Vale ao colocar e ao **arrastar** um móvel sozinho (a rotação acompanha); arrastando vários juntos, só
+grade.
+
+## Painel e espelhar
+
+Nome, posição do centro, largura e **profundidade** (com a trava de proporção), rotação e a seção **Móvel do
+catálogo**: item e categoria, **altura do móvel** (1 cm a 20 m, para o 3D), **Espelhar** e **Medidas do
+catálogo** (volta largura, profundidade e altura ao padrão; desabilitado se já estão). **F** espelha os
+móveis selecionados (e continua invertendo portas; Shift+F, dobradiça). Comandos `furnitureChanged` e
+`furnitureMirrored`.
 
 Fora do escopo da 4.4: modelos 3D, importar blocos próprios (SVG/DWG), texturas, móveis paramétricos.

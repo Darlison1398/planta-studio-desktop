@@ -12,6 +12,7 @@ import { commitGeometry } from '@/features/editor/selection/editSelection';
 import { useAssetStore } from '@/stores/assetStore';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useUiStore } from '@/stores/uiStore';
+import { FurnitureSection } from './FurnitureSection';
 import { FieldPair, PropertySection } from './PropertySection';
 
 const MIN_SIZE_MM = 1;
@@ -148,6 +149,8 @@ export function ElementProperties({ element }: { element: TransformableElement }
           )}
         </FieldPair>
       </PropertySection>
+
+      {element.type === 'furniture' && <FurnitureSection furniture={element} />}
 
       {isImage && (
         <PropertySection title="Imagem original">

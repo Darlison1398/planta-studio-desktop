@@ -127,5 +127,6 @@ e `dimensionOffsetChanged`.
 ## Móveis (`furniture/`)
 
 Decisões em `docs/furniture.md`. `catalog.ts` (itens, `catalogItem`, `searchCatalog`), `symbol.ts`
-(`placeShape`), `operations.ts` (`furnitureLayerId`, `addFurniture`). Comando `furniturePlaced`. Móveis são
+(`placeShape`), `operations.ts` (`furnitureLayerId`, `addFurniture`, `updateFurniture`), `wallSnap.ts`
+(`snapFurnitureToWall`). Comandos `furniturePlaced`, `furnitureChanged`, `furnitureMirrored`. Móveis são
 `TransformableElement` (como imagens): os comandos de geometria e duplicar valem para eles.

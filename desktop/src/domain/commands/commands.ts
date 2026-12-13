@@ -9,7 +9,7 @@ import {
   type RoomElement,
 } from '../model/elements';
 import { addDimension, setDimensionOffset } from '../dimensions/dimensions';
-import { addFurniture } from '../furniture/operations';
+import { addFurniture, updateFurniture, type FurniturePatch } from '../furniture/operations';
 import { addRoom, updateRoom, type RoomPatch } from '../rooms/operations';
 import { placeOpening, updateOpening, type OpeningPatch } from '../walls/openings';
 import {
@@ -63,6 +63,7 @@ export type CommandType =
   | 'DimensionCreated'
   | 'DimensionChanged'
   | 'FurniturePlaced'
+  | 'FurnitureChanged'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -470,6 +471,35 @@ export function furniturePlaced(
     label: `Colocar ${name.toLowerCase()}`,
     run: (draft) => {
       addFurniture(draft, layer, element);
+    },
+  };
+}
+
+/** Muda medidas ou espelhamento de um ou mais móveis (um passo no histórico). */
+export function furnitureChanged(
+  ids: readonly Id[],
+  patch: FurniturePatch,
+  label: string,
+): Command {
+  return {
+    type: 'FurnitureChanged',
+    label,
+    run: (draft) => {
+      updateFurniture(draft, ids, patch);
+    },
+  };
+}
+
+/** Espelha (alterna) cada móvel na largura. */
+export function furnitureMirrored(ids: readonly Id[]): Command {
+  return {
+    type: 'FurnitureChanged',
+    label: 'Espelhar móvel',
+    run: (draft) => {
+      for (const id of ids) {
+        const el = draft.elements[id];
+        if (el?.type === 'furniture') el.mirrored = !el.mirrored;
+      }
     },
   };
 }

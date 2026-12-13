@@ -32,7 +32,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 4.3a Ambientes: região fechada ou polígono livre, área útil, vínculo com paredes — ver rooms.md
 - [x] 4.3b Cotas: ferramenta, encaixes, cotas ligadas, desenho técnico — ver dimensions.md
 - [x] 4.4a Móveis: catálogo de símbolos, painel com busca, colocar com R e Esc — ver furniture.md
-- [ ] 4.4b Móveis: encostar na parede, painel completo (altura, espelhar, medidas do catálogo)
+- [x] 4.4b Móveis: encostar na parede, painel completo (altura, espelhar, medidas do catálogo)
 - [ ] 4.5 Calibração de escala de imagem; exportação PNG/JPG
 
 **MVP = fim da Fase 4.**

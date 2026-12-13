@@ -1,6 +1,10 @@
 import type { KonvaEventObject } from 'konva/lib/Node';
 import type { Vector2d } from 'konva/lib/types';
-import { rotatedHalfExtents } from '@/domain/geometry/bounds';
+import type Konva from 'konva';
+import { useRef } from 'react';
+import { catalogItem } from '@/domain/furniture/catalog';
+import { snapFurnitureToWall } from '@/domain/furniture/wallSnap';
+import { normalizeDegrees, rotatedHalfExtents } from '@/domain/geometry/bounds';
 import { snapCenterToGrid } from '@/domain/geometry/snap';
 import { isTransformable, type TransformableElement } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
@@ -11,6 +15,7 @@ import { documentToScreen, screenToDocument } from '../viewport/viewport';
 import { commitGeometry } from './editSelection';
 import { dragSession } from './dragSession';
 import { getSelection } from './useSelection';
+import { WALL_SNAP_PX } from '../tools/furniture/furnitureTool';
 import { selectionHasWalls, startSelectionMove } from './wallEditing';
 
 /** Elementos com posição/tamanho livres (hoje: imagens; depois móveis, textos…). */
@@ -23,8 +28,30 @@ type PositionedElement = TransformableElement;
  */
 export function useElementInteraction(element: PositionedElement) {
   const { id } = element;
+  const dragged = useRef<Konva.Node | null>(null);
+
+  /** Móvel com costas, arrastado sozinho: encosta na parede perto (girando); null se não. */
+  const wallSnap = (pos: Vector2d, evt: MouseEvent | undefined): Vector2d | null => {
+    const node = dragged.current;
+    if (element.type !== 'furniture' || evt?.altKey || !node || getSelection().length !== 1) {
+      return null;
+    }
+    if (!catalogItem(element.catalogId)?.againstWall) return null;
+    const { document } = useDocumentStore.getState();
+    const { viewport } = useViewportStore.getState();
+    const snap = snapFurnitureToWall(
+      document,
+      { widthMm: element.widthMm, depthMm: element.heightMm },
+      screenToDocument(pos, viewport),
+      WALL_SNAP_PX / viewport.scale,
+    );
+    node.rotation(snap ? snap.rotationDeg : element.transform.rotationDeg);
+    return snap ? documentToScreen(snap.center, viewport) : null;
+  };
 
   const snap = (pos: Vector2d, evt: MouseEvent | undefined): Vector2d => {
+    const onWall = wallSnap(pos, evt);
+    if (onWall) return onWall;
     const { settings } = useDocumentStore.getState().document;
     if (!settings.snapToGrid || evt?.altKey) return pos;
     const { viewport } = useViewportStore.getState();
@@ -62,6 +89,7 @@ export function useElementInteraction(element: PositionedElement) {
 
     onDragStart: (e: KonvaEventObject<DragEvent>) => {
       const node = e.target;
+      dragged.current = node;
       // Shift+clique pode ter acabado de remover este elemento da seleção.
       if (!getSelection().includes(id)) {
         node.stopDrag();
@@ -80,6 +108,7 @@ export function useElementInteraction(element: PositionedElement) {
       dragSession.bound(id, pos, (p) => snap(p, evt)),
 
     onDragEnd: (e: KonvaEventObject<DragEvent>) => {
+      dragged.current = null;
       if (!dragSession.end(id)) return;
       const layer = e.target.getLayer();
       const { elements } = useDocumentStore.getState().document;
@@ -90,7 +119,8 @@ export function useElementInteraction(element: PositionedElement) {
         if (!node || !el || !isTransformable(el)) continue;
         changes.push({
           id: selectedId,
-          transform: { ...el.transform, x: node.x(), y: node.y() },
+          // A rotação pode ter mudado ao encostar um móvel na parede.
+          transform: { x: node.x(), y: node.y(), rotationDeg: normalizeDegrees(node.rotation()) },
           widthMm: el.widthMm,
           heightMm: el.heightMm,
         });

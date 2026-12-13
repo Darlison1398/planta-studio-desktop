@@ -14,6 +14,8 @@ import {
   nudgeSelection,
   reorderSelection,
   selectedDoorIds,
+  mirrorSelectedFurniture,
+  selectedFurnitureIds,
 } from '../selection/editSelection';
 import { getSelection } from '../selection/useSelection';
 import { MAX_SCALE, MIN_SCALE } from '../viewport/viewport';
@@ -140,12 +142,13 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'opening-flip-swing',
-    label: 'Inverter lado de abertura',
+    label: 'Inverter porta / espelhar móvel',
     group: 'Edição',
     keys: [{ code: 'KeyF' }],
-    isEnabled: () => selectedDoorIds().length > 0,
+    isEnabled: () => selectedDoorIds().length > 0 || selectedFurnitureIds().length > 0,
     run: () => {
       flipSelectedOpenings('swing');
+      mirrorSelectedFurniture();
     },
   },
   {

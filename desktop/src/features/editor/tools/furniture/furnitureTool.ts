@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { furniturePlaced } from '@/domain/commands/commands';
 import { catalogItem, type CatalogItem } from '@/domain/furniture/catalog';
 import { furnitureLayerId } from '@/domain/furniture/operations';
+import { snapFurnitureToWall } from '@/domain/furniture/wallSnap';
 import { normalizeDegrees, rotatedHalfExtents } from '@/domain/geometry/bounds';
 import { snapCenterToGrid } from '@/domain/geometry/snap';
 import { createLayer, type Layer } from '@/domain/model/document';
@@ -12,10 +13,12 @@ import { isTextInput } from '@/lib/dom';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { useUiStore } from '@/stores/uiStore';
+import { useViewportStore } from '@/stores/viewportStore';
 
 /*
  * Ferramenta Móveis (docs/furniture.md): escolha um item no catálogo; ele fica preso ao cursor
  * em tamanho real. R gira 90°, clique coloca (e continua preso, para colocar outro), Esc solta.
+ * Itens com costas encostam na parede perto (docs/furniture.md).
  */
 
 interface FurnitureToolState {
@@ -52,13 +55,30 @@ export function heldItem(): CatalogItem | null {
   return itemId ? (catalogItem(itemId) ?? null) : null;
 }
 
-/** Centro do móvel com o cursor em `raw`: as bordas encaixam na grade (Alt solta). */
-export function furnitureCenterAt(item: CatalogItem, raw: Point, alt: boolean): Point {
-  const { settings } = useDocumentStore.getState().document;
-  if (!settings.snapToGrid || alt) return raw;
+/** Distância (px na tela) em que o móvel com costas é atraído pela parede. */
+export const WALL_SNAP_PX = 24;
+
+/**
+ * Onde o móvel fica com o cursor em `raw`: itens com costas encostam na parede perto (girando
+ * de frente para o cômodo); senão as bordas encaixam na grade, na rotação escolhida. Alt solta.
+ */
+export function furniturePlacementAt(
+  item: CatalogItem,
+  raw: Point,
+  alt: boolean,
+): { center: Point; rotationDeg: number; onWall: boolean } {
+  const { document } = useDocumentStore.getState();
+  const { settings } = document;
   const { rotationDeg } = useFurnitureToolStore.getState();
+  if (alt) return { center: raw, rotationDeg, onWall: false };
+  if (item.againstWall) {
+    const scale = useViewportStore.getState().viewport.scale;
+    const snap = snapFurnitureToWall(document, item, raw, WALL_SNAP_PX / scale);
+    if (snap) return { ...snap, onWall: true };
+  }
+  if (!settings.snapToGrid) return { center: raw, rotationDeg, onWall: false };
   const half = rotatedHalfExtents(item.widthMm, item.depthMm, rotationDeg);
-  return snapCenterToGrid(raw, half, settings.gridMm);
+  return { center: snapCenterToGrid(raw, half, settings.gridMm), rotationDeg, onWall: false };
 }
 
 function targetLayer(): Layer | Id | null {
@@ -83,12 +103,13 @@ export function furnitureToolClick(raw: Point, alt: boolean) {
   if (!item) return;
   const layer = targetLayer();
   if (!layer) return;
+  const { center, rotationDeg } = furniturePlacementAt(item, raw, alt);
   const element = {
     ...createFurnitureElement({
       layerId: typeof layer === 'string' ? layer : layer.id,
       catalogId: item.id,
-      center: furnitureCenterAt(item, raw, alt),
-      rotationDeg: useFurnitureToolStore.getState().rotationDeg,
+      center,
+      rotationDeg,
       widthMm: item.widthMm,
       depthMm: item.depthMm,
       tallMm: item.tallMm,

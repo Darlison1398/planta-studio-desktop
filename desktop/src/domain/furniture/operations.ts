@@ -1,6 +1,7 @@
 import type { Layer, ProjectDocument } from '../model/document';
 import type { FurnitureElement } from '../model/elements';
 import type { Id } from '../model/primitives';
+import { WallError } from '../walls/errors';
 import { wallLayerId } from '../walls/operations';
 
 /** Camada dos móveis (a mais ao topo que tiver algum); null se ainda não há. */
@@ -28,4 +29,29 @@ export function addFurniture(doc: ProjectDocument, layer: Layer | Id, element: F
   if (!target) throw new Error('Camada inexistente');
   doc.elements[element.id] = { ...element, layerId: target.id };
   target.elementIds.push(element.id);
+}
+
+/** Limites do móvel (mm). */
+export const FURNITURE_LIMITS = { minMm: 10, maxMm: 20_000 } as const;
+
+export interface FurniturePatch {
+  widthMm?: number;
+  heightMm?: number;
+  tallMm?: number;
+  mirrored?: boolean;
+}
+
+/** Altera medidas/espelhamento de móveis; recusa medidas fora dos limites. */
+export function updateFurniture(doc: ProjectDocument, ids: readonly Id[], patch: FurniturePatch) {
+  for (const value of [patch.widthMm, patch.heightMm, patch.tallMm]) {
+    if (value === undefined) continue;
+    if (!(value >= FURNITURE_LIMITS.minMm && value <= FURNITURE_LIMITS.maxMm)) {
+      throw new WallError('Medida fora dos limites (1 cm a 20 m)');
+    }
+  }
+  for (const id of ids) {
+    const el = doc.elements[id];
+    if (el?.type !== 'furniture') throw new WallError('Móvel inexistente');
+    Object.assign(el, patch);
+  }
 }

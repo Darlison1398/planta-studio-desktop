@@ -3,6 +3,7 @@ import {
   elementsGeometryChanged,
   elementsRemoved,
   elementsReordered,
+  furnitureMirrored,
   openingsFlipped,
 } from '@/domain/commands/commands';
 import { isTransformable, type Element, type TransformableElement } from '@/domain/model/elements';
@@ -146,4 +147,15 @@ export function flipSelectedOpenings(which: 'swing' | 'hinge') {
   if (ids.length === 0) return;
   const label = which === 'swing' ? 'Inverter lado de abertura' : 'Inverter dobradiça';
   useDocumentStore.getState().execute(openingsFlipped(ids, which, label));
+}
+
+export function selectedFurnitureIds(): string[] {
+  const { elements } = useDocumentStore.getState().document;
+  return getSelection().filter((id) => elements[id]?.type === 'furniture');
+}
+
+/** Espelha os móveis selecionados na largura (um Ctrl+Z). */
+export function mirrorSelectedFurniture() {
+  const ids = selectedFurnitureIds();
+  if (ids.length > 0) useDocumentStore.getState().execute(furnitureMirrored(ids));
 }

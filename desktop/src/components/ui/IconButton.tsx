@@ -9,6 +9,8 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
   /** Quando definido, o botão funciona como alternância (aria-pressed). */
   pressed?: boolean;
   tooltipSide?: 'top' | 'bottom' | 'left' | 'right';
+  /** Versão menor, para linhas de listas. */
+  compact?: boolean;
 }
 
 export function IconButton({
@@ -16,6 +18,7 @@ export function IconButton({
   icon: Icon,
   pressed,
   tooltipSide = 'bottom',
+  compact = false,
   className = '',
   ...rest
 }: IconButtonProps) {
@@ -26,10 +29,10 @@ export function IconButton({
           type="button"
           aria-label={label}
           aria-pressed={pressed}
-          className={`inline-flex size-7 items-center justify-center rounded text-muted hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent aria-pressed:text-fg ${className}`}
+          className={`inline-flex ${compact ? 'size-6' : 'size-7'} shrink-0 items-center justify-center rounded text-muted hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-accent aria-pressed:text-fg ${className}`}
           {...rest}
         >
-          <Icon size={16} strokeWidth={1.75} aria-hidden />
+          <Icon size={compact ? 14 : 16} strokeWidth={1.75} aria-hidden />
         </button>
       </Tooltip.Trigger>
       <Tooltip.Portal>

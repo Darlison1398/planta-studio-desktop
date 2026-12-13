@@ -9,6 +9,7 @@ Os **esquemas Zod são a fonte dos tipos** (`z.infer`), então tipo e validaçã
 - `formatLength(mm, unidade)` → texto para a tela: `3,00 m`, `80 cm`, `120 mm` (pt-BR, sem separador de milhar).
 - `parseLength(texto, unidadePadrão)` → mm. Aceita `3,5`, `3.5`, `,8`, `350cm`, `0,80 m`, `120 mm`.
   Sem unidade, usa a padrão. Não aceita separador de milhar (`1.200` = 1,2).
+- `units/decimal.ts`: `parseDecimal`/`formatDecimal` para números sem unidade (graus, porcentagem).
 - Pixels de tela não pertencem ao domínio: a conversão mm ↔ tela fica na viewport (tarefa 1.4).
 
 ## Documento (`model/document.ts`)
@@ -43,14 +44,18 @@ Comuns a todos: `id`, `layerId`, `name?`, `visible`, `locked`.
 ## Operações (`model/operations.ts`)
 
 Alterações de um **rascunho** do documento: `addLayerOnTop`, `addElement`, `setElementGeometry`
-(posição, rotação e tamanho), `removeElements`. Lançam erro em uso inválido
+(posição, rotação e tamanho), `removeElements`, `updateLayer`, `moveLayer`, `removeLayer` (nunca a última),
+`updateElement` (nome, visibilidade, bloqueio, opacidade) e `updateSettings`. As de atualização validam o resultado
+com o esquema Zod. Lançam erro em uso inválido
 (camada inexistente, id repetido). Nunca são chamadas sobre o estado real: rodam dentro de um comando.
 
 ## Comandos (`commands/commands.ts`)
 
 Um `Command` é uma alteração com nome: `{ type, label, run(rascunho) }`. Exemplo: `imageImported(camada, imagem)`
 → tipo `ImageImported`, rótulo "Importar planta.png". Outros: `elementsGeometryChanged` (`ElementMoved`,
-`ElementResized`, `ElementRotated` — "Mover 3 elementos") e `elementsRemoved` (`ElementRemoved`). Um comando pode combinar várias operações e é desfeito
+`ElementResized`, `ElementRotated` — "Mover 3 elementos"), `elementsRemoved`, `elementRenamed`,
+`elementOpacityChanged`, `layerRenamed`, `layerVisibilityChanged`, `layerLockChanged`, `layerMoved`, `layerRemoved` e
+`settingsChanged`. Um comando pode combinar várias operações e é desfeito
 como uma unidade. Os tipos crescem com as tarefas (`ElementMoved`… na 2.2, `WallCreated` na 4.1).
 
 ## Consultas (`model/queries.ts`)

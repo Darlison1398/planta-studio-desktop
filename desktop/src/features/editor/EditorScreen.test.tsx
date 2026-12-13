@@ -9,6 +9,7 @@ import { createId } from '@/domain/model/primitives';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useViewportStore } from '@/stores/viewportStore';
+import { layerRows } from '@/test/render';
 import { EditorScreen } from './EditorScreen';
 
 // O Konva precisa de <canvas> real, que o jsdom não tem. O canvas é testado
@@ -52,9 +53,9 @@ describe('EditorScreen', () => {
     renderEditor();
     expect(screen.getByRole('navigation', { name: 'Ferramentas' })).toBeInTheDocument();
     expect(screen.getByRole('main', { name: 'Área de desenho' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Propriedades' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Projeto' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Camadas' })).toBeInTheDocument();
-    expect(screen.getByRole('listitem')).toHaveTextContent('Camada 1');
+    expect(layerRows().map((row) => row.getAttribute('aria-label'))).toEqual(['Camada Camada 1']);
   });
 
   it('oculta e mostra o painel lateral pelo botão da barra superior', async () => {
@@ -90,17 +91,17 @@ describe('EditorScreen', () => {
     act(() => {
       importLayer('planta.png');
     });
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(layerRows()).toHaveLength(2);
 
     await user.click(
       screen.getByRole('button', { name: 'Desfazer: Importar planta.png (Ctrl+Z)' }),
     );
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(layerRows()).toHaveLength(1);
 
     await user.click(
       screen.getByRole('button', { name: 'Refazer: Importar planta.png (Ctrl+Shift+Z)' }),
     );
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(layerRows()).toHaveLength(2);
   });
 
   it('desfaz e refaz pelo teclado, exceto dentro de campos de texto', async () => {
@@ -111,18 +112,18 @@ describe('EditorScreen', () => {
     });
 
     await user.keyboard('{Control>}z{/Control}');
-    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    expect(layerRows()).toHaveLength(1);
     await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(layerRows()).toHaveLength(2);
     await user.keyboard('{Control>}z{/Control}');
     await user.keyboard('{Control>}y{/Control}');
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(layerRows()).toHaveLength(2);
 
     const input = document.createElement('input');
     document.body.append(input);
     input.focus();
     await user.keyboard('{Control>}z{/Control}');
-    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(layerRows()).toHaveLength(2);
     input.remove();
   });
 });

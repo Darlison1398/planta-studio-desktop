@@ -50,6 +50,19 @@ describe('edição da seleção', () => {
     expect(doc().document.elements[b.id]?.transform.x).toBe(0);
   });
 
+  it('commitGeometry remove o ruído de ponto flutuante vindo do canvas', () => {
+    const a = addImage('a.png');
+    commitGeometry('ElementMoved', [
+      {
+        id: a.id,
+        transform: { x: 899.9999999999995, y: -2100.0000000000005, rotationDeg: 0 },
+        widthMm: 1000,
+        heightMm: 500,
+      },
+    ]);
+    expect(doc().document.elements[a.id]?.transform).toMatchObject({ x: 900, y: -2100 });
+  });
+
   it('commitGeometry sem mudança real não entra no histórico', () => {
     const a = addImage('a.png');
     const before = doc().past.length;

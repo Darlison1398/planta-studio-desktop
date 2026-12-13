@@ -20,7 +20,8 @@ const DISPLAY_DECIMALS: Record<LengthUnit, { min: number; max: number }> = {
 /** Precisão interna: valores convertidos são arredondados a 0,001 mm para evitar ruído de ponto flutuante. */
 const MM_PRECISION = 1000;
 
-function roundMm(value: number): Mm {
+/** Arredonda à precisão interna (0,001 mm), removendo ruído de ponto flutuante. */
+export function roundMm(value: number): Mm {
   return Math.round(value * MM_PRECISION) / MM_PRECISION;
 }
 

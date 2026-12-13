@@ -43,7 +43,7 @@ desktop/
   src/
     app/                 App raiz (providers) e integração com o runtime
     components/
-      ui/                Peças genéricas: IconButton (com tooltip), Panel
+      ui/                Peças genéricas: IconButton, Panel, TextField, LengthField
       feedback/          Notificações (Radix Toast)
       layout/            TopBar, StatusBar
     features/
@@ -52,7 +52,7 @@ desktop/
         viewport/        matemática pura: documento ↔ tela, zoom, grade adaptativa
         selection/       seleção (clique, retângulo), arraste com encaixe, registro das transformações
       image-import/      Leitura, validação e importação de imagens
-      properties/        Painel de propriedades
+      properties/        Painel de propriedades (projeto, elemento)
       layers/            Painel de camadas
     domain/              TS puro (ver domain-model.md)
       units/             mm, conversão m/cm/mm, formatação e leitura de medidas
@@ -63,12 +63,24 @@ desktop/
     lib/                 utilidades sem regra de negócio (ex.: detecção de campo de texto)
     stores/              document (+ histórico), selection, viewport, ui, asset, notification (ver editor.md)
     styles/              global.css: Tailwind + tokens de tema
-    test/                setup do Vitest (jest-dom, cleanup)
+    test/                setup do Vitest e utilitários de renderização
+  e2e/                   testes de ponta a ponta (Playwright) — ver "Testes" abaixo
   src-tauri/
     src/                 main.rs / lib.rs (sem comandos próprios ainda)
     capabilities/        permissões da janela (apenas core:default)
 docs/
 ```
+
+### Testes
+
+| Tipo | Ferramenta | Onde | Comando |
+|---|---|---|---|
+| Unitários e de componentes | Vitest + Testing Library (jsdom) | `src/**/*.test.ts(x)` | `npm run test` (também em `npm run check`) |
+| Ponta a ponta | Playwright + Chromium | `desktop/e2e/` | `npm run test:e2e` |
+
+Os de ponta a ponta cobrem o que o jsdom não alcança: canvas Konva, gestos de mouse e teclado. Rodam contra o
+servidor de desenvolvimento (reaproveitam o `npm run dev` se estiver aberto). O `@playwright/test` está fixado em
+1.65.2 porque usa o Chromium já instalado na máquina; ao atualizar, rode `npx playwright install chromium`.
 
 ### Interface
 

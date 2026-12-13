@@ -7,6 +7,7 @@
     "dev:web": "npm --prefix desktop run dev",
     "build": "npm --prefix desktop run tauri build",
     "check": "npm --prefix desktop run check",
-    "test": "npm --prefix desktop run test"
+    "test": "npm --prefix desktop run test",
+    "test:e2e": "npm --prefix desktop run test:e2e"
   }
 }

@@ -33,7 +33,7 @@ export function Notifications() {
           </Toast.Close>
         </Toast.Root>
       ))}
-      <Toast.Viewport className="fixed right-3 bottom-10 z-50 flex w-80 flex-col gap-2 outline-none" />
+      <Toast.Viewport className="fixed bottom-10 left-1/2 z-50 flex w-80 -translate-x-1/2 flex-col gap-2 outline-none" />
     </Toast.Provider>
   );
 }

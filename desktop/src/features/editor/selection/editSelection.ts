@@ -2,6 +2,7 @@ import { elementsGeometryChanged, elementsRemoved } from '@/domain/commands/comm
 import type { Element } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
 import { describeElements } from '@/domain/model/queries';
+import { roundMm } from '@/domain/units/length';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { getSelection } from './useSelection';
@@ -21,7 +22,14 @@ export function commitGeometry(
   changes: readonly GeometryChange[],
 ) {
   const { document, execute } = useDocumentStore.getState();
-  const real = changes.filter((c) => {
+  // Valores vindos do canvas carregam ruído da conversão tela ↔ documento (ex.: 899,9999999999995).
+  const rounded = changes.map((c) => ({
+    ...c,
+    transform: { ...c.transform, x: roundMm(c.transform.x), y: roundMm(c.transform.y) },
+    widthMm: roundMm(c.widthMm),
+    heightMm: roundMm(c.heightMm),
+  }));
+  const real = rounded.filter((c) => {
     const el = document.elements[c.id];
     return (
       el &&

@@ -26,7 +26,8 @@ Node.js 22+ e npm também são necessários.
 cd desktop && npm install && cd ..
 npm run dev        # abre o app desktop (Tauri + Vite)
 npm run dev:web    # só o frontend no navegador, sem recursos nativos
-npm run check      # typecheck + lint + formatação + testes
+npm run check      # typecheck + lint + formatação + testes unitários
+npm run test:e2e   # testes de ponta a ponta no Chromium (Playwright)
 npm run build      # gera pacotes .deb / AppImage
 ```
 

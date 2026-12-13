@@ -60,6 +60,34 @@ Regras:
 - Ângulos são guardados em [0°, 360°), arredondados a 0,000001°.
 - O pan (Espaço/botão do meio) é tratado na fase de captura e não chega ao Konva, então nunca move nem seleciona.
 
+## Painéis
+
+### Propriedades
+
+- **Nada selecionado → "Projeto":** unidade de medida (m/cm), passo da grade de encaixe e encaixe ligado/desligado.
+- **Um elemento:** nome, posição do centro (X/Y), largura/altura (com trava de proporção — preferência da
+  sessão, ligada por padrão), rotação (°), opacidade (%) e, para imagens, arquivo, pixels e escala atual.
+- **Vários elementos:** a contagem (edição em grupo ainda não existe).
+
+Campos (`components/ui/TextField.tsx`, `LengthField.tsx`): só alteram o documento ao **confirmar** (Enter ou sair
+do campo); Esc descarta. Medidas aceitam o que `parseLength` aceita (`3,5`, `350 cm`, `0,8m`…); sem unidade,
+vale a do projeto. Valor inválido mostra a mensagem abaixo do campo e não altera nada. Cada alteração é um comando
+desfazível.
+
+### Camadas
+
+Do topo para o fundo, com os elementos de cada camada listados abaixo dela.
+
+| Ação | Como |
+|---|---|
+| Mostrar/ocultar, bloquear/desbloquear | Ícones de olho e cadeado |
+| Selecionar o conteúdo da camada | Clique no nome (Shift acrescenta) |
+| Selecionar um elemento | Clique no elemento (Shift alterna) |
+| Renomear | Duplo clique no nome ou F2; Enter confirma, Esc cancela |
+| Subir, descer, apagar | Botões que aparecem ao passar o mouse (a última camada não pode ser apagada) |
+
+Todas as ações de camada são comandos desfazíveis. Apagar uma camada apaga seus elementos.
+
 ## Importação de imagens
 
 Fluxo (`features/image-import/`):
@@ -103,6 +131,6 @@ Os atalhos usam a posição da tecla (funcionam em qualquer layout) e são ignor
 | `documentStore` | o `ProjectDocument` aberto + histórico (past/future) | o documento, na Fase 3 |
 | `viewportStore` | tamanho do canvas, zoom/pan, cursor em mm | não |
 | `selectionStore` | ids selecionados | não |
-| `uiStore` | painéis abertos | não |
+| `uiStore` | painéis abertos, trava de proporção | não |
 | `assetStore` | imagens decodificadas desta sessão | os arquivos, na Fase 3 |
 | `notificationStore` | mensagens ao usuário | não |

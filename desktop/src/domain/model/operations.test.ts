@@ -2,7 +2,17 @@ import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
 import { createEmptyDocument, createLayer, parseDocument } from './document';
 import { createImageElement } from './elements';
-import { addElement, addLayerOnTop, removeElements, setElementGeometry } from './operations';
+import {
+  addElement,
+  addLayerOnTop,
+  moveLayer,
+  removeElements,
+  removeLayer,
+  setElementGeometry,
+  updateElement,
+  updateLayer,
+  updateSettings,
+} from './operations';
 import { createId } from './primitives';
 
 function image(layerId: string) {
@@ -134,5 +144,72 @@ describe('removeElements', () => {
       removeElements(doc, [a.id, createId()]);
     }).toThrow(/não existe/);
     expect(doc.elements[a.id]).toBeDefined();
+  });
+});
+
+describe('camadas', () => {
+  function twoLayers() {
+    const doc = createEmptyDocument();
+    const top = createLayer('topo');
+    addLayerOnTop(doc, top);
+    const element = image(top.id);
+    addElement(doc, element);
+    return { doc, bottom: doc.layers[0] ?? top, top, element };
+  }
+
+  it('updateLayer altera e valida (nome sem espaços nas pontas, não vazio)', () => {
+    const { doc, top } = twoLayers();
+    updateLayer(doc, top.id, { name: '  Referência  ', visible: false, locked: true });
+    expect(doc.layers[1]).toMatchObject({ name: 'Referência', visible: false, locked: true });
+    expect(() => {
+      updateLayer(doc, top.id, { name: '   ' });
+    }).toThrow(/inválida/);
+    expect(() => {
+      updateLayer(doc, top.id, { opacity: 2 });
+    }).toThrow(/inválida/);
+  });
+
+  it('moveLayer muda a ordem e limita às posições existentes', () => {
+    const { doc, top } = twoLayers();
+    moveLayer(doc, top.id, 0);
+    expect(doc.layers.map((l) => l.name)).toEqual(['topo', 'Camada 1']);
+    moveLayer(doc, top.id, 99);
+    expect(doc.layers.map((l) => l.name)).toEqual(['Camada 1', 'topo']);
+  });
+
+  it('removeLayer apaga a camada e seus elementos, mas nunca a última', () => {
+    const { doc, top, bottom, element } = twoLayers();
+    removeLayer(doc, top.id);
+    expect(doc.layers.map((l) => l.id)).toEqual([bottom.id]);
+    expect(doc.elements[element.id]).toBeUndefined();
+    expect(parseDocument(doc).ok).toBe(true);
+    expect(() => {
+      removeLayer(doc, bottom.id);
+    }).toThrow(/pelo menos uma camada/);
+  });
+});
+
+describe('updateElement / updateSettings', () => {
+  it('altera nome e opacidade do elemento, com validação', () => {
+    const doc = createEmptyDocument();
+    const element = image(doc.layers[0]?.id ?? '');
+    addElement(doc, element);
+    updateElement(doc, element.id, { name: ' Planta térreo ', opacity: 0.5 });
+    expect(doc.elements[element.id]).toMatchObject({ name: 'Planta térreo', opacity: 0.5 });
+    expect(() => {
+      updateElement(doc, element.id, { opacity: -1 });
+    }).toThrow(/inválida/);
+    expect(() => {
+      updateElement(doc, element.id, { name: '' });
+    }).toThrow(/inválida/);
+  });
+
+  it('altera configurações com validação', () => {
+    const doc = createEmptyDocument();
+    updateSettings(doc, { gridMm: 50, displayUnit: 'cm', snapToGrid: false });
+    expect(doc.settings).toEqual({ gridMm: 50, displayUnit: 'cm', snapToGrid: false });
+    expect(() => {
+      updateSettings(doc, { gridMm: 0 });
+    }).toThrow(/inválida/);
   });
 });

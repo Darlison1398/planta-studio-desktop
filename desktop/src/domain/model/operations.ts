@@ -1,6 +1,12 @@
-import type { Layer, ProjectDocument } from './document';
+import {
+  documentSettingsSchema,
+  layerSchema,
+  type DocumentSettings,
+  type Layer,
+  type ProjectDocument,
+} from './document';
 import type { Mm } from '../units/length';
-import type { Element } from './elements';
+import { elementSchema, type Element } from './elements';
 import type { Id, Transform } from './primitives';
 
 /**
@@ -68,4 +74,59 @@ export function removeElements(doc: ProjectDocument, ids: readonly Id[]): void {
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- elements é um mapa por id
     delete doc.elements[id];
   }
+}
+
+export type LayerPatch = Partial<Pick<Layer, 'name' | 'visible' | 'locked' | 'opacity'>>;
+
+function findLayer(doc: ProjectDocument, id: Id): Layer {
+  const layer = doc.layers.find((l) => l.id === id);
+  if (!layer) throw new Error(`Camada ${id} não existe`);
+  return layer;
+}
+
+/** Altera nome, visibilidade, bloqueio ou opacidade de uma camada (validados pelo esquema). */
+export function updateLayer(doc: ProjectDocument, id: Id, patch: LayerPatch): void {
+  const layer = findLayer(doc, id);
+  const parsed = layerSchema.safeParse({ ...layer, ...patch });
+  if (!parsed.success) throw new Error(`Alteração inválida na camada: ${parsed.error.message}`);
+  const { name, visible, locked, opacity } = parsed.data;
+  Object.assign(layer, { name, visible, locked, opacity });
+}
+
+/** Move a camada para a posição `toIndex` (0 = fundo), limitada às posições existentes. */
+export function moveLayer(doc: ProjectDocument, id: Id, toIndex: number): void {
+  const from = doc.layers.findIndex((l) => l.id === id);
+  const layer = doc.layers[from];
+  if (!layer) throw new Error(`Camada ${id} não existe`);
+  const to = Math.max(0, Math.min(doc.layers.length - 1, toIndex));
+  doc.layers.splice(from, 1);
+  doc.layers.splice(to, 0, layer);
+}
+
+/** Apaga a camada e todos os seus elementos. O documento sempre mantém ao menos uma camada. */
+export function removeLayer(doc: ProjectDocument, id: Id): void {
+  const layer = findLayer(doc, id);
+  if (doc.layers.length === 1) {
+    throw new Error('O documento precisa de pelo menos uma camada');
+  }
+  removeElements(doc, layer.elementIds);
+  doc.layers = doc.layers.filter((l) => l.id !== id);
+}
+
+export type ElementPatch = Partial<Pick<Element, 'name' | 'visible' | 'locked' | 'opacity'>>;
+
+/** Altera nome, visibilidade, bloqueio ou opacidade de um elemento (validados pelo esquema). */
+export function updateElement(doc: ProjectDocument, id: Id, patch: ElementPatch): void {
+  const element = doc.elements[id];
+  if (!element) throw new Error(`Elemento ${id} não existe`);
+  const parsed = elementSchema.safeParse({ ...element, ...patch });
+  if (!parsed.success) throw new Error(`Alteração inválida no elemento: ${parsed.error.message}`);
+  doc.elements[id] = parsed.data;
+}
+
+/** Altera configurações do documento (unidade, grade, encaixe), validadas pelo esquema. */
+export function updateSettings(doc: ProjectDocument, patch: Partial<DocumentSettings>): void {
+  const parsed = documentSettingsSchema.safeParse({ ...doc.settings, ...patch });
+  if (!parsed.success) throw new Error(`Configuração inválida: ${parsed.error.message}`);
+  doc.settings = parsed.data;
 }

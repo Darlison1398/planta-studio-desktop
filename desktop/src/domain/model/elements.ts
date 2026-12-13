@@ -14,7 +14,7 @@ import {
 const elementBase = {
   id: idSchema,
   layerId: idSchema,
-  name: z.string().max(200).optional(),
+  name: z.string().trim().min(1).max(200).optional(),
   visible: z.boolean(),
   locked: z.boolean(),
 };

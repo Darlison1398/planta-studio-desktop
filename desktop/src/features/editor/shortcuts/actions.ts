@@ -1,3 +1,4 @@
+import { selectedImageId, startCalibration } from '../tools/calibrate/calibrateTool';
 import { allSelectable, contentBounds } from '@/domain/model/queries';
 import { saveProject } from '@/features/projects/projectActions';
 import { isTextInput } from '@/lib/dom';
@@ -138,6 +139,16 @@ export const editorActions: EditorAction[] = [
     keys: [{ code: 'KeyB' }],
     run: () => {
       selectTool('furniture');
+    },
+  },
+  {
+    id: 'calibrate-image',
+    label: 'Calibrar escala da imagem',
+    group: 'Edição',
+    keys: [],
+    isEnabled: () => selectedImageId() !== null,
+    run: () => {
+      startCalibration();
     },
   },
   {

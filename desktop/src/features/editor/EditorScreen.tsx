@@ -6,6 +6,7 @@ import { FurnitureCatalog } from '@/features/furniture/FurnitureCatalog';
 import { PropertiesPanel } from '@/features/properties/PropertiesPanel';
 import { useUiStore } from '@/stores/uiStore';
 import { EditorCanvas } from './canvas/EditorCanvas';
+import { CalibrationBar } from './tools/calibrate/CalibrationBar';
 import { ToolRail } from './ToolRail';
 import { UndoRedoButtons } from './UndoRedoButtons';
 import { useEditorShortcuts } from './shortcuts/useEditorShortcuts';
@@ -32,6 +33,7 @@ export function EditorScreen() {
         <main aria-label="Área de desenho" className="relative min-w-0 flex-1 bg-canvas">
           <EditorCanvas />
           {tool === 'furniture' && <FurnitureCatalog />}
+          {tool === 'calibrate' && <CalibrationBar />}
         </main>
         {isInspectorOpen && (
           <aside

@@ -114,7 +114,7 @@ contínuo, sem costuras nas junções.
 
 - **Nada selecionado → "Projeto":** unidade de medida (m/cm), passo da grade de encaixe e encaixe ligado/desligado.
 - **Um elemento:** nome, posição do centro (X/Y), largura/altura (com trava de proporção — preferência da
-  sessão, ligada por padrão), rotação (°), opacidade (%) e, para imagens, arquivo, pixels e escala atual.
+  sessão, ligada por padrão), rotação (°), opacidade (%) e, para imagens, arquivo, pixels, tamanho de 1 pixel (editável) e Calibrar escala.
 - **Vários elementos:** a contagem (edição em grupo ainda não existe).
 
 Campos (`components/ui/TextField.tsx`, `LengthField.tsx`): só alteram o documento ao **confirmar** (Enter ou sair
@@ -146,7 +146,7 @@ Fluxo (`features/image-import/`):
    (PNG, JPEG, WEBP — a extensão é ignorada) → decodificação → dimensões (≤ 12 000 px por lado, ≤ 50 MP).
 3. A imagem decodificada vai para a `assetStore` (memória da sessão) com um id próprio. O arquivo original não é alterado.
 4. Cria-se uma **camada nova no topo**, com o nome do arquivo, contendo um `ImageElement` centralizado na vista.
-5. **Escala provisória: 1 px = 1 cm.** A medida real virá da calibração (tarefa 4.5).
+5. **Escala provisória: 1 px = 1 cm.** A medida real vem da calibração (`docs/images.md`).
 6. A vista enquadra a imagem e uma notificação confirma (ou explica o erro).
 
 ## Histórico (desfazer/refazer)

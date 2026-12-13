@@ -1,10 +1,19 @@
-import { Link2, Link2Off } from 'lucide-react';
-import { elementOpacityChanged, elementRenamed } from '@/domain/commands/commands';
+import { Link2, Link2Off, Ruler } from 'lucide-react';
+import {
+  elementOpacityChanged,
+  elementRenamed,
+  elementsGeometryChanged,
+} from '@/domain/commands/commands';
+import { imageWithPixelSize } from '@/domain/images/calibration';
+import { elementLabel } from '@/domain/model/queries';
+import { WallError } from '@/domain/walls/errors';
+import { Button } from '@/components/ui/Button';
+import { startCalibration } from '@/features/editor/tools/calibrate/calibrateTool';
 import { normalizeDegrees } from '@/domain/geometry/bounds';
 import type { TransformableElement } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
 import { formatDecimal, parseDecimal } from '@/domain/units/decimal';
-import { formatLength, type Mm } from '@/domain/units/length';
+import { formatLength, parseLength, type Mm } from '@/domain/units/length';
 import { IconButton } from '@/components/ui/IconButton';
 import { LengthField } from '@/components/ui/LengthField';
 import { TextField } from '@/components/ui/TextField';
@@ -164,14 +173,39 @@ export function ElementProperties({ element }: { element: TransformableElement }
               <dd className="tabular-nums">
                 {asset.widthPx} × {asset.heightPx}
               </dd>
-              <dt className="text-muted">Escala</dt>
-              <dd className="tabular-nums">
-                1 px = {formatLength(widthMm / asset.widthPx, 'cm', 2)}
-              </dd>
             </dl>
           ) : (
             <p className="text-xs text-muted">Arquivo da imagem indisponível nesta sessão.</p>
           )}
+          {asset && (
+            <TextField
+              label="Tamanho de 1 pixel"
+              shortLabel="1 px"
+              value={formatLength(widthMm / asset.widthPx, 'cm', 3)}
+              onCommit={(text) => {
+                const parsed = parseLength(text, 'cm');
+                if (!parsed.ok) return parsed.error;
+                try {
+                  const change = imageWithPixelSize(element, asset.widthPx, parsed.value);
+                  execute(
+                    elementsGeometryChanged('ImageCalibrated', [change], elementLabel(element)),
+                  );
+                  return null;
+                } catch (error) {
+                  if (error instanceof WallError) return error.message;
+                  throw error;
+                }
+              }}
+            />
+          )}
+          <Button
+            icon={Ruler}
+            onClick={() => {
+              startCalibration(element.id);
+            }}
+          >
+            Calibrar escala…
+          </Button>
         </PropertySection>
       )}
     </>

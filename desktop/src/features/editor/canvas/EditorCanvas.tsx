@@ -17,6 +17,8 @@ import {
   dimensionToolClick,
   useDimensionTool,
 } from '../tools/dimension/dimensionTool';
+import { CalibrationPreview } from '../tools/calibrate/CalibrationPreview';
+import { calibrationClick, useCalibrationTool } from '../tools/calibrate/calibrateTool';
 import { FurniturePreview } from '../tools/furniture/FurniturePreview';
 import { furnitureToolClick, useFurnitureTool } from '../tools/furniture/furnitureTool';
 import { RoomPreview } from '../tools/room/RoomPreview';
@@ -70,6 +72,7 @@ export function EditorCanvas() {
   useRoomTool();
   useDimensionTool();
   useFurnitureTool();
+  useCalibrationTool();
   const openingKind = openingKindOf(tool);
 
   const onPointerDown = (e: KonvaEventObject<PointerEvent>) => {
@@ -84,6 +87,7 @@ export function EditorCanvas() {
     else if (tool === 'room') roomToolClick(raw, e.evt.altKey);
     else if (tool === 'dimension') dimensionToolClick(raw, e.evt.shiftKey, e.evt.altKey);
     else if (tool === 'furniture') furnitureToolClick(raw, e.evt.altKey);
+    else if (tool === 'calibrate') calibrationClick(raw, e.evt.shiftKey);
     else wallToolClick(raw, { shift: e.evt.shiftKey, alt: e.evt.altKey });
   };
 
@@ -122,6 +126,7 @@ export function EditorCanvas() {
             {tool === 'room' && <RoomPreview viewport={viewport} />}
             {tool === 'dimension' && <DimensionPreview viewport={viewport} />}
             {tool === 'furniture' && <FurniturePreview viewport={viewport} />}
+            {tool === 'calibrate' && <CalibrationPreview viewport={viewport} />}
           </Stage>
         )}
         <ScaleBar />

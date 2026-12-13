@@ -105,7 +105,7 @@ async function addImage(file: File, read: ReadImage): Promise<boolean> {
   notify({
     kind: 'success',
     title: `"${read.fileName}" importada`,
-    description: `${String(read.widthPx)} × ${String(read.heightPx)} px. Escala provisória: 1 px = 1 cm.`,
+    description: `${String(read.widthPx)} × ${String(read.heightPx)} px. Escala provisória: 1 px = 1 cm — use Calibrar escala no painel.`,
   });
   return true;
 }

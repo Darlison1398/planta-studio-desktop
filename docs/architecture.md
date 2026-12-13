@@ -57,6 +57,7 @@ desktop/
         tools/room/      ferramenta Ambiente: região fechada ou polígono livre
         tools/dimension/ ferramenta Cota: três cliques, encaixes, prévia
         tools/furniture/ ferramenta Móveis: item preso ao cursor, R gira, clique coloca
+        tools/calibrate/ calibrar a escala de uma imagem: dois pontos e a distância real
       image-import/      Leitura, validação e importação de imagens
       properties/        Painel de propriedades (projeto, elemento)
       layers/            Painel de camadas

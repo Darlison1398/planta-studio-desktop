@@ -5,6 +5,8 @@ export interface Notification {
   kind: 'error' | 'success';
   title: string;
   description?: string;
+  /** Botão opcional no aviso (ex.: "Bloquear camada"). */
+  action?: { label: string; run: () => void };
 }
 
 interface NotificationState {

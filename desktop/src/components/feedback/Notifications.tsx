@@ -27,6 +27,15 @@ export function Notifications() {
                 {n.description}
               </Toast.Description>
             )}
+            {n.action && (
+              <Toast.Action
+                altText={n.action.label}
+                onClick={n.action.run}
+                className="mt-2 rounded border border-line px-2 py-1 text-xs text-fg hover:bg-hover"
+              >
+                {n.action.label}
+              </Toast.Action>
+            )}
           </div>
           <Toast.Close aria-label="Fechar" className="text-muted hover:text-fg">
             <X size={14} aria-hidden />

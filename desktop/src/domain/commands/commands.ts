@@ -47,6 +47,7 @@ export type CommandType =
   | 'ElementMoved'
   | 'ElementResized'
   | 'ElementRotated'
+  | 'ImageCalibrated'
   | 'ElementRemoved'
   | 'ElementRenamed'
   | 'ElementOpacityChanged'
@@ -98,6 +99,7 @@ const GEOMETRY_VERBS = {
   ElementMoved: 'Mover',
   ElementResized: 'Redimensionar',
   ElementRotated: 'Girar',
+  ImageCalibrated: 'Calibrar escala de',
 } as const;
 
 /**

@@ -72,7 +72,7 @@ export function ShortcutsDialog() {
                 </h3>
                 <dl>
                   {editorActions
-                    .filter((a) => a.group === group)
+                    .filter((a) => a.group === group && a.keys.length > 0)
                     .map((a) => (
                       <Row key={a.id} label={a.label} keys={shortcutText(a)} />
                     ))}

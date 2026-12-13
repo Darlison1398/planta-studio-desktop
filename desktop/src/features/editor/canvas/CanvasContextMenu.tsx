@@ -5,6 +5,7 @@ import { getAction, isActionEnabled, shortcutText } from '../shortcuts/actions';
 
 /** Itens do menu: ids de ações; null = separador. */
 const WITH_SELECTION = [
+  'calibrate-image',
   'duplicate',
   'delete',
   null,
@@ -39,7 +40,10 @@ function MenuItem({ actionId }: { actionId: string }) {
  */
 export function CanvasContextMenu({ children }: { children: ReactNode }) {
   const selection = useSelection();
-  const items = selection.length > 0 ? WITH_SELECTION : WITHOUT_SELECTION;
+  // "Calibrar escala" só aparece com uma imagem selecionada.
+  const items = (selection.length > 0 ? WITH_SELECTION : WITHOUT_SELECTION).filter(
+    (id) => id !== 'calibrate-image' || isActionEnabled(getAction(id)),
+  );
 
   return (
     <ContextMenu.Root>

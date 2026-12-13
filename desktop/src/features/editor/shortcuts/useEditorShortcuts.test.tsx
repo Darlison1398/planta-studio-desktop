@@ -147,11 +147,11 @@ describe('atalhos do editor', () => {
 });
 
 describe('ShortcutsDialog', () => {
-  it('lista todas as ações registradas com seus atalhos', () => {
+  it('lista todas as ações com atalho de teclado', () => {
     useUiStore.setState({ isShortcutsOpen: true });
     renderUi(<ShortcutsDialog />);
     const list = screen.getByRole('dialog');
-    for (const action of editorActions) {
+    for (const action of editorActions.filter((a) => a.keys.length > 0)) {
       // "Atalhos de teclado" também é o título da janela.
       expect(within(list).getAllByText(action.label).length).toBeGreaterThan(0);
     }

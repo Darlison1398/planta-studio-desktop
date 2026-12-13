@@ -13,6 +13,7 @@ cd desktop
 npm run vision:setup               # cria services/vision/.venv e baixa ~100 MB (FastAPI, OpenCV…)
 npm run vision:test                # testes do serviço (pytest)
 npm run vision:bench               # qualidade da detecção em plantas sintéticas
+npm run vision:eval                # qualidade em plantas reais (docs/vision-eval.md)
 ```
 
 O primeiro `vision:setup` grava as versões instaladas em `services/vision/requirements.lock` (versionado);

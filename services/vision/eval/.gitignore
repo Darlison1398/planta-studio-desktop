@@ -1,0 +1,4 @@
+# Imagens e resultados da avaliação com plantas reais: nunca vão para o git.
+images/*
+!images/.gitkeep
+out/

@@ -20,7 +20,8 @@
     "check:rust": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --lib",
     "vision:setup": "bash ../services/vision/setup.sh",
     "vision:test": "cd ../services/vision && .venv/bin/python -m pytest -q",
-    "vision:bench": "cd ../services/vision && .venv/bin/python bench_walls.py"
+    "vision:bench": "cd ../services/vision && .venv/bin/python bench_walls.py",
+    "vision:eval": "cd ../services/vision && .venv/bin/python eval_real.py"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

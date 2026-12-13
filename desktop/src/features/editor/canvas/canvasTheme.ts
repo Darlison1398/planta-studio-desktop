@@ -1,0 +1,9 @@
+/**
+ * Cores usadas dentro do canvas (o Konva desenha em <canvas>, onde classes CSS não se aplicam).
+ * Um tema claro futuro trocará este objeto junto com as variáveis --ps-* do CSS.
+ */
+export const canvasTheme = {
+  gridMinor: 'rgba(255, 255, 255, 0.045)',
+  gridMajor: 'rgba(255, 255, 255, 0.1)',
+  axis: 'rgba(76, 141, 255, 0.45)',
+} as const;

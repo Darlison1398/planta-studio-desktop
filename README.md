@@ -3,7 +3,7 @@
 Editor desktop para criação e edição de plantas residenciais (uso pessoal).
 Stack: Tauri 2 · React + TypeScript + Vite · Konva · Zustand · Zod · SQLite · (futuro) Python/FastAPI.
 
-Documentação: [arquitetura](docs/architecture.md) · [modelo de domínio](docs/domain-model.md) · [roadmap](docs/roadmap.md)
+Documentação: [arquitetura](docs/architecture.md) · [modelo de domínio](docs/domain-model.md) · [editor](docs/editor.md) · [roadmap](docs/roadmap.md)
 
 ## Pré-requisitos (Ubuntu 24.04)
 

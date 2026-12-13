@@ -11,6 +11,10 @@ export function createId(): Id {
 export const mmSchema = z.number();
 export const positiveMmSchema = z.number().positive();
 
+/** Ponto no documento, em mm. */
+export const pointSchema = z.object({ x: mmSchema, y: mmSchema });
+export type Point = z.infer<typeof pointSchema>;
+
 export const opacitySchema = z.number().min(0).max(1);
 
 /**

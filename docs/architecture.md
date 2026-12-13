@@ -46,13 +46,15 @@ desktop/
       ui/                Peças genéricas: IconButton (com tooltip), Panel
       layout/            TopBar, StatusBar
     features/
-      editor/            EditorScreen: composição da tela do editor
+      editor/            EditorScreen, controles de zoom, leitura do cursor
+        canvas/          Stage Konva, grade, barra de escala, pan/zoom (ver editor.md)
+        viewport/        matemática pura: documento ↔ tela, zoom, grade adaptativa
       properties/        Painel de propriedades
       layers/            Painel de camadas
     domain/              TS puro (ver domain-model.md)
       units/             mm, conversão m/cm/mm, formatação e leitura de medidas
       model/             esquemas Zod: documento, camadas, elementos
-    stores/              uiStore (estado de interface, não salvo no projeto)
+    stores/              documentStore, viewportStore, uiStore (ver editor.md)
     styles/              global.css: Tailwind + tokens de tema
     test/                setup do Vitest (jest-dom, cleanup)
   src-tauri/

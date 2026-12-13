@@ -7,7 +7,8 @@ Tauri 2 (Rust): janela, plugins (dialog, fs com escopo em $APPDATA, sql)
  └─ WebView: React + TS
      UI (features/*) → stores (Zustand) → domain (TS puro)
                     └→ portas (interfaces) → infrastructure (SQLite, arquivos, cliente de IA)
-Serviço de IA (Fase 5+): Python/FastAPI em localhost, com token, opcional.
+Serviço de visão (Fase 5): Python/FastAPI em 127.0.0.1, com token, opcional; o Rust inicia e faz a ponte
+(ver vision.md).
 ```
 
 ### Regras de dependência
@@ -63,6 +64,7 @@ desktop/
       layers/            Painel de camadas
       furniture/         Painel do catálogo de móveis (busca, categorias, miniaturas)
       export/            Exportar imagem: diálogo, prévia, renderização fora da tela (ver export.md)
+      assistant/         Painel Assistente: estado do serviço de visão (ver vision.md)
       projects/          Tela inicial, diálogos de projeto, ações (abrir, salvar, duplicar…) e cabeçalho do editor
     domain/              TS puro (ver domain-model.md)
       units/             mm, conversão m/cm/mm, formatação e leitura de medidas
@@ -85,10 +87,13 @@ desktop/
     test/                setup do Vitest e utilitários de renderização
   e2e/                   testes de ponta a ponta (Playwright) — ver "Testes" abaixo
   src-tauri/
-    src/                 lib.rs (inicialização), commands.rs (API para a interface), export.rs (exportar imagem: diálogo nativo e gravação), store.rs (SQLite e
-                         arquivos), validate.rs (validação de entradas), error.rs, ipc_tests.rs
+    src/                 lib.rs (inicialização), commands.rs (API para a interface), store.rs (SQLite e
+                         arquivos), validate.rs (validação de entradas), export.rs (exportar imagem:
+                         diálogo nativo e gravação), vision.rs (serviço de visão), error.rs, ipc_tests.rs
     migrations/          SQL das migrações do banco
-    capabilities/        permissões da janela: core:default, fechar a janela (destroy) e os 12 comandos do app
+    capabilities/        permissões da janela: core:default, fechar a janela (destroy) e os 16 comandos do app
+services/
+  vision/                serviço local de visão (Python/FastAPI + OpenCV) — ver vision.md
 docs/
 ```
 
@@ -100,6 +105,7 @@ docs/
 | Ponta a ponta              | Playwright + Chromium                                     | `desktop/e2e/`                                    | `npm run test:e2e`                           |
 | Contrato do repositório    | Vitest                                                    | `src/infrastructure/projectRepositoryContract.ts` | dentro de `npm run test`                     |
 | Processo nativo            | `cargo test` (inclui o IPC com runtime simulado do Tauri) | `src-tauri/src/*.rs`                              | `npm run check:rust` (fmt + clippy + testes) |
+| Serviço de visão           | pytest                                                    | `services/vision/tests/`                          | `npm run vision:test`                        |
 
 Os de ponta a ponta cobrem o que o jsdom não alcança: canvas Konva, gestos de mouse e teclado. Rodam contra o
 servidor de desenvolvimento (reaproveitam o `npm run dev` se estiver aberto). O `@playwright/test` está fixado em

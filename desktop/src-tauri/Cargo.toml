@@ -23,6 +23,7 @@ thiserror = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 tempfile = "3"
 tauri-plugin-dialog = "2"
+ureq = { version = "3", default-features = false }
 
 [dev-dependencies]
 # Runtime simulado: testa os comandos passando pelo IPC real (nomes de argumentos, corpo binário).

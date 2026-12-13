@@ -5,6 +5,7 @@ import {
   MousePointer2,
   Ruler,
   Sofa,
+  Sparkles,
   SquareDashed,
 } from 'lucide-react';
 import { IconButton } from '@/components/ui/IconButton';
@@ -25,6 +26,7 @@ const TOOLS: { tool: Tool; label: string; icon: typeof MousePointer2 }[] = [
 /** Barra de ferramentas à esquerda. Cada ferramenta entra quando estiver implementada. */
 export function ToolRail() {
   const active = useUiStore((s) => s.tool);
+  const assistantOpen = useUiStore((s) => s.isAssistantOpen);
   return (
     <nav
       aria-label="Ferramentas"
@@ -44,6 +46,15 @@ export function ToolRail() {
       ))}
       <div className="my-1 h-px w-6 bg-line" aria-hidden />
       <ImportImageButton />
+      <IconButton
+        label="Assistente"
+        icon={Sparkles}
+        tooltipSide="right"
+        pressed={assistantOpen}
+        onClick={() => {
+          useUiStore.getState().setAssistantOpen(!assistantOpen);
+        }}
+      />
     </nav>
   );
 }

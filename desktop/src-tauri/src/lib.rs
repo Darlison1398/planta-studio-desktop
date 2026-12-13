@@ -5,6 +5,7 @@ mod export;
 mod ipc_tests;
 mod store;
 mod validate;
+mod vision;
 
 use std::sync::Mutex;
 
@@ -26,6 +27,7 @@ pub fn run() {
                 Err(error) => eprintln!("[planta-studio] manutenção diária falhou: {error}"),
             }
             app.manage(Mutex::new(store));
+            app.manage(vision::VisionState::new(vision::default_launch()));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -42,7 +44,16 @@ pub fn run() {
             commands::import_asset,
             commands::read_asset,
             export::export_image,
+            vision::vision_status,
+            vision::vision_start,
+            vision::vision_stop,
         ])
-        .run(tauri::generate_context!())
-        .expect("falha ao iniciar o Planta Studio");
+        .build(tauri::generate_context!())
+        .expect("falha ao iniciar o Planta Studio")
+        .run(|app, event| {
+            // Ao sair, encerra o serviço de visão (ele também sai sozinho se o stdin fechar).
+            if let tauri::RunEvent::Exit = event {
+                app.state::<vision::VisionState>().stop();
+            }
+        });
 }

@@ -11,6 +11,9 @@ interface UiState {
   toggleKeepAspectRatio: () => void;
   isShortcutsOpen: boolean;
   setShortcutsOpen: (open: boolean) => void;
+  /** Painel do assistente de visão (docs/vision.md). */
+  isAssistantOpen: boolean;
+  setAssistantOpen: (open: boolean) => void;
   /** Ferramenta ativa no canvas. */
   tool: Tool;
   setTool: (tool: Tool) => void;
@@ -31,6 +34,10 @@ export const useUiStore = create<UiState>()((set) => ({
   isShortcutsOpen: false,
   setShortcutsOpen: (open) => {
     set({ isShortcutsOpen: open });
+  },
+  isAssistantOpen: false,
+  setAssistantOpen: (open) => {
+    set({ isAssistantOpen: open });
   },
   tool: 'select',
   setTool: (tool) => {

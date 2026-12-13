@@ -2,6 +2,7 @@ import { StatusBar } from '@/components/layout/StatusBar';
 import { TopBar } from '@/components/layout/TopBar';
 import { ProjectHeader } from '@/features/projects/ProjectHeader';
 import { LayersPanel } from '@/features/layers/LayersPanel';
+import { AssistantPanel } from '@/features/assistant/AssistantPanel';
 import { FurnitureCatalog } from '@/features/furniture/FurnitureCatalog';
 import { PropertiesPanel } from '@/features/properties/PropertiesPanel';
 import { useUiStore } from '@/stores/uiStore';
@@ -22,6 +23,7 @@ import { ZoomControls } from './ZoomControls';
 export function EditorScreen() {
   const isInspectorOpen = useUiStore((s) => s.isInspectorOpen);
   const tool = useUiStore((s) => s.tool);
+  const isAssistantOpen = useUiStore((s) => s.isAssistantOpen);
   useEditorShortcuts();
 
   return (
@@ -37,7 +39,7 @@ export function EditorScreen() {
         <ToolRail />
         <main aria-label="Área de desenho" className="relative min-w-0 flex-1 bg-canvas">
           <EditorCanvas />
-          {tool === 'furniture' && <FurnitureCatalog />}
+          {tool === 'furniture' ? <FurnitureCatalog /> : isAssistantOpen && <AssistantPanel />}
           {tool === 'calibrate' && <CalibrationBar />}
         </main>
         {isInspectorOpen && (

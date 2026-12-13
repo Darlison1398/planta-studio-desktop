@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permissões da janela principal: núcleo do Tauri, fechar a janela depois de salvar (core:window:allow-destroy) os comandos de persistência do app (lista fechada; ver src/commands.rs) e export_image (o Rust abre o diálogo Salvar como e grava só PNG/JPEG; ver src/export.rs). Sem acesso livre a arquivos nem a SQL; o plugin de diálogo não tem permissões na janela.",
+  "description": "Permissões da janela principal: núcleo do Tauri, fechar a janela depois de salvar (core:window:allow-destroy) os comandos de persistência do app (lista fechada; ver src/commands.rs) e export_image (o Rust abre o diálogo Salvar como e grava só PNG/JPEG; ver src/export.rs). vision_status/start/stop (serviço local de visão com comando fixo; ver src/vision.rs). Sem acesso livre a arquivos nem a SQL; o plugin de diálogo não tem permissões na janela.",
   "windows": ["main"],
   "permissions": [
     "core:default",
@@ -18,6 +18,9 @@
     "allow-list-assets",
     "allow-import-asset",
     "allow-read-asset",
-    "allow-export-image"
+    "allow-export-image",
+    "allow-vision-status",
+    "allow-vision-start",
+    "allow-vision-stop"
   ]
 }

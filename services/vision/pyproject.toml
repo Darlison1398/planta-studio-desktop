@@ -1,0 +1,27 @@
+[project]
+name = "planta-vision"
+version = "0.1.0"
+description = "Serviço local de visão do Planta Studio (OpenCV). Só escuta em 127.0.0.1, com token."
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.115,<1",
+  "uvicorn>=0.30,<1",
+  "pydantic>=2.7,<3",
+  "numpy>=2,<3",
+  "opencv-python-headless>=4.10,<5",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "httpx>=0.27,<1"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["planta_vision"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Depreciação interna do TestClient (starlette ↔ httpx), fora do nosso código.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient`"]

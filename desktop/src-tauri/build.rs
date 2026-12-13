@@ -14,6 +14,9 @@ const COMMANDS: &[&str] = &[
     "import_asset",
     "read_asset",
     "export_image",
+    "vision_status",
+    "vision_start",
+    "vision_stop",
 ];
 
 fn main() {

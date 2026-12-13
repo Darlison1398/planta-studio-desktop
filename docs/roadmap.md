@@ -40,6 +40,14 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 
 ## Fases seguintes
 
-- Fase 5 — Serviço Python/FastAPI, OpenCV, avaliação do SAM 2 com imagens reais
+## Fase 5 — Serviço local de visão (ver vision.md)
+
+- [x] 5.1 Serviço FastAPI mínimo, setup do ambiente, Rust inicia/para com token, painel Assistente
+- [ ] 5.2 Detecção de paredes (OpenCV) com testes sintéticos e métricas
+- [ ] 5.3 Revisão das sugestões no editor (tracejadas, aceitar/descartar, um Ctrl+Z)
+- [ ] 5.4 Avaliação do SAM 2 com plantas reais (relatório; download só com autorização)
+
+## Fases seguintes
+
 - Fase 6 — Remoção de objetos (LaMa), adaptadores de IA generativa
 - Fase 7 — Visualização 3D (Three.js), apresentações, exportações avançadas

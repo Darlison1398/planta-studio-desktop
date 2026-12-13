@@ -17,7 +17,9 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "test:e2e": "playwright test",
     "test:rust": "cd src-tauri && cargo test --lib",
-    "check:rust": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --lib"
+    "check:rust": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --lib",
+    "vision:setup": "bash ../services/vision/setup.sh",
+    "vision:test": "cd ../services/vision && .venv/bin/python -m pytest -q"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

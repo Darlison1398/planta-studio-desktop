@@ -26,3 +26,33 @@ export function describeElements(elements: readonly Element[]): string {
   if (elements.length === 1) return elements[0]?.name ?? 'elemento';
   return `${String(elements.length)} elementos`;
 }
+
+/** Retângulo que envolve os elementos indicados (todos, se omitido); null se não houver nenhum. */
+export function contentBounds(doc: ProjectDocument, ids?: readonly Id[]): Rect | null {
+  const elements = (ids ?? Object.keys(doc.elements))
+    .map((id) => doc.elements[id])
+    .filter((e): e is Element => !!e && e.visible);
+  if (elements.length === 0) return null;
+  const rects = elements.map(elementBounds);
+  const minX = Math.min(...rects.map((r) => r.x));
+  const minY = Math.min(...rects.map((r) => r.y));
+  const maxX = Math.max(...rects.map((r) => r.x + r.width));
+  const maxY = Math.max(...rects.map((r) => r.y + r.height));
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+/** Todos os elementos selecionáveis, do fundo para o topo. */
+export function allSelectable(doc: ProjectDocument): Id[] {
+  return doc.layers.flatMap((l) => l.elementIds).filter((id) => isSelectable(doc, id));
+}
+
+/** Se algum dos elementos pode ir uma posição para frente (+1) ou para trás (-1) na sua camada. */
+export function canReorder(doc: ProjectDocument, ids: readonly Id[], direction: 1 | -1): boolean {
+  return ids.some((id) => {
+    const element = doc.elements[id];
+    const layer = element && doc.layers.find((l) => l.id === element.layerId);
+    if (!layer) return false;
+    const index = layer.elementIds.indexOf(id);
+    return direction === 1 ? index < layer.elementIds.length - 1 : index > 0;
+  });
+}

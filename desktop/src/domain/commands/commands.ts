@@ -3,6 +3,8 @@ import type { Element, ImageElement } from '../model/elements';
 import {
   addElement,
   addLayerOnTop,
+  insertElementAfter,
+  moveElementInLayer,
   moveLayer,
   removeElements,
   removeLayer,
@@ -12,7 +14,7 @@ import {
   updateSettings,
   type GeometryChange,
 } from '../model/operations';
-import type { Id } from '../model/primitives';
+import { createId, type Id, type Point } from '../model/primitives';
 
 /**
  * Tipos de operação do editor. Cada um vira uma entrada no histórico.
@@ -26,6 +28,8 @@ export type CommandType =
   | 'ElementRemoved'
   | 'ElementRenamed'
   | 'ElementOpacityChanged'
+  | 'ElementDuplicated'
+  | 'ElementReordered'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -167,6 +171,55 @@ export function settingsChanged(patch: Partial<DocumentSettings>, label: string)
     label,
     run: (draft) => {
       updateSettings(draft, patch);
+    },
+  };
+}
+
+/**
+ * Duplica elementos posicionáveis, deslocando as cópias por `offset` (mm). Cada cópia fica logo
+ * acima do original, na mesma camada. Os ids das cópias são gerados aqui (não em `run`) e
+ * devolvidos, para que quem chamou possa selecioná-las.
+ */
+export function elementsDuplicated(
+  elements: readonly ImageElement[],
+  offset: Point,
+  subject: string,
+): { command: Command; copyIds: Id[] } {
+  const copies = elements.map((original) => ({
+    originalId: original.id,
+    copy: {
+      ...original,
+      id: createId(),
+      name: `${original.name ?? 'elemento'} (cópia)`.slice(0, 200),
+      transform: {
+        ...original.transform,
+        x: original.transform.x + offset.x,
+        y: original.transform.y + offset.y,
+      },
+    },
+  }));
+  return {
+    copyIds: copies.map((c) => c.copy.id),
+    command: {
+      type: 'ElementDuplicated',
+      label: `Duplicar ${subject}`,
+      run: (draft) => {
+        for (const { originalId, copy } of copies) insertElementAfter(draft, copy, originalId);
+      },
+    },
+  };
+}
+
+/** Traz para frente (+1) ou envia para trás (-1) uma posição, dentro de cada camada. */
+export function elementsReordered(ids: readonly Id[], direction: 1 | -1, subject: string): Command {
+  return {
+    type: 'ElementReordered',
+    label: `${direction === 1 ? 'Trazer para frente' : 'Enviar para trás'} ${subject}`,
+    run: (draft) => {
+      // Ordem de processamento evita que um selecionado "pule" outro selecionado.
+      const order = draft.layers.flatMap((l) => l.elementIds).filter((id) => ids.includes(id));
+      if (direction === 1) order.reverse();
+      for (const id of order) moveElementInLayer(draft, id, direction);
     },
   };
 }

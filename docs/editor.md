@@ -44,6 +44,8 @@ A grade exibida é só referência visual; o passo de encaixe é `settings.gridM
 | Redimensionar | Alças laterais e de canto (cantos mantêm a proporção; Shift alterna) |
 | Girar | Alça acima da seleção; encaixa a cada 45° (tolerância de 5°) |
 | Apagar | Delete ou Backspace |
+| Duplicar | Ctrl+D (a cópia fica um passo da grade adiante e é selecionada) |
+| Deslocar | Setas: um passo da grade (10 mm sem encaixe); Shift+setas: 10× |
 
 Regras:
 
@@ -59,6 +61,34 @@ Regras:
 - O Konva redimensiona via escala; ao soltar, a escala vira largura/altura reais em mm e volta a 1.
 - Ângulos são guardados em [0°, 360°), arredondados a 0,000001°.
 - O pan (Espaço/botão do meio) é tratado na fase de captura e não chega ao Konva, então nunca move nem seleciona.
+
+## Ações, atalhos e menu de contexto
+
+Todas as ações de teclado ficam num **registro único** (`features/editor/shortcuts/actions.ts`): nome, grupo,
+teclas, `run` e `isEnabled`. Desse registro saem:
+
+- o **teclado** — um único ouvinte (`useEditorShortcuts`); ignorado dentro de campos de texto; ação indisponível
+  não faz nada; só ações marcadas com `repeat` repetem ao segurar a tecla;
+- o **menu de contexto** do canvas (botão direito) — com seleção: Duplicar, Apagar, Trazer para frente, Enviar
+  para trás, Enquadrar seleção, Selecionar tudo; sem seleção: Selecionar tudo, Enquadrar tudo, Zoom 100%,
+  Desfazer, Refazer. Botão direito sobre um elemento não selecionado o seleciona; sobre o vazio, limpa a seleção;
+- a **janela de atalhos** (tecla `?` ou ícone de teclado na barra superior), que também lista os gestos de mouse.
+
+Teclas: letras e números usam a posição física (`code`), então Ctrl+Z funciona em qualquer layout; símbolos
+(`?`, `[`, `]`, `=`, `-`) usam o caractere (`key`).
+
+| Grupo | Ação | Atalho |
+|---|---|---|
+| Edição | Desfazer / Refazer | Ctrl+Z / Ctrl+Shift+Z ou Ctrl+Y |
+| | Duplicar | Ctrl+D |
+| | Apagar | Delete ou Backspace |
+| | Deslocar um passo da grade (Shift: 10×) | Setas |
+| Seleção | Selecionar tudo / Limpar | Ctrl+A / Esc |
+| Organização | Trazer para frente / Enviar para trás (dentro da camada) | Ctrl+] / Ctrl+[ |
+| Visualização | Aumentar / Diminuir zoom | Ctrl+= / Ctrl+− |
+| | Zoom 100% com a origem no centro | Ctrl+0 |
+| | Enquadrar tudo / Enquadrar seleção | Shift+1 / Shift+2 |
+| Ajuda | Atalhos de teclado | ? |
 
 ## Painéis
 
@@ -115,14 +145,7 @@ Fluxo (`features/image-import/`):
 - Assets (imagens decodificadas) não entram no histórico: desfazer uma importação remove a camada e o elemento,
   mas a imagem continua em memória para o refazer funcionar.
 
-| Atalho | Ação |
-|---|---|
-| Ctrl+Z | Desfazer |
-| Ctrl+Shift+Z ou Ctrl+Y | Refazer |
-| Delete / Backspace | Apagar seleção |
-| Esc | Limpar seleção |
-
-Os atalhos usam a posição da tecla (funcionam em qualquer layout) e são ignorados dentro de campos de texto.
+Atalhos: Ctrl+Z desfaz; Ctrl+Shift+Z ou Ctrl+Y refaz (ver "Ações, atalhos e menu de contexto").
 
 ## Stores
 

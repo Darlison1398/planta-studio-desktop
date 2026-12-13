@@ -1,0 +1,221 @@
+import { allSelectable, contentBounds } from '@/domain/model/queries';
+import { useDocumentStore } from '@/stores/documentStore';
+import { useSelectionStore } from '@/stores/selectionStore';
+import { useUiStore } from '@/stores/uiStore';
+import { useViewportStore } from '@/stores/viewportStore';
+import {
+  canReorderSelection,
+  deleteSelection,
+  duplicateSelection,
+  nudgeSelection,
+  reorderSelection,
+} from '../selection/editSelection';
+import { getSelection } from '../selection/useSelection';
+import { MAX_SCALE, MIN_SCALE } from '../viewport/viewport';
+import { formatCombo, type KeyCombo, type KeyEventLike } from './keys';
+
+export type ActionGroup = 'Edição' | 'Seleção' | 'Organização' | 'Visualização' | 'Ajuda';
+
+/**
+ * Ação do editor: a mesma definição alimenta o teclado, o menu de contexto e a
+ * janela de atalhos. `run` recebe o evento de teclado quando vem do teclado.
+ */
+export interface EditorAction {
+  id: string;
+  label: string;
+  group: ActionGroup;
+  keys: KeyCombo[];
+  /** Texto do atalho quando a lista de teclas não se resume bem (ex.: setas). */
+  keysLabel?: string;
+  run: (event?: KeyEventLike) => void;
+  isEnabled?: () => boolean;
+  /** Aceita repetição ao segurar a tecla. */
+  repeat?: boolean;
+}
+
+const hasSelection = () => getSelection().length > 0;
+const doc = () => useDocumentStore.getState().document;
+const viewport = () => useViewportStore.getState();
+
+const ARROWS: Record<string, [-1 | 0 | 1, -1 | 0 | 1]> = {
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+};
+
+export const editorActions: EditorAction[] = [
+  {
+    id: 'undo',
+    label: 'Desfazer',
+    group: 'Edição',
+    keys: [{ code: 'KeyZ', ctrl: true }],
+    run: () => {
+      useDocumentStore.getState().undo();
+    },
+    isEnabled: () => useDocumentStore.getState().past.length > 0,
+    repeat: true,
+  },
+  {
+    id: 'redo',
+    label: 'Refazer',
+    group: 'Edição',
+    keys: [
+      { code: 'KeyZ', ctrl: true, shift: true },
+      { code: 'KeyY', ctrl: true },
+    ],
+    run: () => {
+      useDocumentStore.getState().redo();
+    },
+    isEnabled: () => useDocumentStore.getState().future.length > 0,
+    repeat: true,
+  },
+  {
+    id: 'duplicate',
+    label: 'Duplicar',
+    group: 'Edição',
+    keys: [{ code: 'KeyD', ctrl: true }],
+    run: duplicateSelection,
+    isEnabled: hasSelection,
+  },
+  {
+    id: 'delete',
+    label: 'Apagar',
+    group: 'Edição',
+    keys: [{ key: 'Delete' }, { key: 'Backspace' }],
+    run: deleteSelection,
+    isEnabled: hasSelection,
+  },
+  {
+    id: 'nudge',
+    label: 'Deslocar um passo da grade (Shift: 10×)',
+    group: 'Edição',
+    keys: Object.keys(ARROWS).map((code) => ({ code, shift: 'any' as const })),
+    keysLabel: '↑ ↓ ← →',
+    run: (event) => {
+      const direction = event && ARROWS[event.code];
+      if (direction) nudgeSelection(direction[0], direction[1], event.shiftKey);
+    },
+    isEnabled: hasSelection,
+    repeat: true,
+  },
+  {
+    id: 'select-all',
+    label: 'Selecionar tudo',
+    group: 'Seleção',
+    keys: [{ code: 'KeyA', ctrl: true }],
+    run: () => {
+      useSelectionStore.getState().setSelection(allSelectable(doc()));
+    },
+  },
+  {
+    id: 'clear-selection',
+    label: 'Limpar seleção',
+    group: 'Seleção',
+    keys: [{ key: 'Escape' }],
+    run: () => {
+      useSelectionStore.getState().clear();
+    },
+    isEnabled: hasSelection,
+  },
+  {
+    id: 'bring-forward',
+    label: 'Trazer para frente',
+    group: 'Organização',
+    keys: [{ key: ']', ctrl: true, shift: 'any' }],
+    run: () => {
+      reorderSelection(1);
+    },
+    isEnabled: () => canReorderSelection(1),
+  },
+  {
+    id: 'send-backward',
+    label: 'Enviar para trás',
+    group: 'Organização',
+    keys: [{ key: '[', ctrl: true, shift: 'any' }],
+    run: () => {
+      reorderSelection(-1);
+    },
+    isEnabled: () => canReorderSelection(-1),
+  },
+  {
+    id: 'zoom-in',
+    label: 'Aumentar zoom',
+    group: 'Visualização',
+    keys: [
+      { key: '=', ctrl: true, shift: 'any' },
+      { key: '+', ctrl: true, shift: 'any' },
+    ],
+    run: () => {
+      viewport().zoomStep(1);
+    },
+    isEnabled: () => viewport().viewport.scale < MAX_SCALE,
+    repeat: true,
+  },
+  {
+    id: 'zoom-out',
+    label: 'Diminuir zoom',
+    group: 'Visualização',
+    keys: [{ key: '-', ctrl: true }],
+    run: () => {
+      viewport().zoomStep(-1);
+    },
+    isEnabled: () => viewport().viewport.scale > MIN_SCALE,
+    repeat: true,
+  },
+  {
+    id: 'zoom-reset',
+    label: 'Zoom 100% com a origem no centro',
+    group: 'Visualização',
+    keys: [{ code: 'Digit0', ctrl: true }],
+    run: () => {
+      viewport().resetView();
+    },
+  },
+  {
+    id: 'fit-all',
+    label: 'Enquadrar tudo',
+    group: 'Visualização',
+    keys: [{ code: 'Digit1', shift: true }],
+    run: () => {
+      const bounds = contentBounds(doc());
+      if (bounds) viewport().fitRect(bounds);
+      else viewport().resetView();
+    },
+  },
+  {
+    id: 'fit-selection',
+    label: 'Enquadrar seleção',
+    group: 'Visualização',
+    keys: [{ code: 'Digit2', shift: true }],
+    run: () => {
+      const bounds = contentBounds(doc(), getSelection());
+      if (bounds) viewport().fitRect(bounds);
+    },
+    isEnabled: hasSelection,
+  },
+  {
+    id: 'shortcuts',
+    label: 'Atalhos de teclado',
+    group: 'Ajuda',
+    keys: [{ key: '?', shift: 'any' }],
+    run: () => {
+      useUiStore.getState().setShortcutsOpen(true);
+    },
+  },
+];
+
+export function getAction(id: string): EditorAction {
+  const action = editorActions.find((a) => a.id === id);
+  if (!action) throw new Error(`Ação desconhecida: ${id}`);
+  return action;
+}
+
+export function isActionEnabled(action: EditorAction): boolean {
+  return action.isEnabled?.() ?? true;
+}
+
+/** Texto do atalho para menus e ajuda: "Ctrl+Shift+Z / Ctrl+Y". */
+export function shortcutText(action: EditorAction): string {
+  return action.keysLabel ?? action.keys.map(formatCombo).join(' / ');
+}

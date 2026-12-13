@@ -1,4 +1,4 @@
-import { PanelRight } from 'lucide-react';
+import { Keyboard, PanelRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { IconButton } from '@/components/ui/IconButton';
 import { useUiStore } from '@/stores/uiStore';
@@ -7,6 +7,7 @@ import { useUiStore } from '@/stores/uiStore';
 export function TopBar({ children }: { children?: ReactNode }) {
   const isInspectorOpen = useUiStore((s) => s.isInspectorOpen);
   const toggleInspector = useUiStore((s) => s.toggleInspector);
+  const setShortcutsOpen = useUiStore((s) => s.setShortcutsOpen);
 
   return (
     <header className="flex h-10 items-center justify-between border-b border-line bg-panel px-3">
@@ -14,12 +15,21 @@ export function TopBar({ children }: { children?: ReactNode }) {
         <span className="font-semibold">Planta Studio</span>
         {children}
       </div>
-      <IconButton
-        label={isInspectorOpen ? 'Ocultar painel lateral' : 'Mostrar painel lateral'}
-        icon={PanelRight}
-        pressed={isInspectorOpen}
-        onClick={toggleInspector}
-      />
+      <div className="flex items-center gap-1">
+        <IconButton
+          label="Atalhos de teclado (?)"
+          icon={Keyboard}
+          onClick={() => {
+            setShortcutsOpen(true);
+          }}
+        />
+        <IconButton
+          label={isInspectorOpen ? 'Ocultar painel lateral' : 'Mostrar painel lateral'}
+          icon={PanelRight}
+          pressed={isInspectorOpen}
+          onClick={toggleInspector}
+        />
+      </div>
     </header>
   );
 }

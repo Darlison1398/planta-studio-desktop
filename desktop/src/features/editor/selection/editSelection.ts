@@ -1,7 +1,12 @@
-import { elementsGeometryChanged, elementsRemoved } from '@/domain/commands/commands';
+import {
+  elementsDuplicated,
+  elementsGeometryChanged,
+  elementsRemoved,
+  elementsReordered,
+} from '@/domain/commands/commands';
 import type { Element } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
-import { describeElements } from '@/domain/model/queries';
+import { canReorder, describeElements } from '@/domain/model/queries';
 import { roundMm } from '@/domain/units/length';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useSelectionStore } from '@/stores/selectionStore';
@@ -53,4 +58,59 @@ export function deleteSelection() {
   const elements = ids.map((id) => document.elements[id]).filter((e): e is Element => !!e);
   execute(elementsRemoved(ids, describeElements(elements)));
   useSelectionStore.getState().clear();
+}
+
+function selectedElements(): Element[] {
+  const { elements } = useDocumentStore.getState().document;
+  return getSelection()
+    .map((id) => elements[id])
+    .filter((e): e is Element => !!e);
+}
+
+/** Duplica a seleção deslocada um passo da grade e seleciona as cópias. */
+export function duplicateSelection() {
+  const elements = selectedElements();
+  if (elements.length === 0) return;
+  const { document, execute } = useDocumentStore.getState();
+  const step = document.settings.gridMm;
+  const { command, copyIds } = elementsDuplicated(
+    elements,
+    { x: step, y: step },
+    describeElements(elements),
+  );
+  execute(command);
+  useSelectionStore.getState().setSelection(copyIds);
+}
+
+/** Desloca a seleção: um passo da grade (10 mm sem encaixe); `far` multiplica por 10. */
+export function nudgeSelection(dx: -1 | 0 | 1, dy: -1 | 0 | 1, far: boolean) {
+  const elements = selectedElements();
+  if (elements.length === 0) return;
+  const { settings } = useDocumentStore.getState().document;
+  const step = (settings.snapToGrid ? settings.gridMm : 10) * (far ? 10 : 1);
+  commitGeometry(
+    'ElementMoved',
+    elements.map((el) => ({
+      id: el.id,
+      transform: { ...el.transform, x: el.transform.x + dx * step, y: el.transform.y + dy * step },
+      widthMm: el.widthMm,
+      heightMm: el.heightMm,
+    })),
+  );
+}
+
+export function canReorderSelection(direction: 1 | -1): boolean {
+  return canReorder(useDocumentStore.getState().document, getSelection(), direction);
+}
+
+export function reorderSelection(direction: 1 | -1) {
+  const elements = selectedElements();
+  if (!canReorderSelection(direction)) return;
+  useDocumentStore.getState().execute(
+    elementsReordered(
+      elements.map((e) => e.id),
+      direction,
+      describeElements(elements),
+    ),
+  );
 }

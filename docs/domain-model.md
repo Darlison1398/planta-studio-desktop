@@ -45,7 +45,8 @@ Comuns a todos: `id`, `layerId`, `name?`, `visible`, `locked`.
 
 Alterações de um **rascunho** do documento: `addLayerOnTop`, `addElement`, `setElementGeometry`
 (posição, rotação e tamanho), `removeElements`, `updateLayer`, `moveLayer`, `removeLayer` (nunca a última),
-`updateElement` (nome, visibilidade, bloqueio, opacidade) e `updateSettings`. As de atualização validam o resultado
+`updateElement` (nome, visibilidade, bloqueio, opacidade), `updateSettings`, `insertElementAfter` (duplicar) e
+`moveElementInLayer` (ordem dentro da camada). As de atualização validam o resultado
 com o esquema Zod. Lançam erro em uso inválido
 (camada inexistente, id repetido). Nunca são chamadas sobre o estado real: rodam dentro de um comando.
 
@@ -54,13 +55,15 @@ com o esquema Zod. Lançam erro em uso inválido
 Um `Command` é uma alteração com nome: `{ type, label, run(rascunho) }`. Exemplo: `imageImported(camada, imagem)`
 → tipo `ImageImported`, rótulo "Importar planta.png". Outros: `elementsGeometryChanged` (`ElementMoved`,
 `ElementResized`, `ElementRotated` — "Mover 3 elementos"), `elementsRemoved`, `elementRenamed`,
-`elementOpacityChanged`, `layerRenamed`, `layerVisibilityChanged`, `layerLockChanged`, `layerMoved`, `layerRemoved` e
+`elementOpacityChanged`, `elementsDuplicated` (gera os ids das cópias fora de `run`, para quem chamou selecioná-las),
+`elementsReordered`, `layerRenamed`, `layerVisibilityChanged`, `layerLockChanged`, `layerMoved`, `layerRemoved` e
 `settingsChanged`. Um comando pode combinar várias operações e é desfeito
 como uma unidade. Os tipos crescem com as tarefas (`ElementMoved`… na 2.2, `WallCreated` na 4.1).
 
 ## Consultas (`model/queries.ts`)
 
-`isSelectable`, `selectableElementsInRect` (seleção por retângulo) e `describeElements` (texto dos rótulos).
+`isSelectable`, `selectableElementsInRect` (seleção por retângulo), `allSelectable`, `contentBounds`
+(enquadrar), `canReorder` e `describeElements` (texto dos rótulos).
 
 ## Geometria (`geometry/`)
 

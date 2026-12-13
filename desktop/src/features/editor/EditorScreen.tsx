@@ -6,8 +6,7 @@ import { useUiStore } from '@/stores/uiStore';
 import { EditorCanvas } from './canvas/EditorCanvas';
 import { ToolRail } from './ToolRail';
 import { UndoRedoButtons } from './UndoRedoButtons';
-import { useSelectionShortcuts } from './selection/useSelectionShortcuts';
-import { useUndoRedoShortcuts } from './useUndoRedoShortcuts';
+import { useEditorShortcuts } from './shortcuts/useEditorShortcuts';
 import { CursorReadout } from './CursorReadout';
 import { ZoomControls } from './ZoomControls';
 
@@ -17,8 +16,7 @@ import { ZoomControls } from './ZoomControls';
  */
 export function EditorScreen() {
   const isInspectorOpen = useUiStore((s) => s.isInspectorOpen);
-  useUndoRedoShortcuts();
-  useSelectionShortcuts();
+  useEditorShortcuts();
 
   return (
     <div className="grid h-full grid-rows-[auto_minmax(0,1fr)_auto]">

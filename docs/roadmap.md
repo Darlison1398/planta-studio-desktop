@@ -13,7 +13,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 2.1 Comandos com desfazer/refazer (histórico dentro da documentStore)
 - [x] 2.2 Seleção (clique e retângulo), mover, redimensionar, rotacionar, snap
 - [x] 2.3 Painel de camadas e painel de propriedades (entrada em m/cm)
-- [ ] 2.4 Atalhos de teclado e menu de contexto
+- [x] 2.4 Atalhos de teclado e menu de contexto
 
 ## Fase 3 — Persistência
 - [ ] 3.1 SQLite, migrações, repositório; tela inicial com operações de projeto

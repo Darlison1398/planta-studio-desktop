@@ -1,13 +1,36 @@
 import type Konva from 'konva';
 import { useEffect, useRef } from 'react';
+import type { KonvaEventObject } from 'konva/lib/Node';
 import { Stage } from 'react-konva';
+import { isSelectable } from '@/domain/model/queries';
+import { useDocumentStore } from '@/stores/documentStore';
+import { useSelectionStore } from '@/stores/selectionStore';
 import { useViewportStore } from '@/stores/viewportStore';
+import { getSelection } from '../selection/useSelection';
 import { useMarqueeSelection } from '../selection/useMarqueeSelection';
+import { CanvasContextMenu } from './CanvasContextMenu';
 import { ContentLayer } from './ContentLayer';
 import { GridLayer } from './GridLayer';
 import { InteractionLayer } from './InteractionLayer';
 import { ScaleBar } from './ScaleBar';
 import { usePanZoom } from './usePanZoom';
+
+/**
+ * Antes de o menu de contexto abrir: botão direito sobre um elemento não selecionado o seleciona;
+ * sobre o vazio, limpa a seleção; sobre as alças, mantém a seleção atual.
+ */
+function selectForContextMenu(e: KonvaEventObject<PointerEvent>) {
+  const stage = e.target.getStage();
+  if (e.target === stage) {
+    useSelectionStore.getState().clear();
+    return;
+  }
+  const id = e.target.id();
+  const doc = useDocumentStore.getState().document;
+  if (id in doc.elements && isSelectable(doc, id) && !getSelection().includes(id)) {
+    useSelectionStore.getState().setSelection([id]);
+  }
+}
 
 /**
  * Área de desenho (Konva). As camadas técnicas do Konva são fixas:
@@ -37,15 +60,22 @@ export function EditorCanvas() {
   }, []);
 
   return (
-    <div ref={containerRef} className="absolute inset-0 overflow-hidden">
-      {size && (
-        <Stage width={size.width} height={size.height} onPointerDown={onStagePointerDown}>
-          <GridLayer size={size} viewport={viewport} />
-          <ContentLayer ref={contentRef} viewport={viewport} />
-          <InteractionLayer contentRef={contentRef} viewport={viewport} marquee={marquee} />
-        </Stage>
-      )}
-      <ScaleBar />
-    </div>
+    <CanvasContextMenu>
+      <div ref={containerRef} className="absolute inset-0 overflow-hidden">
+        {size && (
+          <Stage
+            width={size.width}
+            height={size.height}
+            onPointerDown={onStagePointerDown}
+            onContextMenu={selectForContextMenu}
+          >
+            <GridLayer size={size} viewport={viewport} />
+            <ContentLayer ref={contentRef} viewport={viewport} />
+            <InteractionLayer contentRef={contentRef} viewport={viewport} marquee={marquee} />
+          </Stage>
+        )}
+        <ScaleBar />
+      </div>
+    </CanvasContextMenu>
   );
 }

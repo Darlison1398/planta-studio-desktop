@@ -130,3 +130,30 @@ export function updateSettings(doc: ProjectDocument, patch: Partial<DocumentSett
   if (!parsed.success) throw new Error(`Configuração inválida: ${parsed.error.message}`);
   doc.settings = parsed.data;
 }
+
+/** Insere um elemento novo logo acima de `afterId`, na mesma camada (usado ao duplicar). */
+export function insertElementAfter(doc: ProjectDocument, element: Element, afterId: Id): void {
+  if (element.id in doc.elements) throw new Error(`Elemento ${element.id} já existe`);
+  const layer = findLayer(doc, element.layerId);
+  const index = layer.elementIds.indexOf(afterId);
+  if (index === -1) throw new Error(`Elemento ${afterId} não está na camada ${layer.id}`);
+  layer.elementIds.splice(index + 1, 0, element.id);
+  doc.elements[element.id] = element;
+}
+
+/**
+ * Muda a ordem de um elemento dentro da sua camada: +1 traz uma posição para frente, -1 envia
+ * para trás. No limite da camada, não faz nada.
+ */
+export function moveElementInLayer(doc: ProjectDocument, id: Id, direction: 1 | -1): void {
+  const element = doc.elements[id];
+  if (!element) throw new Error(`Elemento ${id} não existe`);
+  const ids = findLayer(doc, element.layerId).elementIds;
+  const from = ids.indexOf(id);
+  const to = from + direction;
+  if (to < 0 || to >= ids.length) return;
+  const neighbor = ids[to];
+  if (neighbor === undefined) return;
+  ids[to] = id;
+  ids[from] = neighbor;
+}

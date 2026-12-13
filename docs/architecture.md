@@ -51,6 +51,7 @@ desktop/
         canvas/          Stage Konva, grade, conteúdo, barra de escala, pan/zoom (ver editor.md)
         viewport/        matemática pura: documento ↔ tela, zoom, grade adaptativa
         selection/       seleção (clique, retângulo), arraste com encaixe, registro das transformações
+        shortcuts/       registro de ações (teclado, menu de contexto, janela de atalhos)
       image-import/      Leitura, validação e importação de imagens
       properties/        Painel de propriedades (projeto, elemento)
       layers/            Painel de camadas

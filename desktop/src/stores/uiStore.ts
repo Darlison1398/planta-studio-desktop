@@ -9,6 +9,8 @@ interface UiState {
   /** Ao editar largura ou altura no painel, mantém a proporção do elemento. */
   keepAspectRatio: boolean;
   toggleKeepAspectRatio: () => void;
+  isShortcutsOpen: boolean;
+  setShortcutsOpen: (open: boolean) => void;
 }
 
 export const useUiStore = create<UiState>()((set) => ({
@@ -19,5 +21,9 @@ export const useUiStore = create<UiState>()((set) => ({
   keepAspectRatio: true,
   toggleKeepAspectRatio: () => {
     set((state) => ({ keepAspectRatio: !state.keepAspectRatio }));
+  },
+  isShortcutsOpen: false,
+  setShortcutsOpen: (open) => {
+    set({ isShortcutsOpen: open });
   },
 }));

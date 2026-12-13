@@ -12,6 +12,7 @@ sudo apt install python3-venv      # suporte a ambientes virtuais do Python (Ubu
 cd desktop
 npm run vision:setup               # cria services/vision/.venv e baixa ~100 MB (FastAPI, OpenCV…)
 npm run vision:test                # testes do serviço (pytest)
+npm run vision:bench               # qualidade da detecção em plantas sintéticas
 ```
 
 O primeiro `vision:setup` grava as versões instaladas em `services/vision/requirements.lock` (versionado);
@@ -41,6 +42,51 @@ frontend ── comandos Tauri (vision_status/start/stop) ──▶ Rust (src-ta
   com as últimas linhas do stderr.
 - Estados: `notInstalled` (sem `.venv`), `stopped`, `ready` (versões do serviço e do OpenCV), `error`
   (mensagem); no navegador e nos testes e2e, `unavailable`.
+
+## Detecção de paredes (5.2)
+
+`planta_vision/walls.py` — OpenCV clássico, só CPU (~35 ms numa planta de 1400 px):
+
+1. Tons de cinza (reduz se o lado maior passar de 4000 px) e binarização Otsu, ajustada pela
+   **sensibilidade** (0…1).
+2. **Espessura das paredes:** 2 × distância à borda nos pontos de crista da tinta, percentil 95 (as paredes
+   são os traços mais grossos).
+3. **Abertura com um disco** de 45% dessa espessura: some o que é mais fino (texto, cotas, móveis, linhas de
+   janela). Disco, não quadrado, para não apagar paredes inclinadas.
+4. **Barras horizontais e verticais** por aberturas com barras longas (2,5 × espessura); cada componente
+   vira um eixo, com espessura = área / comprimento. Com **só ortogonais** desligado, diagonais pelo
+   retângulo mínimo do que sobrou.
+5. **Pontas:** se caem dentro de uma barra perpendicular, vão para o eixo dela (cantos e T viram um nó só);
+   senão ficam na borda.
+6. **União de colineares:** vão vazio até 7 × espessura (porta) ou, se cruzado de ponta a ponta por traços
+   finos (símbolo de janela, olhado na imagem em cinza), até 20 ×. Vãos vazios largos (ex.: dois lados de
+   um corredor) ficam separados. **Unir vãos** desligado: nada é unido além de falhas pequenas.
+
+Saída em pixels da imagem original: segmentos (eixo + espessura) e a espessura estimada.
+
+**Rota** `POST /walls/detect?sensitivity=&orthogonal=&join_gaps=` com a imagem crua no corpo: até 30 MB e
+60 Mpx, formato conferido pelo OpenCV (415 se não for imagem), parâmetros validados (422).
+
+**Comando** `vision_detect_walls(projectId, assetId, params)`: o Rust lê a imagem do armazenamento do projeto
+(os bytes não passam pelo frontend), envia com o token (tempo máximo 120 s) e valida a resposta: até 5000
+segmentos, números finitos, coordenadas dentro da imagem (±10%), espessuras positivas. O frontend valida de
+novo (Zod, `TauriVisionService`).
+
+### Qualidade (plantas sintéticas)
+
+`tests/synth.py` gera plantas com 2–5 paredes internas mais finas que as externas, portas, janelas (vão com
+duas linhas finas), textos (alguns em negrito), cota, móveis com traço de 1–3 px, fundo cinza, sujeira,
+desfoque e JPEG 60%. A medida compara pontos a cada 2 px dos eixos: **precisão** (do detectado, quanto está
+sobre uma parede real) e **cobertura** (das paredes reais, quanto foi detectado), com tolerância de meia
+espessura + 3 px.
+
+`npm run vision:bench` (50 plantas): precisão média 0,999 (mín. 0,983), cobertura média 1,000 (mín.
+0,987), erro de espessura médio 9% (máx. 17%), 1,0 segmento por parede desenhada, ~35 ms. Os testes exigem
+precisão e cobertura ≥ 0,9 em 8 plantas, cantos a até 3 px, diagonal opcional, janela une e corredor não, e
+uma planta de 5000 px em menos de 6 s.
+
+**Limite importante:** sintéticas não substituem plantas reais (traços tracejados, hachuras, paredes
+desenhadas só com o contorno, fotos tortas ou com sombra). A avaliação com plantas reais é a 5.4.
 
 ## Painel Assistente
 

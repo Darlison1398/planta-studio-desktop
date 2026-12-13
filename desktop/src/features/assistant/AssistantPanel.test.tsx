@@ -19,6 +19,7 @@ function fakeService(initial: VisionStatus, afterStart: VisionStatus): VisionSer
       current = { state: 'stopped' };
       return Promise.resolve(current);
     },
+    detectWalls: () => Promise.reject(new Error('não usado aqui')),
   };
 }
 

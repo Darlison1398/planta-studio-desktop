@@ -17,6 +17,7 @@ const COMMANDS: &[&str] = &[
     "vision_status",
     "vision_start",
     "vision_stop",
+    "vision_detect_walls",
 ];
 
 fn main() {

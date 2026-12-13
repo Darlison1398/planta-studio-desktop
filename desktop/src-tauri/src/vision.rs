@@ -170,8 +170,7 @@ impl VisionState {
         self.status()
     }
 
-    /// Endereço e token do serviço rodando (para as próximas tarefas: detecção).
-    #[allow(dead_code)]
+    /// Endereço e token do serviço rodando.
     pub fn endpoint(&self) -> Option<(u16, String)> {
         let inner = self.lock();
         inner.running.as_ref().map(|r| (r.port, r.token.clone()))
@@ -318,6 +317,151 @@ fn parse_health(body: &str) -> Result<Health, String> {
     }
 }
 
+/* ---------- Detecção de paredes (tarefa 5.2) ---------- */
+
+const DETECT_TIMEOUT: Duration = Duration::from_secs(120);
+const MAX_RESPONSE_BYTES: u64 = 4 * 1024 * 1024;
+const MAX_SEGMENTS: usize = 5000;
+const MAX_IMAGE_SIDE: u32 = 100_000;
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct DetectParams {
+    pub sensitivity: f64,
+    pub orthogonal: bool,
+    pub join_gaps: bool,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+pub struct Segment {
+    pub x1: f64,
+    pub y1: f64,
+    pub x2: f64,
+    pub y2: f64,
+    pub thickness: f64,
+}
+
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct WallDetection {
+    pub width: u32,
+    pub height: u32,
+    pub wall_thickness_px: f64,
+    pub segments: Vec<Segment>,
+    pub elapsed_ms: u64,
+}
+
+impl DetectParams {
+    fn validate(&self) -> Result<(), String> {
+        if (0.0..=1.0).contains(&self.sensitivity) {
+            Ok(())
+        } else {
+            Err("Sensibilidade fora de 0…1".into())
+        }
+    }
+
+    fn query(&self) -> String {
+        format!(
+            "sensitivity={}&orthogonal={}&join_gaps={}",
+            self.sensitivity, self.orthogonal, self.join_gaps
+        )
+    }
+}
+
+/// Valida a resposta do serviço: tamanhos, quantidade e coordenadas finitas dentro da imagem.
+pub fn parse_detection(body: &str) -> Result<WallDetection, String> {
+    let bad = || "Resposta inesperada do serviço de visão".to_string();
+    let det: WallDetection = serde_json::from_str(body).map_err(|_| bad())?;
+    let (w, h) = (f64::from(det.width), f64::from(det.height));
+    let sane = det.width > 0
+        && det.height > 0
+        && det.width <= MAX_IMAGE_SIDE
+        && det.height <= MAX_IMAGE_SIDE
+        && det.segments.len() <= MAX_SEGMENTS
+        && det.wall_thickness_px.is_finite()
+        && det.wall_thickness_px >= 0.0
+        && det.segments.iter().all(|s| {
+            let xs_ok = [s.x1, s.x2]
+                .iter()
+                .all(|x| x.is_finite() && (-0.1 * w..=1.1 * w).contains(x));
+            let ys_ok = [s.y1, s.y2]
+                .iter()
+                .all(|y| y.is_finite() && (-0.1 * h..=1.1 * h).contains(y));
+            xs_ok
+                && ys_ok
+                && s.thickness.is_finite()
+                && s.thickness > 0.0
+                && s.thickness <= w.max(h)
+        });
+    if sane {
+        Ok(det)
+    } else {
+        Err(bad())
+    }
+}
+
+fn post_detect(
+    port: u16,
+    token: &str,
+    params: &DetectParams,
+    image: &[u8],
+) -> Result<WallDetection, String> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(DETECT_TIMEOUT))
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let mut response = agent
+        .post(format!(
+            "http://127.0.0.1:{port}/walls/detect?{}",
+            params.query()
+        ))
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Content-Type", "application/octet-stream")
+        .send(image)
+        .map_err(|e| format!("O serviço de visão não respondeu: {e}"))?;
+    let status = response.status().as_u16();
+    let body = response
+        .body_mut()
+        .with_config()
+        .limit(MAX_RESPONSE_BYTES)
+        .read_to_string()
+        .map_err(|e| format!("Resposta do serviço ilegível: {e}"))?;
+    if status != 200 {
+        // FastAPI: {"detail": "..."}; mostra a mensagem se for curta e legível.
+        let detail = serde_json::from_str::<serde_json::Value>(&body)
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(str::to_owned))
+            .filter(|d| d.len() <= 200);
+        return Err(
+            detail.unwrap_or_else(|| format!("O serviço de visão recusou a imagem ({status})"))
+        );
+    }
+    parse_detection(&body)
+}
+
+/// Detecta paredes numa imagem do projeto. O Rust lê os bytes do armazenamento (não vêm do
+/// frontend), envia ao serviço e valida a resposta.
+#[tauri::command(async)]
+pub fn vision_detect_walls(
+    vision: State<'_, VisionState>,
+    store: State<'_, crate::commands::StoreState>,
+    project_id: String,
+    asset_id: String,
+    params: DetectParams,
+) -> Result<WallDetection, String> {
+    params.validate()?;
+    let (port, token) = vision
+        .endpoint()
+        .ok_or("O serviço de visão não está rodando")?;
+    let image = store
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .read_asset(&project_id, &asset_id)
+        .map_err(|e| e.to_string())?;
+    post_detect(port, &token, &params, &image)
+}
+
 #[tauri::command(async)]
 pub fn vision_status(state: State<'_, VisionState>) -> VisionStatus {
     state.status()
@@ -435,6 +579,50 @@ srv.serve_forever()
             state.status()
         );
         assert_eq!(state.stop(), VisionStatus::Stopped);
+    }
+
+    #[test]
+    fn valida_deteccao() {
+        let ok = r#"{"width":100,"height":50,"wallThicknessPx":4,"elapsedMs":3,
+            "segments":[{"x1":1,"y1":2,"x2":90,"y2":2,"thickness":4}]}"#;
+        assert_eq!(parse_detection(ok).unwrap().segments.len(), 1);
+        let outside = ok.replace("\"x2\":90", "\"x2\":900");
+        assert!(parse_detection(&outside).is_err());
+        let zero = ok.replace("\"thickness\":4}", "\"thickness\":0}");
+        assert!(parse_detection(&zero).is_err());
+        assert!(parse_detection(&ok.replace("\"width\":100", "\"width\":0")).is_err());
+        assert!(parse_detection("[]").is_err());
+        let bad = DetectParams {
+            sensitivity: 2.0,
+            orthogonal: true,
+            join_gaps: true,
+        };
+        assert!(bad.validate().is_err());
+    }
+
+    /// Detecção pelo serviço real (exige `npm run vision:setup`): `cargo test -- --ignored`.
+    #[test]
+    #[ignore]
+    fn deteccao_real() {
+        let state = VisionState::new(default_launch());
+        assert!(matches!(state.start(), VisionStatus::Ready { .. }));
+        let (port, token) = state.endpoint().unwrap();
+        let png = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../e2e/fixtures/planta.png"
+        ))
+        .unwrap();
+        let params = DetectParams {
+            sensitivity: 0.5,
+            orthogonal: true,
+            join_gaps: true,
+        };
+        let det = post_detect(port, &token, &params, &png).unwrap();
+        assert_eq!((det.width, det.height), (600, 400));
+        assert!(!det.segments.is_empty());
+        let err = post_detect(port, &token, &params, b"nada").unwrap_err();
+        assert!(err.contains("Formato"), "{err}");
+        state.stop();
     }
 
     #[test]

@@ -1,6 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
 import { z } from 'zod';
-import type { VisionService, VisionStatus } from '@/domain/ports/VisionService';
+import {
+  VisionError,
+  type DetectWallsParams,
+  type VisionService,
+  type VisionStatus,
+  type WallDetection,
+} from '@/domain/ports/VisionService';
 
 const text = z.string().max(2000);
 const statusSchema = z.discriminatedUnion('state', [
@@ -9,6 +15,19 @@ const statusSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('ready'), version: text, opencv: text }),
   z.object({ state: z.literal('error'), message: text }),
 ]);
+
+const coord = z.number();
+export const detectionSchema = z.object({
+  width: z.number().int().positive().max(100_000),
+  height: z.number().int().positive().max(100_000),
+  wallThicknessPx: z.number().nonnegative(),
+  segments: z
+    .array(
+      z.object({ x1: coord, y1: coord, x2: coord, y2: coord, thickness: z.number().positive() }),
+    )
+    .max(5000),
+  elapsedMs: z.number().int().nonnegative(),
+});
 
 async function call(command: string): Promise<VisionStatus> {
   try {
@@ -31,5 +50,20 @@ export class TauriVisionService implements VisionService {
   }
   stop() {
     return call('vision_stop');
+  }
+  async detectWalls(
+    projectId: string,
+    assetId: string,
+    params: DetectWallsParams,
+  ): Promise<WallDetection> {
+    let raw: unknown;
+    try {
+      raw = await invoke('vision_detect_walls', { projectId, assetId, params });
+    } catch (error) {
+      throw new VisionError(typeof error === 'string' ? error : 'Falha ao detectar paredes');
+    }
+    const parsed = detectionSchema.safeParse(raw);
+    if (!parsed.success) throw new VisionError('Resposta inesperada do aplicativo (detecção)');
+    return parsed.data;
   }
 }

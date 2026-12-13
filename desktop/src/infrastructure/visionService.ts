@@ -1,5 +1,5 @@
 import { isTauri } from '@tauri-apps/api/core';
-import type { VisionService, VisionStatus } from '@/domain/ports/VisionService';
+import { VisionError, type VisionService, type VisionStatus } from '@/domain/ports/VisionService';
 import { TauriVisionService } from './tauri/TauriVisionService';
 
 const unavailable: VisionStatus = { state: 'unavailable' };
@@ -14,6 +14,9 @@ class UnavailableVisionService implements VisionService {
   }
   stop() {
     return Promise.resolve(unavailable);
+  }
+  detectWalls(): Promise<never> {
+    return Promise.reject(new VisionError('O assistente de visão funciona só no aplicativo'));
   }
 }
 

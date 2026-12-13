@@ -47,6 +47,7 @@ pub fn run() {
             vision::vision_status,
             vision::vision_start,
             vision::vision_stop,
+            vision::vision_detect_walls,
         ])
         .build(tauri::generate_context!())
         .expect("falha ao iniciar o Planta Studio")

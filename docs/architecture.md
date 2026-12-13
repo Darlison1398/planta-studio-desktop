@@ -41,12 +41,26 @@ Serviço de IA (Fase 5+): Python/FastAPI em localhost, com token, opcional.
 ```
 desktop/
   src/
-    app/          App raiz e integração com o runtime
-    styles/       CSS global
+    app/                 App raiz (providers) e integração com o runtime
+    components/
+      ui/                Peças genéricas: IconButton (com tooltip), Panel
+      layout/            TopBar, StatusBar
+    features/
+      editor/            EditorScreen: composição da tela do editor
+      properties/        Painel de propriedades
+      layers/            Painel de camadas
+    stores/              uiStore (estado de interface, não salvo no projeto)
+    styles/              global.css: Tailwind + tokens de tema
+    test/                setup do Vitest (jest-dom, cleanup)
   src-tauri/
-    src/          main.rs / lib.rs (sem comandos próprios ainda)
-    capabilities/ permissões da janela (apenas core:default)
+    src/                 main.rs / lib.rs (sem comandos próprios ainda)
+    capabilities/        permissões da janela (apenas core:default)
 docs/
 ```
 
-As pastas `features/`, `domain/`, `stores/` e `infrastructure/` serão criadas quando a primeira tarefa precisar delas.
+### Interface
+
+- **Tema:** as cores são variáveis CSS (`--ps-*`) mapeadas para classes Tailwind (`bg-panel`, `text-muted`, `border-line`…). Os componentes nunca usam cores fixas, e um tema claro só precisará redefinir as variáveis.
+- **Sem botões fictícios:** a barra de ferramentas recebe cada ferramenta só quando ela funciona. Painéis sem conteúdo mostram o estado real ("Nenhum elemento selecionado").
+
+As pastas `domain/` e `infrastructure/` serão criadas quando a primeira tarefa precisar delas.

@@ -1,5 +1,11 @@
 import type { ProjectDocument } from '../model/document';
 import type { Id, Point } from '../model/primitives';
+import {
+  dimensionEnds,
+  dimensionGeometry,
+  dimensions,
+  type DimensionGeometry,
+} from '../dimensions/dimensions';
 import { roomPolygon, rooms } from '../rooms/rooms';
 import { walls } from './geometry';
 import {
@@ -21,6 +27,8 @@ export interface WallDisplay {
   gaps: Map<Id, Point[]>;
   /** Polígono de cada ambiente (área útil, se ligado às paredes). */
   rooms: Map<Id, Point[]>;
+  /** Geometria de cada cota (pontas resolvidas). */
+  dimensions: Map<Id, DimensionGeometry>;
 }
 
 /** Tudo o que o canvas precisa para desenhar paredes e aberturas, calculado de uma vez. */
@@ -56,5 +64,11 @@ export function wallDisplay(doc: ProjectDocument): WallDisplay {
       framePoint(frame, from, -frame.half),
     ]);
   }
-  return { pieces, symbols, gaps, rooms: roomPolygons };
+  const dims = new Map<Id, DimensionGeometry>();
+  for (const dim of dimensions(doc)) {
+    const ends = dimensionEnds(doc, dim);
+    const g = ends ? dimensionGeometry(ends[0], ends[1], dim.offsetMm) : null;
+    if (g) dims.set(dim.id, g);
+  }
+  return { pieces, symbols, gaps, rooms: roomPolygons, dimensions: dims };
 }

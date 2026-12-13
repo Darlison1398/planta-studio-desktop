@@ -4,6 +4,7 @@ import { isTransformable, type WallElement } from '@/domain/model/elements';
 import { useSelection } from '@/features/editor/selection/useSelection';
 import { useDocumentStore } from '@/stores/documentStore';
 import { DocumentSettingsSection } from './DocumentSettingsSection';
+import { DimensionProperties } from './DimensionProperties';
 import { ElementProperties } from './ElementProperties';
 import { OpeningProperties } from './OpeningProperties';
 import { RoomProperties } from './RoomProperties';
@@ -33,6 +34,9 @@ export function PropertiesPanel() {
       {walls && <WallProperties walls={walls} />}
       {element?.type === 'opening' && <OpeningProperties key={element.id} opening={element} />}
       {element?.type === 'room' && <RoomProperties key={element.id} room={element} />}
+      {element?.type === 'dimension' && (
+        <DimensionProperties key={element.id} dimension={element} />
+      )}
       {selection.length > 1 && !walls && (
         <PanelEmptyState>
           {selection.length} elementos selecionados. Arraste para mover todos juntos.

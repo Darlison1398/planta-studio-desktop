@@ -55,6 +55,7 @@ desktop/
         tools/wall/      ferramenta Parede: estado da sequência, encaixe, prévia, teclado
         tools/opening/   ferramentas Porta e Janela: posicionar na parede, prévia
         tools/room/      ferramenta Ambiente: região fechada ou polígono livre
+        tools/dimension/ ferramenta Cota: três cliques, encaixes, prévia
       image-import/      Leitura, validação e importação de imagens
       properties/        Painel de propriedades (projeto, elemento)
       layers/            Painel de camadas
@@ -67,6 +68,7 @@ desktop/
       geometry/          retângulos envolventes, interseção, encaixe na grade
       walls/             grafo de paredes, portas e janelas (ver walls.md, openings.md)
       rooms/             ambientes: regiões, área útil, vínculo com paredes (ver rooms.md)
+      dimensions/        cotas: pontas ligadas, encaixe, desenho (ver dimensions.md)
       persistence/       registros salvos (projeto, revisão, imagem) validados com Zod; regras de nome
       ports/             interfaces para a infraestrutura (ProjectRepository)
     infrastructure/      implementações das portas (ver database.md)

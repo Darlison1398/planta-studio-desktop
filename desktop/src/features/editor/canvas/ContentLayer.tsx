@@ -8,6 +8,7 @@ import { useUiStore } from '@/stores/uiStore';
 import { useDisplayedDocument } from '../selection/wallEditing';
 import type { Viewport } from '../viewport/viewport';
 import { ImageNode } from './elements/ImageNode';
+import { DimensionNode } from './elements/DimensionNode';
 import { OpeningNode } from './elements/OpeningNode';
 import { RoomLabel, RoomNode } from './elements/RoomNode';
 import { WallNode, WallStroke } from './elements/WallNode';
@@ -28,6 +29,9 @@ function ElementNode({ element, display }: { element: Element; display: WallDisp
       const polygon = display.rooms.get(element.id);
       return polygon ? <RoomNode element={element} polygon={polygon} /> : null;
     }
+    case 'dimension':
+      // Desenhadas por cima de tudo, numa passada própria.
+      return null;
   }
 }
 
@@ -95,6 +99,26 @@ export function ContentLayer({ viewport, ref }: { viewport: Viewport; ref?: Ref<
               ) : null;
             })
           : null,
+      )}
+      {/* Cotas por cima de tudo. */}
+      {document.layers.map((layer) =>
+        layer.visible ? (
+          <Group key={`dims-${layer.id}`} opacity={layer.opacity} listening={!layer.locked}>
+            {layer.elementIds.map((id) => {
+              const element = document.elements[id];
+              const geometry = display.dimensions.get(id);
+              return element?.type === 'dimension' && geometry ? (
+                <DimensionNode
+                  key={id}
+                  element={element}
+                  geometry={geometry}
+                  unit={document.settings.displayUnit}
+                  scale={viewport.scale}
+                />
+              ) : null;
+            })}
+          </Group>
+        ) : null,
       )}
     </Layer>
   );

@@ -21,7 +21,7 @@ ProjectDocument
   settings { displayUnit: 'm'|'cm', gridMm, snapToGrid }
   layers: Layer[]           → do fundo para o topo; mínimo 1
      Layer { id, name, visible, locked, opacity, elementIds[] (fundo → topo) }
-  elements: { [id]: Element }   → image | wall | opening (porta/janela, docs/openings.md) | room (docs/rooms.md)
+  elements: { [id]: Element }   → image | wall | opening (porta/janela, docs/openings.md) | room (docs/rooms.md) | dimension (docs/dimensions.md)
   wallNodes: { [id]: { id, x, y } }   → nós do grafo de paredes (docs/walls.md)
 ```
 
@@ -115,3 +115,11 @@ Decisões em `docs/rooms.md`. `polygon.ts` (área, perímetro, cruzamento, rótu
 `faceAt`, `innerPolygon`, `roomPolygon`, `reconcileRooms` — chamado por `splitWall`, `mergeNodes`,
 `healNodes` e `removeElements`), `operations.ts` (`addRoom`, `updateRoom`, `roomLayerId`). Comandos
 `roomCreated` e `roomChanged`.
+
+## Cotas (`dimensions/`)
+
+Decisões em `docs/dimensions.md`. `dimensions.ts`: `resolveAnchor`, `dimensionEnds`, `dimensionGeometry`,
+`offsetThrough`, `snapDimensionPoint`, `addDimension`, `setDimensionOffset` e `reconcileDimensions`.
+`walls/links.ts` (`captureLinks`, `restoreLinks`, `renameNode`) reúne o que depende do grafo (ambientes e
+cotas) e é chamado por `splitWall`, `mergeNodes`, `healNodes` e `removeElements`. Comandos `dimensionCreated`
+e `dimensionOffsetChanged`.

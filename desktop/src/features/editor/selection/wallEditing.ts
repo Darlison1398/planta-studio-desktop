@@ -1,7 +1,13 @@
 import type Konva from 'konva';
 import { useMemo } from 'react';
 import { create } from 'zustand';
-import { openingChanged, selectionMoved, wallNodeMoved } from '@/domain/commands/commands';
+import {
+  dimensionOffsetChanged,
+  openingChanged,
+  selectionMoved,
+  wallNodeMoved,
+} from '@/domain/commands/commands';
+import { dimensionEnds, offsetThrough } from '@/domain/dimensions/dimensions';
 import type { ProjectDocument } from '@/domain/model/document';
 import { isTransformable, type Element } from '@/domain/model/elements';
 import type { GeometryChange } from '@/domain/model/operations';
@@ -33,7 +39,9 @@ export type EditPreview =
   /** Arrastar um canto. */
   | { kind: 'node'; nodeId: Id; snap: WallSnap }
   /** Deslizar uma porta/janela ao longo da parede; `problem` se não puder ficar ali. */
-  | { kind: 'opening'; id: Id; offsetMm: number; problem: string | null };
+  | { kind: 'opening'; id: Id; offsetMm: number; problem: string | null }
+  /** Arrastar a linha de uma cota (muda o afastamento). */
+  | { kind: 'dimension'; id: Id; offsetMm: number };
 
 export const useEditPreviewStore = create<{ preview: EditPreview | null }>()(() => ({
   preview: null,
@@ -46,6 +54,11 @@ const setPreview = (preview: EditPreview | null) => {
 /** Documento com a prévia aplicada (cópia rasa; o original não muda). */
 export function applyPreview(doc: ProjectDocument, preview: EditPreview | null): ProjectDocument {
   if (!preview) return doc;
+  if (preview.kind === 'dimension') {
+    const d = doc.elements[preview.id];
+    if (d?.type !== 'dimension') return doc;
+    return { ...doc, elements: { ...doc.elements, [d.id]: { ...d, offsetMm: preview.offsetMm } } };
+  }
   if (preview.kind === 'opening') {
     const o = doc.elements[preview.id];
     if (o?.type !== 'opening') return doc;
@@ -300,6 +313,32 @@ export function startOpeningDrag(stage: Konva.Stage, id: Id, start: Point) {
       } catch (error) {
         notifyError(`Não foi possível mover a ${what}`, error);
       }
+    },
+  );
+}
+
+/** Começa a arrastar a linha de uma cota: o afastamento segue o cursor (passos da grade; Alt solta). */
+export function startDimensionDrag(stage: Konva.Stage, id: Id, start: Point) {
+  const { document } = useDocumentStore.getState();
+  const dim = document.elements[id];
+  const ends = dim?.type === 'dimension' ? dimensionEnds(document, dim) : null;
+  if (dim?.type !== 'dimension' || !ends) return;
+  const [a, b] = ends;
+  const grab = offsetThrough(a, b, start) - dim.offsetMm;
+  let offset = dim.offsetMm;
+  pointerDrag(
+    stage,
+    (point, evt) => {
+      const { settings } = useDocumentStore.getState().document;
+      const raw = offsetThrough(a, b, point) - grab;
+      const g = settings.gridMm;
+      offset = settings.snapToGrid && !evt.altKey ? Math.round(raw / g) * g : raw;
+      setPreview({ kind: 'dimension', id, offsetMm: offset });
+    },
+    (evt) => {
+      setPreview(null);
+      if (!evt || Math.abs(offset - dim.offsetMm) < 0.001) return;
+      useDocumentStore.getState().execute(dimensionOffsetChanged(id, offset));
     },
   );
 }

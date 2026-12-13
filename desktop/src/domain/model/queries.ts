@@ -40,6 +40,7 @@ const TYPE_NAMES = {
   door: 'porta',
   window: 'janela',
   room: 'ambiente',
+  dimension: 'cota',
   image: 'elemento',
 } as const;
 

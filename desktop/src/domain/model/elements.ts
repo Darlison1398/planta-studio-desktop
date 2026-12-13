@@ -203,6 +203,60 @@ export function createRoomElement(input: {
 }
 
 /**
+ * Ponta de uma cota (docs/dimensions.md). Ligada a um canto (nó), a uma face de parede (lado e
+ * distância do nó inicial) ou à borda de uma porta/janela (numa face); ou um ponto fixo.
+ */
+export const dimensionAnchorSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('point'), point: pointSchema }),
+  z.object({ kind: z.literal('node'), nodeId: idSchema }),
+  z.object({
+    kind: z.literal('face'),
+    wallId: idSchema,
+    side: z.enum(['left', 'right']),
+    u: mmSchema,
+  }),
+  z.object({
+    kind: z.literal('opening'),
+    openingId: idSchema,
+    edge: z.enum(['from', 'to']),
+    side: z.enum(['left', 'right']),
+  }),
+]);
+export type DimensionAnchor = z.infer<typeof dimensionAnchorSchema>;
+
+/**
+ * Cota alinhada: mede a distância entre as duas pontas; a linha fica afastada `offsetMm` na
+ * perpendicular (à esquerda de início→fim quando positivo).
+ */
+export const dimensionElementSchema = z.object({
+  ...elementBase,
+  type: z.literal('dimension'),
+  start: dimensionAnchorSchema,
+  end: dimensionAnchorSchema,
+  offsetMm: mmSchema,
+});
+export type DimensionElement = z.infer<typeof dimensionElementSchema>;
+
+export function createDimensionElement(input: {
+  id?: Id;
+  layerId: Id;
+  start: DimensionAnchor;
+  end: DimensionAnchor;
+  offsetMm: Mm;
+}): DimensionElement {
+  return {
+    id: input.id ?? createId(),
+    type: 'dimension',
+    layerId: input.layerId,
+    start: input.start,
+    end: input.end,
+    offsetMm: input.offsetMm,
+    visible: true,
+    locked: false,
+  };
+}
+
+/**
  * Todos os tipos de elemento, discriminados por `type`.
  * Cada novo tipo (móvel…) entra aqui na tarefa que o implementa.
  */
@@ -211,6 +265,7 @@ export const elementSchema = z.discriminatedUnion('type', [
   wallElementSchema,
   openingElementSchema,
   roomElementSchema,
+  dimensionElementSchema,
 ]);
 export type Element = z.infer<typeof elementSchema>;
 export type ElementType = Element['type'];

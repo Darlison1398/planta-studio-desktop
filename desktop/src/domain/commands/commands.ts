@@ -1,5 +1,12 @@
 import type { DocumentSettings, Layer, ProjectDocument } from '../model/document';
-import type { Element, ImageElement, OpeningElement, RoomElement } from '../model/elements';
+import type {
+  DimensionElement,
+  Element,
+  ImageElement,
+  OpeningElement,
+  RoomElement,
+} from '../model/elements';
+import { addDimension, setDimensionOffset } from '../dimensions/dimensions';
 import { addRoom, updateRoom, type RoomPatch } from '../rooms/operations';
 import { placeOpening, updateOpening, type OpeningPatch } from '../walls/openings';
 import {
@@ -50,6 +57,8 @@ export type CommandType =
   | 'OpeningChanged'
   | 'RoomCreated'
   | 'RoomChanged'
+  | 'DimensionCreated'
+  | 'DimensionChanged'
   | 'LayerRenamed'
   | 'LayerVisibilityChanged'
   | 'LayerLockChanged'
@@ -419,6 +428,27 @@ export function roomChanged(id: Id, patch: RoomPatch, label: string): Command {
     label,
     run: (draft) => {
       updateRoom(draft, id, patch);
+    },
+  };
+}
+
+/** Cria uma cota; `layer` novo (objeto Layer) entra no topo. */
+export function dimensionCreated(layer: Layer | Id, dimension: DimensionElement): Command {
+  return {
+    type: 'DimensionCreated',
+    label: 'Criar cota',
+    run: (draft) => {
+      addDimension(draft, layer, dimension);
+    },
+  };
+}
+
+export function dimensionOffsetChanged(id: Id, offsetMm: number): Command {
+  return {
+    type: 'DimensionChanged',
+    label: 'Mover linha de cota',
+    run: (draft) => {
+      setDimensionOffset(draft, id, offsetMm);
     },
   };
 }

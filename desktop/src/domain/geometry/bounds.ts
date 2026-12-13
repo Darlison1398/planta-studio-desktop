@@ -1,3 +1,4 @@
+import { dimensionEnds, dimensionGeometry } from '../dimensions/dimensions';
 import { roomPolygon } from '../rooms/rooms';
 import type { ProjectDocument } from '../model/document';
 import type { Element } from '../model/elements';
@@ -47,6 +48,18 @@ export function elementBounds(element: Element, doc: ProjectDocument): Rect {
       return rectFromCorners(
         { x: Math.min(a.x, b.x) - pad, y: Math.min(a.y, b.y) - pad },
         { x: Math.max(a.x, b.x) + pad, y: Math.max(a.y, b.y) + pad },
+      );
+    }
+    case 'dimension': {
+      const ends = dimensionEnds(doc, element);
+      const g = ends ? dimensionGeometry(ends[0], ends[1], element.offsetMm) : null;
+      if (!g) return { x: 0, y: 0, width: 0, height: 0 };
+      const pts = [g.a, g.b, g.lineA, g.lineB];
+      const xs = pts.map((p) => p.x);
+      const ys = pts.map((p) => p.y);
+      return rectFromCorners(
+        { x: Math.min(...xs), y: Math.min(...ys) },
+        { x: Math.max(...xs), y: Math.max(...ys) },
       );
     }
     case 'room': {

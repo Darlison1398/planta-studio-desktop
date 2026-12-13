@@ -169,6 +169,25 @@ export const projectDocumentSchema = documentShape.superRefine((doc, ctx) => {
     }
   }
 
+  // Cotas: pontas ligadas apontam para nó, parede ou abertura existentes.
+  for (const [key, element] of Object.entries(doc.elements)) {
+    if (element.type !== 'dimension') continue;
+    for (const anchor of [element.start, element.end]) {
+      const ok =
+        anchor.kind === 'point' ||
+        (anchor.kind === 'node' && anchor.nodeId in doc.wallNodes) ||
+        (anchor.kind === 'face' && doc.elements[anchor.wallId]?.type === 'wall') ||
+        (anchor.kind === 'opening' && doc.elements[anchor.openingId]?.type === 'opening');
+      if (!ok) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['elements', key],
+          message: 'Cota aponta para elemento inexistente',
+        });
+      }
+    }
+  }
+
   for (const [key, node] of Object.entries(doc.wallNodes)) {
     if (key !== node.id) {
       ctx.addIssue({ code: 'custom', path: ['wallNodes', key, 'id'], message: 'Chave ≠ id' });

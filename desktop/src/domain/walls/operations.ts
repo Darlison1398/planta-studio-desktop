@@ -5,7 +5,7 @@ import { roundMm } from '../units/length';
 import { distance, projectOnSegment, walls } from './geometry';
 import { WallError } from './errors';
 import { openingSpan, openingsOnWall } from './openings';
-import { linkedRoomPolygons, reconcileRooms } from '../rooms/rooms';
+import { captureLinks, restoreLinks } from './links';
 
 /** Onde começa ou termina uma parede nova. */
 export type WallEndpoint =
@@ -56,7 +56,7 @@ export function splitWall(
   const a = doc.wallNodes[wall.startNodeId];
   const b = doc.wallNodes[wall.endNodeId];
   if (!a || !b) throw new WallError('Parede sem nós');
-  const roomsBefore = linkedRoomPolygons(doc);
+  const linksBefore = captureLinks(doc);
   const { point: onAxis } = projectOnSegment(point, a, b);
   if (distance(a, onAxis) < MIN_WALL_LENGTH_MM || distance(b, onAxis) < MIN_WALL_LENGTH_MM) {
     throw new WallError('Ponto muito perto da ponta da parede');
@@ -85,8 +85,8 @@ export function splitWall(
   const layer = doc.layers.find((l) => l.id === wall.layerId);
   if (!layer) throw new WallError('Camada da parede não existe');
   layer.elementIds.splice(layer.elementIds.indexOf(wall.id) + 1, 0, rest.id);
-  // Ambientes que passavam por esta parede ganham o nó novo.
-  reconcileRooms(doc, roomsBefore);
+  // Ambientes e cotas que passavam por esta parede: o nó novo entra, as faces são religadas.
+  restoreLinks(doc, linksBefore);
 }
 
 function resolveEndpoint(

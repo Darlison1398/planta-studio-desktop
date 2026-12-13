@@ -121,6 +121,15 @@ export const editorActions: EditorAction[] = [
     },
   },
   {
+    id: 'tool-dimension',
+    label: 'Ferramenta Cota',
+    group: 'Ferramentas',
+    keys: [{ code: 'KeyM' }],
+    run: () => {
+      selectTool('dimension');
+    },
+  },
+  {
     id: 'opening-flip-swing',
     label: 'Inverter lado de abertura',
     group: 'Edição',

@@ -1,6 +1,6 @@
 # Ambientes
 
-Proposta aprovada na tarefa 4.3 (ambientes e cotas). Entregas: **4.3a** ambientes (feita) e **4.3b** cotas.
+Proposta aprovada na tarefa 4.3 (ambientes e cotas). Entregas: **4.3a** ambientes e **4.3b** cotas (`docs/dimensions.md`).
 
 ## Modelo
 
@@ -27,7 +27,7 @@ Tipo novo, sem migração. Ambientes ficam na camada "Ambientes", criada **abaix
 
 ## Quando as paredes mudam
 
-`reconcileRooms` roda depois de toda mudança no grafo (dividir, unir cantos, reunir, apagar):
+`reconcileRooms` roda (via `captureLinks`/`restoreLinks`, `domain/walls/links.ts`) depois de toda mudança no grafo (dividir, unir cantos, reunir, apagar):
 
 - nós que sumiram saem da sequência; nós de paredes divididas (T) entram;
 - unir cantos troca o nó na sequência;

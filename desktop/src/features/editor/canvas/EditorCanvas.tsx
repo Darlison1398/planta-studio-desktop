@@ -11,6 +11,12 @@ import { getSelection } from '../selection/useSelection';
 import { useMarqueeSelection } from '../selection/useMarqueeSelection';
 import { OpeningPreview } from '../tools/opening/OpeningPreview';
 import { openingKindOf, openingToolClick, useOpeningTool } from '../tools/opening/openingTool';
+import { DimensionPreview } from '../tools/dimension/DimensionPreview';
+import {
+  cancelDimension,
+  dimensionToolClick,
+  useDimensionTool,
+} from '../tools/dimension/dimensionTool';
 import { RoomPreview } from '../tools/room/RoomPreview';
 import { cancelRoomPolygon, roomToolClick, useRoomTool } from '../tools/room/roomTool';
 import { finishWallChain, wallToolClick } from '../tools/wall/wallTool';
@@ -31,6 +37,7 @@ import { usePanZoom } from './usePanZoom';
 function selectForContextMenu(e: KonvaEventObject<PointerEvent>) {
   if (useUiStore.getState().tool === 'wall') finishWallChain();
   if (useUiStore.getState().tool === 'room') cancelRoomPolygon();
+  if (useUiStore.getState().tool === 'dimension') cancelDimension();
   const stage = e.target.getStage();
   if (e.target === stage) {
     useSelectionStore.getState().clear();
@@ -59,6 +66,7 @@ export function EditorCanvas() {
   useWallTool();
   useOpeningTool();
   useRoomTool();
+  useDimensionTool();
   const openingKind = openingKindOf(tool);
 
   const onPointerDown = (e: KonvaEventObject<PointerEvent>) => {
@@ -71,6 +79,7 @@ export function EditorCanvas() {
     const raw = screenToDocument(pointer, useViewportStore.getState().viewport);
     if (openingKind) openingToolClick(raw, openingKind, e.evt.altKey);
     else if (tool === 'room') roomToolClick(raw, e.evt.altKey);
+    else if (tool === 'dimension') dimensionToolClick(raw, e.evt.shiftKey, e.evt.altKey);
     else wallToolClick(raw, { shift: e.evt.shiftKey, alt: e.evt.altKey });
   };
 
@@ -107,6 +116,7 @@ export function EditorCanvas() {
             {tool === 'wall' && <WallPreview viewport={viewport} />}
             {openingKind && <OpeningPreview viewport={viewport} kind={openingKind} />}
             {tool === 'room' && <RoomPreview viewport={viewport} />}
+            {tool === 'dimension' && <DimensionPreview viewport={viewport} />}
           </Stage>
         )}
         <ScaleBar />

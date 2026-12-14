@@ -49,6 +49,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
   - [x] 5.4a Script de avaliação contra o gabarito traçado no app (`npm run vision:eval`); resultados do
         OpenCV pendentes das plantas do usuário
   - [x] 5.4a+ Correção do OpenCV: faixa de espessura pela escala e região escolhida
+  - [ ] Medir o esforço de correção nas plantas reais (`npm run vision:eval-effort`)
   - [ ] 5.4b SAM 2 (tiny, CPU) comparado ao OpenCV — download só com autorização
 
 ## Fases seguintes

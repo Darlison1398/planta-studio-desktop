@@ -21,7 +21,8 @@
     "vision:setup": "bash ../services/vision/setup.sh",
     "vision:test": "cd ../services/vision && .venv/bin/python -m pytest -q",
     "vision:bench": "cd ../services/vision && .venv/bin/python bench_walls.py",
-    "vision:eval": "cd ../services/vision && .venv/bin/python eval_real.py"
+    "vision:eval": "cd ../services/vision && .venv/bin/python eval_real.py",
+    "vision:eval-effort": "cd ../services/vision && .venv/bin/python eval_effort.py"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",

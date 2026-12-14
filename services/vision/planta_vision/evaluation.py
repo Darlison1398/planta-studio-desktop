@@ -101,3 +101,46 @@ def find_ground_truth(db: Path, sha256: str) -> GroundTruth | None:
             gt.project = name
             return gt
     return None
+
+
+@dataclass
+class CorrectionPair:
+    """Paredes logo depois de aceitar a detecção (`before`) e depois das correções (`after`)."""
+
+    project: str
+    before: GroundTruth
+    after: GroundTruth
+
+
+def find_correction_pair(db: Path, sha256: str) -> CorrectionPair | None:
+    """Projeto com esta imagem cujo histórico tem: um salvamento manual sem paredes, depois um
+    manual com paredes (logo após "Aceitar todas") e, por último, a versão corrigida (a mais recente).
+    Usa só revisões manuais como marcadores: o app nunca apaga as manuais."""
+    con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
+    try:
+        projects = con.execute(
+            """SELECT p.id, p.name, a.id, a.width_px, a.height_px
+                 FROM assets a JOIN projects p ON p.id = a.project_id
+                WHERE a.sha256 = ? ORDER BY p.updated_at DESC""",
+            (sha256,),
+        ).fetchall()
+        for pid, name, asset_id, w, h in projects:
+            revisions = con.execute(
+                "SELECT kind, document_json FROM document_revisions WHERE project_id = ? ORDER BY id",
+                (pid,),
+            ).fetchall()
+            parsed = [(kind, walls_in_pixels(json.loads(doc), asset_id, (w, h))) for kind, doc in revisions]
+            manual = [(i, gt) for i, (kind, gt) in enumerate(parsed) if kind == "manual" and gt]
+            empty = [i for i, gt in manual if not gt.axes]
+            if not empty:
+                continue
+            after_empty = [(i, gt) for i, gt in manual if i > empty[-1] and gt.axes]
+            latest = parsed[-1][1]
+            if not after_empty or not latest or not latest.axes:
+                continue
+            before = after_empty[0][1]
+            before.project = latest.project = name
+            return CorrectionPair(name, before, latest)
+    finally:
+        con.close()
+    return None

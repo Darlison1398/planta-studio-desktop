@@ -45,6 +45,35 @@ Imagens sem projeto traçado aparecem como "sem gabarito" (a comparação mostra
 Testes: `tests/test_evaluation.py` monta um banco no formato do app com uma planta sintética (imagem girada
 90°, 12,5 mm/px) e confere a volta para pixels e as medidas.
 
+## Esforço de correção (alternativa escolhida na 5.4a)
+
+Em vez do traçado à mão, mede quanto trabalho a detecção economiza: aceitar as sugestões, corrigir (apagar o
+que está errado, desenhar o que faltou) e comparar as duas versões. Mede bem o esforço; **não** mede a
+precisão da geometria (as paredes aceitas ficam onde a detecção as pôs).
+
+Passo a passo, para cada planta (projeto com a imagem importada de `eval/images/`):
+
+1. Apague as paredes antigas (camada "Paredes"), se houver.
+2. **Calibre pela cota impressa** (Calibrar escala…, clique nas duas pontas da cota e digite a medida).
+3. **Ctrl+S** (marcador: imagem calibrada, sem paredes).
+4. Assistente → Escolher região… (as plantas baixas) → Detectar paredes → **Aceitar todas** → **Ctrl+S**
+   logo em seguida (marcador: o que a detecção entregou).
+5. Corrija: apague as paredes erradas, desenhe as que faltaram (sem mover a imagem). **Ctrl+S** no fim.
+6. `npm run vision:eval-effort` (na pasta `desktop`).
+
+Os marcadores são salvamentos manuais porque o app guarda todos os manuais, mas só as 20 automáticas mais
+recentes. O script (`eval_effort.py`, lógica em `planta_vision/evaluation.py: find_correction_pair`) usa o
+último salvamento manual sem paredes, o primeiro manual com paredes depois dele, e a versão mais recente.
+
+Medidas (em pixels da imagem, tolerância de meia espessura + 3 px):
+
+- **aceitas → final**, **apagadas** (aceitas com menos da metade do comprimento no final) e **desenhadas**
+  (finais com menos da metade vinda da detecção);
+- **aproveitado:** fração do comprimento aceito que ficou no final;
+- **veio da detecção:** fração do comprimento final que já estava no aceito.
+
+Comparações em `eval/out/<nome>-correcao.png` (verde: final; vermelho: aceito) e `eval/out/effort.json`.
+
 ## Resultados
 
 Números: _ainda não há_ (falta o gabarito traçado no app). Serão registrados aqui (só números, sem as
@@ -85,4 +114,13 @@ Plantas sintéticas "humanizadas" (`make_humanized`, 6 sementes): com faixa e re
 cobertura ≥ 0,85 em todas; sem ajuda, abaixo de 0,8 (registrado num teste). As plantas técnicas continuam
 com precisão e cobertura ≥ 0,9 com a faixa.
 
-Números nas plantas reais: pendentes do gabarito.
+Números nas plantas reais: pendentes.
+
+### Primeira tentativa de gabarito (2026-12-14): descartada
+
+Os três projetos traçados tinham as paredes vindas de "Aceitar todas", não traçadas à mão: o número de paredes
+salta de 0 para 38–57 numa revisão, as espessuras são as arredondadas pela detecção (45, 65, 115 mm…), há
+"paredes" nos carros e na fachada, e muitos eixos coincidem até 0,5 px com os detectados. A escala também foi
+calibrada pela largura da imagem, não pela cota (Projeto7: 6,3 mm/px em vez de ~16,6). A avaliação deu
+precisão e cobertura de 1,000, o que só mostra a detecção comparada com ela mesma. Números não registrados;
+o usuário escolheu medir o esforço de correção (acima).

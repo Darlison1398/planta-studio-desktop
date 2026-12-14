@@ -32,7 +32,12 @@ class DetectParams:
     sensitivity: float = 0.5  # 0…1: maior pega traços mais claros
     orthogonal_only: bool = True
     join_gaps: bool = True
-    min_thickness_px: float | None = None  # None: automático
+    # Faixa de espessura das paredes em px (o app calcula pela escala calibrada). Sem ela, a
+    # espessura é estimada pelos traços mais grossos (bom para plantas técnicas de traço preto).
+    min_thickness_px: float | None = None
+    max_thickness_px: float | None = None
+    # Região analisada (x, y, largura, altura) em px; None: a imagem toda.
+    roi: tuple[int, int, int, int] | None = None
 
 
 @dataclass
@@ -89,6 +94,38 @@ def estimate_wall_thickness(ink: np.ndarray) -> float:
     return float(np.percentile(samples, 95))
 
 
+def binarize_darkest(gray: np.ndarray, sensitivity: float) -> np.ndarray:
+    """Só o tom mais escuro: Otsu de novo entre os pixels escuros. Em plantas "humanizadas" as
+    paredes são o preenchimento mais escuro, e móveis, pisos e sombras ficam num cinza médio."""
+    blur = cv2.GaussianBlur(gray, (3, 3), 0)
+    otsu, _ = cv2.threshold(blur, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    dark = blur[blur < otsu]
+    if dark.size < 100:
+        return binarize(gray, sensitivity)
+    otsu2, _ = cv2.threshold(dark.reshape(-1, 1), 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+    t = float(np.clip(otsu2 * (0.75 + 0.5 * sensitivity) + 1, 1, otsu))
+    return np.where(blur < t, 255, 0).astype(np.uint8)
+
+
+def estimate_in_range(ink: np.ndarray, lo: float, hi: float) -> float:
+    """Espessura típica das paredes sabendo a faixa plausível: só cristas dentro dela contam."""
+    dist = cv2.distanceTransform(ink, cv2.DIST_L2, 5)
+    ridge = (dist >= cv2.dilate(dist, np.ones((3, 3), np.uint8))) & (dist >= 1.0)
+    samples = 2 * dist[ridge]
+    samples = samples[(samples >= 0.8 * lo) & (samples <= hi)]
+    if samples.size < 20:
+        return float(np.clip(1.5 * lo, lo, hi))
+    return float(np.clip(np.percentile(samples, 75), lo, hi))
+
+
+def remove_blobs(ink: np.ndarray, max_t: float) -> np.ndarray:
+    """Tira manchas mais grossas que qualquer parede (bancadas, tapetes, carros, fotos)."""
+    k = _odd(max_t * 1.25)
+    disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    blobs = cv2.morphologyEx(ink, cv2.MORPH_OPEN, disk)
+    return cv2.bitwise_and(ink, cv2.bitwise_not(blobs))
+
+
 def _bars(mask: np.ndarray, horizontal: bool, min_len: float) -> list[_Bar]:
     n, _, stats, centroids = cv2.connectedComponentsWithStats(mask, connectivity=8)
     bars: list[_Bar] = []
@@ -103,6 +140,20 @@ def _bars(mask: np.ndarray, horizontal: bool, min_len: float) -> list[_Bar]:
         else:
             bars.append(_Bar(False, y, y + h, float(centroids[i][0]), t))
     return bars
+
+
+def _side_ink(ink: np.ndarray, b: _Bar) -> tuple[float, float]:
+    """Fração de tinta numa faixa logo fora de cada lado da barra (meia espessura de largura)."""
+    gap, band = 2, max(2, round(b.t / 2))
+    a0, a1 = int(b.a0), int(b.a1)
+    lo_edge = int(round(b.c - b.t / 2)) - gap
+    hi_edge = int(round(b.c + b.t / 2)) + gap
+    out = []
+    for c0, c1 in ((lo_edge - band, lo_edge), (hi_edge, hi_edge + band)):
+        c0, c1 = max(c0, 0), max(c1, 0)
+        region = ink[c0:c1, a0:a1] if b.horizontal else ink[a0:a1, c0:c1]
+        out.append(float(region.mean() / 255) if region.size else 0.0)
+    return out[0], out[1]
 
 
 def _snap_ends(bars: list[_Bar]) -> list[_Bar]:
@@ -203,13 +254,31 @@ def detect_walls(gray: np.ndarray, params: DetectParams = DetectParams()) -> Det
     if scale < 1:
         gray = cv2.resize(gray, (round(width * scale), round(height * scale)), interpolation=cv2.INTER_AREA)
 
-    ink = binarize(gray, params.sensitivity)
-    wall_t = estimate_wall_thickness(ink)
-    if params.min_thickness_px:
-        min_t = params.min_thickness_px * scale
-        wall_t = max(wall_t, min_t)
+    ox = oy = 0
+    if params.roi:
+        x, y, w, h = (round(v * scale) for v in params.roi)
+        x, y = max(0, x), max(0, y)
+        w, h = min(w, gray.shape[1] - x), min(h, gray.shape[0] - y)
+        if w < 8 or h < 8:
+            return Detection([], 0.0, width, height)
+        gray = gray[y : y + h, x : x + w]
+        ox, oy = x, y
+
+    lo = params.min_thickness_px * scale if params.min_thickness_px else None
+    hi = params.max_thickness_px * scale if params.max_thickness_px else None
+    ink = binarize_darkest(gray, params.sensitivity) if lo and hi else binarize(gray, params.sensitivity)
+    ink_raw = ink
+    if lo and hi:
+        ink = remove_blobs(ink, hi)
+        wall_t = estimate_in_range(ink, lo, hi)
+        min_t = max(2.0, 0.8 * lo)
     else:
-        min_t = max(3.0, 0.45 * wall_t)
+        wall_t = estimate_wall_thickness(ink)
+        if lo:
+            wall_t = max(wall_t, lo)
+            min_t = lo
+        else:
+            min_t = max(3.0, 0.45 * wall_t)
     if wall_t < 3:
         return Detection([], 0.0, width, height)
 
@@ -222,7 +291,10 @@ def detect_walls(gray: np.ndarray, params: DetectParams = DetectParams()) -> Det
 
     min_len = 1.5 * wall_t
     bars = _bars(horiz, True, min_len) + _bars(vert, False, min_len)
-    bars = [b for b in bars if b.t >= 0.5 * min_t]
+    bars = [b for b in bars if b.t >= 0.5 * min_t and (not hi or b.t <= 1.3 * hi)]
+    if lo and hi:
+        # Textura (granito, hachura): a "barra" tem tinta dos dois lados; parede tem piso de um lado.
+        bars = [b for b in bars if min(_side_ink(ink_raw, b)) < 0.5]
     bars = _snap_ends(bars)
     if params.join_gaps:
         bars = _merge(bars, 7 * wall_t, 20 * wall_t, gray)
@@ -239,7 +311,8 @@ def detect_walls(gray: np.ndarray, params: DetectParams = DetectParams()) -> Det
 
     inv = 1 / scale
     segments = [
-        Segment(s.x1 * inv, s.y1 * inv, s.x2 * inv, s.y2 * inv, s.thickness * inv) for s in segments
+        Segment((s.x1 + ox) * inv, (s.y1 + oy) * inv, (s.x2 + ox) * inv, (s.y2 + oy) * inv, s.thickness * inv)
+        for s in segments
     ]
     segments.sort(key=lambda s: -s.length)
     return Detection(segments[:MAX_SEGMENTS], wall_t * inv, width, height)

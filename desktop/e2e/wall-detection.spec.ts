@@ -80,10 +80,54 @@ test('exige calibrar, detecta, descarta uma, aceita todas num Ctrl+Z', async ({ 
   await page.keyboard.press('Escape');
   const wall = await onImage(page, 550 / 600, 0.5);
   await page.mouse.click(wall.x, wall.y);
-  await expect(page.getByRole('textbox', { name: 'Espessura' })).toHaveValue(/0,24 m|24 cm|240 mm/);
+  await expect(page.getByRole('textbox', { name: 'Espessura', exact: true })).toHaveValue(
+    /0,24 m|24 cm|240 mm/,
+  );
 
   await page.keyboard.press('Control+z');
   expect(await count(page, 'wall')).toBe(0);
+});
+
+test('faixa de espessura e região chegam ao serviço', async ({ page }) => {
+  const pixel = page.getByRole('textbox', { name: 'Tamanho de 1 pixel' });
+  await pixel.fill('2 cm');
+  await pixel.press('Enter');
+  const panel = page.getByRole('region', { name: 'Detectar paredes' });
+  const detect = panel.getByRole('button', { name: 'Detectar paredes' });
+
+  // Mínima de 20 cm = 10 px: a parede interna (8 px no serviço falso) fica de fora.
+  const min = panel.getByRole('textbox', { name: 'Espessura mínima' });
+  await expect(min).toHaveValue('8 cm');
+  await min.fill('20');
+  await min.press('Enter');
+  await expect(min).toHaveValue('20 cm');
+  await detect.click();
+  await expect(panel).toContainText('4 paredes sugeridas');
+  await panel.getByRole('button', { name: 'Descartar todas' }).click();
+
+  // Mínima maior que a máxima é recusada.
+  await min.fill('40');
+  await min.press('Enter');
+  await expect(panel.getByRole('alert')).toContainText('passa da máxima');
+  await min.press('Escape');
+
+  // Região só sobre a metade direita da imagem: sobra a parede da direita (e só ela inteira).
+  await page.keyboard.press('Shift+1'); // a imagem dobrou de tamanho com a calibração
+  await panel.getByRole('button', { name: 'Escolher região…' }).click();
+  await expect(panel).toContainText('arraste sobre a planta');
+  const a = await onImage(page, 0.8, 0.05);
+  const b = await onImage(page, 0.99, 0.95);
+  await page.mouse.move(a.x, a.y);
+  await page.mouse.down();
+  await page.mouse.move(b.x, b.y, { steps: 5 });
+  await page.mouse.up();
+  await expect(panel).toContainText('Região: escolhida');
+  expect(await count(page, 'detection-region')).toBe(1);
+  await detect.click();
+  await expect(panel).toContainText('1 parede sugerida');
+
+  await panel.getByRole('button', { name: 'Imagem inteira' }).click();
+  expect(await count(page, 'detection-region')).toBe(0);
 });
 
 test('aceitar com T e descartar todas', async ({ page }) => {

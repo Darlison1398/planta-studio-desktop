@@ -87,9 +87,27 @@ def test_avaliacao_completa(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(eval_real, "OUT", tmp_path / "out")
     (tmp_path / "out").mkdir()
     result = eval_real.evaluate(image_path, db)
-    best = max(result["runs"], key=lambda r: r["precision"] + r["recall"])
+    best = max(result["runs"], key=lambda r: r["f1"])
     assert best["precision"] >= 0.9 and best["recall"] >= 0.9
+    # 80–300 mm a 12,5 mm/px = 6,4–24 px; os dois modos rodam nas três sensibilidades.
+    assert result["guided"]["thicknessPx"] == [6.4, 24.0]
+    assert {r["mode"] for r in result["runs"]} == {"sem ajuda", "faixa+região"}
+    assert len(result["runs"]) == 6
     assert (tmp_path / "out" / "planta.png").exists()
+
+
+def test_planta_humanizada_melhora_com_faixa_e_regiao(tmp_path: Path, monkeypatch) -> None:
+    from tests.synth import make_humanized
+
+    plan, _ = make_humanized(3)
+    image_path = tmp_path / "humanizada.png"
+    cv2.imwrite(str(image_path), plan.image)
+    # Escala para a espessura sintética (~9–21 px) cair dentro de 80–300 mm.
+    db = make_db(tmp_path, image_path, plan, mm_per_px=150 / plan.thickness)
+    monkeypatch.setattr(eval_real, "OUT", tmp_path)
+    runs = eval_real.evaluate(image_path, db)["runs"]
+    best = {m: max(r["f1"] for r in runs if r["mode"] == m) for m in ("sem ajuda", "faixa+região")}
+    assert best["faixa+região"] >= 0.9 and best["faixa+região"] > best["sem ajuda"], best
 
 
 def test_sem_gabarito(tmp_path: Path, monkeypatch) -> None:

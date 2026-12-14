@@ -13,6 +13,11 @@ export interface DetectWallsParams {
   orthogonal: boolean;
   /** Une partes de uma parede através de vãos de porta e janela. */
   joinGaps: boolean;
+  /** Faixa de espessura das paredes, em pixels da imagem (o app converte pela escala). */
+  minThicknessPx?: number;
+  maxThicknessPx?: number;
+  /** Só esta parte da imagem, em pixels. */
+  region?: { x: number; y: number; width: number; height: number };
 }
 
 /** Segmento detectado, em pixels da imagem (eixo da parede e espessura). */

@@ -27,6 +27,7 @@ class GroundTruth:
     axes: list[Axis]  # eixos em pixels da imagem
     thickness_px: list[float]
     calibrated: bool
+    mm_per_px: float
 
 
 def sha256_file(path: Path) -> str:
@@ -65,7 +66,16 @@ def walls_in_pixels(document: dict, asset_id: str, size: tuple[int, int]) -> Gro
         x2, y2 = document_to_pixel(image, size, b["x"], b["y"])
         axes.append((x1, y1, x2, y2))
         thickness.append(e["thicknessMm"] / mm_per_px)
-    return GroundTruth("", size[0], size[1], axes, thickness, bool(image.get("calibrated")))
+    return GroundTruth("", size[0], size[1], axes, thickness, bool(image.get("calibrated")), mm_per_px)
+
+
+def region_around(gt: GroundTruth, margin: float) -> tuple[int, int, int, int]:
+    """Retângulo em volta das paredes traçadas (simula a região que o usuário escolheria)."""
+    xs = [v for a in gt.axes for v in (a[0], a[2])]
+    ys = [v for a in gt.axes for v in (a[1], a[3])]
+    x0, y0 = max(0, int(min(xs) - margin)), max(0, int(min(ys) - margin))
+    x1, y1 = min(gt.width, int(max(xs) + margin) + 1), min(gt.height, int(max(ys) + margin) + 1)
+    return x0, y0, x1 - x0, y1 - y0
 
 
 def find_ground_truth(db: Path, sha256: str) -> GroundTruth | None:

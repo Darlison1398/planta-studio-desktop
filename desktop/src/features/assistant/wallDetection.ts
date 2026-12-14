@@ -2,10 +2,15 @@ import { create } from 'zustand';
 import { detectedWallsAccepted } from '@/domain/commands/commands';
 import { createLayer } from '@/domain/model/document';
 import type { ImageElement } from '@/domain/model/elements';
-import type { Id } from '@/domain/model/primitives';
+import type { Id, Point } from '@/domain/model/primitives';
 import { elementLabel } from '@/domain/model/queries';
 import { VisionError, type DetectWallsParams } from '@/domain/ports/VisionService';
-import { suggestionsFromSegments, type WallSuggestion } from '@/domain/vision/detectedWalls';
+import {
+  mmPerPixel,
+  regionInImagePixels,
+  suggestionsFromSegments,
+  type WallSuggestion,
+} from '@/domain/vision/detectedWalls';
 import { WallError, wallLayerId } from '@/domain/walls/operations';
 import { useAssetStore } from '@/stores/assetStore';
 import { useDocumentStore } from '@/stores/documentStore';
@@ -26,8 +31,23 @@ export const DEFAULT_DETECT_PARAMS: DetectWallsParams = {
   joinGaps: true,
 };
 
+/** Espessura plausível das paredes (mm): vira pixels pela escala da imagem. */
+export const DEFAULT_WALL_RANGE_MM = { minMm: 80, maxMm: 300 } as const;
+export const WALL_RANGE_LIMITS_MM = { min: 20, max: 1000 } as const;
+
+/** Retângulo do desenho (mm) escolhido sobre uma imagem. */
+export interface DetectionRegion {
+  imageId: Id;
+  a: Point;
+  b: Point;
+}
+
 interface WallDetectionState {
   params: DetectWallsParams;
+  wallRangeMm: { minMm: number; maxMm: number };
+  region: DetectionRegion | null;
+  /** Arrastando o retângulo da região no canvas. */
+  pickingRegion: boolean;
   detecting: boolean;
   /** Documento e imagem de onde vieram as sugestões. */
   documentId: Id | null;
@@ -37,6 +57,9 @@ interface WallDetectionState {
 
 export const useWallDetection = create<WallDetectionState>()(() => ({
   params: DEFAULT_DETECT_PARAMS,
+  wallRangeMm: { ...DEFAULT_WALL_RANGE_MM },
+  region: null,
+  pickingRegion: false,
   detecting: false,
   documentId: null,
   imageId: null,
@@ -53,6 +76,43 @@ function notifyError(title: string, description?: string) {
 
 export function setDetectParams(patch: Partial<DetectWallsParams>) {
   useWallDetection.setState((s) => ({ params: { ...s.params, ...patch } }));
+}
+
+/** Muda a faixa de espessura; devolve a mensagem de erro, ou null. */
+export function setWallRange(patch: Partial<{ minMm: number; maxMm: number }>): string | null {
+  const next = { ...useWallDetection.getState().wallRangeMm, ...patch };
+  const { min, max } = WALL_RANGE_LIMITS_MM;
+  if (next.minMm < min || next.maxMm > max) return 'Use valores entre 2 cm e 1 m.';
+  if (next.minMm > next.maxMm) return 'A mínima passa da máxima.';
+  useWallDetection.setState({ wallRangeMm: next });
+  return null;
+}
+
+export function startRegionPick() {
+  useWallDetection.setState({ pickingRegion: true });
+}
+
+export function cancelRegionPick() {
+  useWallDetection.setState({ pickingRegion: false });
+}
+
+/** Fim do arrasto: guarda a região para a imagem a analisar. */
+export function finishRegionPick(a: Point, b: Point) {
+  const image = detectionTarget();
+  useWallDetection.setState({ pickingRegion: false });
+  if (!image) return;
+  if (Math.abs(b.x - a.x) < 1 || Math.abs(b.y - a.y) < 1) return;
+  useWallDetection.setState({ region: { imageId: image.id, a, b } });
+}
+
+export function clearRegion() {
+  useWallDetection.setState({ region: null });
+}
+
+/** A região vale para a imagem a analisar (e o documento aberto)? */
+export function currentRegion(state: WallDetectionState = useWallDetection.getState()) {
+  const target = detectionTarget();
+  return state.region && target && state.region.imageId === target.id ? state.region : null;
 }
 
 /** A imagem a analisar: a selecionada, ou a única do desenho. */
@@ -100,7 +160,33 @@ export async function detectWalls(): Promise<void> {
     notifyError('Arquivo da imagem indisponível nesta sessão');
     return;
   }
-  const { params } = useWallDetection.getState();
+  const { params: base, wallRangeMm } = useWallDetection.getState();
+  const sizePx = { width: asset.widthPx, height: asset.heightPx };
+  const mmPerPx = mmPerPixel(image, sizePx);
+  const params: DetectWallsParams = {
+    ...base,
+    minThicknessPx: wallRangeMm.minMm / mmPerPx,
+    maxThicknessPx: wallRangeMm.maxMm / mmPerPx,
+  };
+  const region = currentRegion();
+  if (region) {
+    const px = regionInImagePixels(image, sizePx, region.a, region.b);
+    if (!px) {
+      notifyError(
+        'A região escolhida não cobre a imagem',
+        'Escolha a região de novo, sobre a planta.',
+      );
+      return;
+    }
+    params.region = px;
+  }
+  if (params.maxThicknessPx !== undefined && params.maxThicknessPx < 2) {
+    notifyError(
+      'A imagem tem resolução baixa demais para essa escala',
+      'As paredes teriam menos de 2 pixels de espessura.',
+    );
+    return;
+  }
   useWallDetection.setState({ detecting: true });
   try {
     const result = await vision().detectWalls(project.id, image.assetId, params);

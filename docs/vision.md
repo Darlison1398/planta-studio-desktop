@@ -65,11 +65,32 @@ frontend ── comandos Tauri (vision_status/start/stop) ──▶ Rust (src-ta
 
 Saída em pixels da imagem original: segmentos (eixo + espessura) e a espessura estimada.
 
-**Rota** `POST /walls/detect?sensitivity=&orthogonal=&join_gaps=` com a imagem crua no corpo: até 30 MB e
-60 Mpx, formato conferido pelo OpenCV (415 se não for imagem), parâmetros validados (422).
+### Com faixa de espessura e região (correção da 5.4)
+
+A estimativa automática da espessura (percentil 95) funciona em plantas técnicas de traço preto, mas falha em
+plantas "humanizadas" (paredes cinza-escuras, móveis e pisos sombreados, folha com fachada e tabelas): as
+manchas escuras grandes viram a "espessura" e as paredes reais somem (docs/vision-eval.md). Quando o app manda
+a faixa de espessura (`min_thickness_px` e `max_thickness_px`) e, opcionalmente, a região (`roi_*`):
+
+1. Só a **região** é analisada (as coordenadas de saída continuam na imagem inteira).
+2. **Binarização pelo tom mais escuro:** Otsu de novo entre os pixels escuros. Nas plantas humanizadas as
+   paredes são o preenchimento mais escuro; móveis, tapetes e sombras ficam num cinza médio.
+3. **Remove manchas** mais grossas que 1,25 × a máxima (bancadas, tapetes, carros, fotos).
+4. **Espessura** = percentil 75 das cristas dentro da faixa; abertura com disco de 80% da mínima.
+5. Barras mais grossas que 1,3 × a máxima são descartadas, e também as que têm **tinta dos dois lados**
+   (textura de granito, hachura): parede de verdade tem piso claro de pelo menos um lado.
+
+Sem a faixa, o comportamento antigo continua igual.
+
+**Rota** `POST /walls/detect?sensitivity=&orthogonal=&join_gaps=[&min_thickness_px=&max_thickness_px=]
+[&roi_x=&roi_y=&roi_w=&roi_h=]` com a imagem crua no corpo: até 30 MB e 60 Mpx, formato conferido pelo
+OpenCV (415 se não for imagem), parâmetros validados (422: fora dos limites, mínima maior que a máxima,
+região incompleta ou fora da imagem).
 
 **Comando** `vision_detect_walls(projectId, assetId, params)`: o Rust lê a imagem do armazenamento do projeto
-(os bytes não passam pelo frontend), envia com o token (tempo máximo 120 s) e valida a resposta: até 5000
+(os bytes não passam pelo frontend), confere os parâmetros (sensibilidade 0…1, espessuras finitas e
+positivas, mínima ≤ máxima, região não vazia e dentro de 100 000 px), envia com o token (tempo máximo 120 s)
+e valida a resposta: até 5000
 segmentos, números finitos, coordenadas dentro da imagem (±10%), espessuras positivas. O frontend valida de
 novo (Zod, `TauriVisionService`).
 
@@ -103,7 +124,13 @@ Com o serviço pronto, a seção **Detectar paredes** do painel:
 2. **Exige escala calibrada.** Uma imagem só conta como calibrada depois de **Calibrar escala…** ou do campo
    **Tamanho de 1 pixel** (o comando marca `calibrated: true` no elemento; documentos antigos não têm a marca
    e pedem calibração). Sem isso, o botão fica desabilitado e o painel oferece **Calibrar escala…**.
-3. **Parâmetros:** Sensibilidade (0–100%), Só paredes retas, Unir através de portas e janelas.
+3. **Parâmetros:**
+   - **Espessura das paredes**, de 8 a 30 cm por padrão (2 cm a 1 m; a mínima não passa da máxima). O app
+     converte para pixels pela escala da imagem e o serviço ignora o que é mais fino ou mais grosso.
+   - **Região:** "Escolher região…" e arrastar um retângulo sobre a planta (Esc ou Cancelar desiste; soltar
+     o botão fora do canvas também termina). Aparece tracejada em azul; "Imagem inteira" volta ao padrão.
+     Vale para a imagem em que foi escolhida; a parte dela que cai fora da imagem é recortada.
+   - Sensibilidade (0–100%), Só paredes retas, Unir através de portas e janelas.
 4. **Detectar paredes:** os segmentos (pixels) viram sugestões no desenho pela posição, tamanho e rotação
    atuais da imagem (`imagePixelToDocument`); espessura em mm arredondada a 5 mm (25 mm a 1 m).
 5. **Revisão:** faixas rosa na espessura detectada, com o eixo tracejado, por cima de tudo. **Clique numa

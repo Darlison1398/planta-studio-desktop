@@ -33,3 +33,21 @@ def test_parametros_e_entradas_invalidas() -> None:
     assert client.post("/walls/detect", content=img).status_code == 401
     r = client.post("/walls/detect?orthogonal=false&join_gaps=false", content=img, headers=AUTH)
     assert r.status_code == 200
+
+
+def test_faixa_e_regiao_pela_api() -> None:
+    from tests.synth import make_humanized
+
+    plan, (x, y, w, h) = make_humanized(1)
+    t = plan.thickness
+    client = TestClient(create_app(TOKEN))
+    q = f"min_thickness_px={0.5 * t}&max_thickness_px={2 * t}&roi_x={x}&roi_y={y}&roi_w={w}&roi_h={h}"
+    r = client.post(f"/walls/detect?{q}", content=png(plan.image), headers=AUTH)
+    assert r.status_code == 200, r.text
+    assert all(s["y1"] <= y + h + 1 for s in r.json()["segments"])
+    bad = client.post("/walls/detect?roi_x=1&roi_y=1", content=png(plan.image), headers=AUTH)
+    assert bad.status_code == 422
+    inverted = client.post("/walls/detect?min_thickness_px=30&max_thickness_px=10", content=png(plan.image), headers=AUTH)
+    assert inverted.status_code == 422
+    outside = client.post("/walls/detect?roi_x=99999&roi_y=0&roi_w=5&roi_h=5", content=png(plan.image), headers=AUTH)
+    assert outside.status_code == 422

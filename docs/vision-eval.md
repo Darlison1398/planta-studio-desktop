@@ -25,13 +25,18 @@ Variedade ajuda: escaneada, foto de celular (torta, com sombra), exportada de PD
   revisão salva).
 - Leva as paredes de volta para pixels da imagem pelo inverso da conversão do editor (posição, tamanho e
   rotação da imagem no projeto). A espessura também vai para pixels.
-- Roda a detecção com sensibilidade 0,3, 0,5 e 0,7 e mede, contra o gabarito:
+- Roda a detecção em dois modos, cada um com sensibilidade 0,3, 0,5 e 0,7:
+  - **sem ajuda** (como antes da correção);
+  - **faixa+região**: faixa padrão do app (8 a 30 cm, convertida pela escala da imagem no projeto) e, como
+    região, o retângulo em volta das paredes traçadas com margem de 3 × a espessura máxima (simula o
+    retângulo que o usuário escolheria).
+- Mede, contra o gabarito:
   - **precisão** (do que foi detectado, quanto está sobre uma parede traçada) e **cobertura** (das paredes
     traçadas, quanto foi detectado), com pontos a cada 2 px;
   - tolerância **estrita** = meia espessura + 3 px, e **folgada** = espessura + 6 px (o traçado à mão não
     é exato);
   - número de segmentos (fragmentação), erro de espessura e tempo.
-- Marca com `*` a sensibilidade de melhor equilíbrio (F1) e salva a comparação dela em
+- Marca com `*` o modo e a sensibilidade de melhor equilíbrio (F1) e salva a comparação dela em
   `eval/out/<nome>.png` (verde: gabarito; vermelho: detectado) e tudo em `eval/out/results.json`, também
   fora do git.
 
@@ -42,5 +47,42 @@ Testes: `tests/test_evaluation.py` monta um banco no formato do app com uma plan
 
 ## Resultados
 
-_Ainda não há: dependem das plantas reais (passo do usuário acima)._ Serão registrados aqui (só números, sem
-as imagens) antes da 5.4b.
+Números: _ainda não há_ (falta o gabarito traçado no app). Serão registrados aqui (só números, sem as
+imagens) antes da 5.4b.
+
+### Primeira observação, sem gabarito (3 plantas, 2026-12-13)
+
+Plantas "humanizadas" (paredes cinza-escuras, móveis, pisos, tapetes e carros desenhados com sombra), em
+folhas com mais coisas além da planta: título, cotas, tabelas, implantação no terreno e foto da fachada.
+De 1101 × 1428 px a 1254 × 1254 px.
+
+Visualmente, a detecção atual vai mal nelas: acha poucas paredes de verdade e pega escadas, mesa, tapete,
+bancada, fachada e implantação.
+
+Causa medida: a **espessura estimada** das paredes saiu entre **55 e 68 px**, e as paredes reais têm cerca de
+**15 px** (externas) e 10 px (internas). O percentil 95 da espessura dos traços (bom em plantas técnicas de
+traço preto) pega as manchas escuras grandes (bancadas, tapetes, carros, fachada). Com isso, a abertura
+morfológica (45% da espessura) apaga as paredes reais e sobram as manchas. 25% a 34% da imagem vira
+"tinta" na binarização.
+
+Implicações (para a proposta seguinte):
+
+- A espessura não precisa ser adivinhada: a imagem está calibrada, então o app sabe quantos mm vale 1 px e
+  pode mandar uma faixa de espessura plausível (ex.: 8 a 30 cm) em pixels.
+- A folha tem mais que a planta: detectar só numa **região escolhida** (retângulo sobre a planta) evita a
+  fachada, a implantação e as tabelas.
+- Só depois dessas correções faz sentido comparar com o SAM 2: o problema principal aqui não exige modelo.
+
+### Correção aplicada (faixa de espessura e região)
+
+Implementada como descrito em docs/vision.md ("Com faixa de espessura e região"). Inspeção visual nas 3
+plantas, com a escala tirada das cotas impressas e a região sobre as plantas baixas: as paredes externas e
+internas aparecem quase todas; fachada, implantação e tabelas ficam de fora; a textura de granito não vira
+mais grade. Erros ainda visíveis: rack de TV, guarda-roupa e contorno dos carros (garagem dentro da região)
+como paredes; trechos curtos de parede encostados em móveis escuros faltando.
+
+Plantas sintéticas "humanizadas" (`make_humanized`, 6 sementes): com faixa e região, precisão ≥ 0,9 e
+cobertura ≥ 0,85 em todas; sem ajuda, abaixo de 0,8 (registrado num teste). As plantas técnicas continuam
+com precisão e cobertura ≥ 0,9 com a faixa.
+
+Números nas plantas reais: pendentes do gabarito.

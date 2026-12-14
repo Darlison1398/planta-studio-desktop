@@ -45,13 +45,66 @@ export function imagePixelToDocument(
   };
 }
 
+/** Ponto do desenho para pixels da imagem (inverso de `imagePixelToDocument`). */
+export function documentToImagePixel(
+  image: Pick<ImageElement, 'transform' | 'widthMm' | 'heightMm'>,
+  sizePx: { width: number; height: number },
+  p: Point,
+): Point {
+  const rad = (image.transform.rotationDeg * Math.PI) / 180;
+  const dx = p.x - image.transform.x;
+  const dy = p.y - image.transform.y;
+  const u = dx * Math.cos(rad) + dy * Math.sin(rad);
+  const v = -dx * Math.sin(rad) + dy * Math.cos(rad);
+  return {
+    x: (u / image.widthMm + 0.5) * sizePx.width,
+    y: (v / image.heightMm + 0.5) * sizePx.height,
+  };
+}
+
+export interface PixelRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/**
+ * Retângulo do desenho (cantos `a` e `b`) para a região da imagem que ele cobre, em pixels
+ * inteiros e recortada à imagem. null se não cobre nada.
+ */
+export function regionInImagePixels(
+  image: Pick<ImageElement, 'transform' | 'widthMm' | 'heightMm'>,
+  sizePx: { width: number; height: number },
+  a: Point,
+  b: Point,
+): PixelRegion | null {
+  const corners = [a, { x: b.x, y: a.y }, b, { x: a.x, y: b.y }].map((p) =>
+    documentToImagePixel(image, sizePx, p),
+  );
+  const x0 = Math.max(0, Math.floor(Math.min(...corners.map((c) => c.x))));
+  const y0 = Math.max(0, Math.floor(Math.min(...corners.map((c) => c.y))));
+  const x1 = Math.min(sizePx.width, Math.ceil(Math.max(...corners.map((c) => c.x))));
+  const y1 = Math.min(sizePx.height, Math.ceil(Math.max(...corners.map((c) => c.y))));
+  if (x1 - x0 < 8 || y1 - y0 < 8) return null;
+  return { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+}
+
+/** Quantos mm do desenho vale 1 pixel da imagem (média dos dois eixos). */
+export function mmPerPixel(
+  image: Pick<ImageElement, 'widthMm' | 'heightMm'>,
+  sizePx: { width: number; height: number },
+): number {
+  return (image.widthMm / sizePx.width + image.heightMm / sizePx.height) / 2;
+}
+
 /** Segmentos detectados (pixels) viram sugestões no desenho; descarta os curtos demais. */
 export function suggestionsFromSegments(
   image: Pick<ImageElement, 'transform' | 'widthMm' | 'heightMm'>,
   sizePx: { width: number; height: number },
   segments: readonly DetectedSegment[],
 ): WallSuggestion[] {
-  const mmPerPx = (image.widthMm / sizePx.width + image.heightMm / sizePx.height) / 2;
+  const mmPerPx = mmPerPixel(image, sizePx);
   return segments
     .map((s) => ({
       id: createId(),

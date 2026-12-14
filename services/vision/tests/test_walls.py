@@ -83,3 +83,38 @@ def test_janela_une_vao_vazio_largo_nao() -> None:
     assert len(detect_walls(img).segments) == 2
     img, t = _two_collinear(gap=5 * 16, window=False)  # porta
     assert len(detect_walls(img).segments) == 1
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_planta_humanizada_com_faixa_de_espessura_e_regiao(seed: int) -> None:
+    from tests.synth import make_humanized
+
+    plan, roi = make_humanized(seed)
+    t = plan.thickness
+    tol = t / 2 + 3
+    guided = detect_walls(plan.image, DetectParams(min_thickness_px=0.5 * t, max_thickness_px=2 * t, roi=roi))
+    precision, recall = score(axes(guided), plan.axes, tol)
+    assert precision >= 0.9, f"precisão {precision:.2f}"
+    assert recall >= 0.85, f"cobertura {recall:.2f}"
+    # Tudo dentro da região.
+    x, y, w, h = roi
+    for s in guided.segments:
+        assert x - 1 <= min(s.x1, s.x2) and max(s.x1, s.x2) <= x + w + 1
+        assert y - 1 <= min(s.y1, s.y2) and max(s.y1, s.y2) <= y + h + 1
+
+
+def test_humanizada_sem_ajuda_e_pior() -> None:
+    from tests.synth import make_humanized
+
+    plan, _ = make_humanized(0)
+    p, r = score(axes(detect_walls(plan.image)), plan.axes, plan.thickness / 2 + 3)
+    assert min(p, r) < 0.8, (p, r)  # registra a limitação que motivou a faixa e a região
+
+
+def test_faixa_nao_piora_plantas_tecnicas() -> None:
+    for seed in range(4):
+        plan = make_plan(seed)
+        t = plan.thickness
+        det = detect_walls(plan.image, DetectParams(min_thickness_px=0.5 * t, max_thickness_px=2 * t))
+        precision, recall = score(axes(det), plan.axes, t / 2 + 3)
+        assert precision >= 0.9 and recall >= 0.9, (seed, precision, recall)

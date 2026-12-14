@@ -18,7 +18,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from planta_vision.evaluation import DEFAULT_DB, find_ground_truth, sha256_file
+from planta_vision.evaluation import DEFAULT_DB, find_ground_truth, region_around, sha256_file
 from planta_vision.metrics import score
 from planta_vision.walls import DetectParams, detect_walls
 
@@ -26,6 +26,8 @@ HERE = Path(__file__).resolve().parent
 IMAGES = HERE / "eval/images"
 OUT = HERE / "eval/out"
 SENSITIVITIES = (0.3, 0.5, 0.7)
+# Faixa padrão do app (wallDetection.ts: DEFAULT_WALL_RANGE_MM).
+WALL_RANGE_MM = (80, 300)
 EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}
 
 
@@ -58,17 +60,25 @@ def evaluate(path: Path, db: Path) -> dict:
     result |= {"project": gt.project, "walls": len(truth), "thicknessPx": round(t_gt, 1)}
     if not gt.calibrated:
         result["warning"] = "imagem não calibrada no projeto"
+    lo, hi = (mm / gt.mm_per_px for mm in WALL_RANGE_MM)
+    roi = region_around(gt, 3 * hi)
+    result["guided"] = {"thicknessPx": [round(lo, 1), round(hi, 1)], "region": list(roi)}
+    modes = {
+        "sem ajuda": lambda s: DetectParams(sensitivity=s),
+        "faixa+região": lambda s: DetectParams(sensitivity=s, min_thickness_px=lo, max_thickness_px=hi, roi=roi),
+    }
     runs = []
     best = None
-    for sensitivity in SENSITIVITIES:
+    for (mode, make), sensitivity in ((m, s) for m in modes.items() for s in SENSITIVITIES):
         started = time.perf_counter()
-        det = detect_walls(gray, DetectParams(sensitivity=sensitivity))
+        det = detect_walls(gray, make(sensitivity))
         elapsed = time.perf_counter() - started
         axes = [(s.x1, s.y1, s.x2, s.y2) for s in det.segments]
         strict = score(axes, truth, t_gt / 2 + 3)
         loose = score(axes, truth, t_gt + 6)
         thick = float(np.median([s.thickness for s in det.segments])) if det.segments else 0.0
         run = {
+            "mode": mode,
             "sensitivity": sensitivity,
             "precision": round(strict[0], 3),
             "recall": round(strict[1], 3),
@@ -80,11 +90,12 @@ def evaluate(path: Path, db: Path) -> dict:
         }
         runs.append(run)
         f1 = 2 * strict[0] * strict[1] / ((strict[0] + strict[1]) or 1)
+        run["f1"] = round(f1, 3)
         if best is None or f1 > best[0]:
-            best = (f1, sensitivity, axes)
+            best = (f1, (mode, sensitivity), axes)
     result["runs"] = runs
     if best:
-        result["bestSensitivity"] = best[1]
+        result["best"] = list(best[1])
         overlay(gray, truth, best[2], OUT / f"{path.stem}.png")
     return result
 
@@ -108,12 +119,14 @@ def main() -> None:
         print(f"  projeto \"{r['project']}\": {r['walls']} paredes, espessura {r['thicknessPx']} px")
         if "warning" in r:
             print(f"  aviso: {r['warning']}")
-        print("  sens.  precisão  cobertura  (folgada)        segm.  erro esp.  tempo")
+        g = r["guided"]
+        print(f"  faixa {g['thicknessPx'][0]}–{g['thicknessPx'][1]} px, região {g['region']}")
+        print("  modo           sens.  precisão  cobertura  (folgada)        segm.  erro esp.  tempo")
         for run in r["runs"]:
-            mark = "*" if run["sensitivity"] == r.get("bestSensitivity") else " "
+            mark = "*" if [run["mode"], run["sensitivity"]] == r.get("best") else " "
             err = f"{run['thicknessErr'] * 100:.0f}%" if run["thicknessErr"] is not None else "—"
             print(
-                f" {mark}{run['sensitivity']:.1f}   {run['precision']:.3f}     {run['recall']:.3f}"
+                f" {mark}{run['mode']:<13} {run['sensitivity']:.1f}   {run['precision']:.3f}     {run['recall']:.3f}"
                 f"      ({run['precisionLoose']:.3f}/{run['recallLoose']:.3f})"
                 f"   {run['segments']:5d}   {err:>6}   {run['ms']} ms"
             )

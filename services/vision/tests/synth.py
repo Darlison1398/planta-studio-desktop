@@ -110,3 +110,35 @@ def make_plan(seed: int, *, size: int = 1400, noise: bool = True, diagonal: bool
         assert ok
         img = cv2.imdecode(buf, cv2.IMREAD_GRAYSCALE)
     return Plan(img, outer + inner, t, diagonals)
+
+
+def make_humanized(seed: int, *, size: int = 1300) -> tuple[Plan, tuple[int, int, int, int]]:
+    """Planta "humanizada" (como as plantas reais da avaliação): paredes cinza-escuras, pisos e
+    tapetes em cinza, móveis claros com contorno escuro, bancada de granito (textura escura) e,
+    fora da planta, uma "foto de fachada" escura. Devolve a planta e a região da planta (x, y, w, h)."""
+    rng = np.random.default_rng(seed)
+    base = make_plan(seed, size=size, noise=False)
+    walls_mask = base.image < 128
+    img = np.full((size, size), 248, np.float32)
+    x0, y0, x1, y1 = base.axes[0][0], base.axes[0][1], base.axes[1][0], base.axes[1][3]
+    cv2.rectangle(img, (int(x0), int(y0)), (int(x1), int(y1)), 225, -1)  # piso
+    for _ in range(3):  # tapetes em cinza médio
+        rx, ry = rng.uniform(x0 + 50, x1 - 300), rng.uniform(y0 + 50, y1 - 250)
+        cv2.rectangle(img, (int(rx), int(ry)), (int(rx + 220), int(ry + 160)), float(rng.uniform(150, 190)), -1)
+    for _ in range(4):  # móveis: claros, contorno escuro de 2 px
+        fx, fy = rng.uniform(x0 + 40, x1 - 220), rng.uniform(y0 + 40, y1 - 160)
+        cv2.rectangle(img, (int(fx), int(fy)), (int(fx + 170), int(fy + 110)), 200, -1)
+        cv2.rectangle(img, (int(fx), int(fy)), (int(fx + 170), int(fy + 110)), 60, 2)
+    # Bancada de granito encostada na parede de cima: mancha escura com pintas.
+    gx = x0 + base.thickness
+    granite = rng.uniform(20, 90, (int(base.thickness * 4), 260)).astype(np.float32)
+    granite = cv2.GaussianBlur(granite, (5, 5), 0)
+    gy = int(y0 + base.thickness / 2 + 2)
+    img[gy : gy + granite.shape[0], int(gx) : int(gx) + granite.shape[1]] = granite
+    img[walls_mask] = 35  # paredes cinza-escuras
+    # "Foto da fachada" fora da planta, embaixo.
+    img[int(y1 + 60) : size - 10, 40 : size - 40] = rng.uniform(30, 120, (size - 10 - int(y1 + 60), size - 80))
+    img = cv2.GaussianBlur(np.clip(img + rng.normal(0, 4, img.shape), 0, 255).astype(np.uint8), (3, 3), 0)
+    m = int(base.thickness * 3)
+    roi = (int(x0) - m, int(y0) - m, int(x1 - x0) + 2 * m, int(y1 - y0) + 2 * m)
+    return Plan(img, base.axes, base.thickness), roi

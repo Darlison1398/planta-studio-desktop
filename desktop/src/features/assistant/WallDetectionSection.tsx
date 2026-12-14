@@ -1,18 +1,49 @@
-import { Check, ScanLine, Trash2 } from 'lucide-react';
+import { BoxSelect, Check, ScanLine, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/TextField';
+import { formatLength, parseLength } from '@/domain/units/length';
 import { elementLabel } from '@/domain/model/queries';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useSelection } from '../editor/selection/useSelection';
 import { startCalibration } from '../editor/tools/calibrate/calibrateTool';
 import {
   acceptAllSuggestions,
+  cancelRegionPick,
+  clearRegion,
+  currentRegion,
   currentSuggestions,
   detectionTarget,
   detectWalls,
   discardAllSuggestions,
   setDetectParams,
+  setWallRange,
+  startRegionPick,
   useWallDetection,
 } from './wallDetection';
+
+function RangeField({
+  label,
+  shortLabel,
+  mm,
+  onCommit,
+}: {
+  label: string;
+  shortLabel: string;
+  mm: number;
+  onCommit: (mm: number) => string | null;
+}) {
+  return (
+    <TextField
+      label={label}
+      shortLabel={shortLabel}
+      value={formatLength(mm, 'cm', 0)}
+      onCommit={(text) => {
+        const parsed = parseLength(text, 'cm');
+        return parsed.ok ? onCommit(parsed.value) : parsed.error;
+      }}
+    />
+  );
+}
 
 function CheckOption({
   label,
@@ -45,7 +76,8 @@ export function WallDetectionSection() {
   useSelection();
   const target = detectionTarget();
   const suggestions = currentSuggestions(state);
-  const { params, detecting } = state;
+  const { params, detecting, wallRangeMm, pickingRegion } = state;
+  const region = currentRegion(state);
   const n = suggestions.length;
 
   return (
@@ -70,6 +102,54 @@ export function WallDetectionSection() {
           </Button>
         </div>
       )}
+
+      <fieldset className="space-y-1">
+        <legend className="text-fg">Espessura das paredes</legend>
+        <div className="grid grid-cols-2 gap-2">
+          <RangeField
+            label="Espessura mínima"
+            shortLabel="de"
+            mm={wallRangeMm.minMm}
+            onCommit={(minMm) => setWallRange({ minMm })}
+          />
+          <RangeField
+            label="Espessura máxima"
+            shortLabel="até"
+            mm={wallRangeMm.maxMm}
+            onCommit={(maxMm) => setWallRange({ maxMm })}
+          />
+        </div>
+        <p className="text-[11px]">
+          Pela escala da imagem: ignora o que é mais fino (móveis, texto) ou mais grosso (manchas).
+        </p>
+      </fieldset>
+
+      <div className="space-y-1">
+        <p className="text-fg">
+          Região:{' '}
+          {pickingRegion
+            ? 'arraste sobre a planta (Esc cancela)'
+            : region
+              ? 'escolhida'
+              : 'imagem inteira'}
+        </p>
+        <div className="flex flex-wrap gap-1">
+          {pickingRegion ? (
+            <Button icon={X} onClick={cancelRegionPick}>
+              Cancelar
+            </Button>
+          ) : (
+            <Button icon={BoxSelect} disabled={!target} onClick={startRegionPick}>
+              Escolher região…
+            </Button>
+          )}
+          {region && !pickingRegion && (
+            <Button icon={X} onClick={clearRegion}>
+              Imagem inteira
+            </Button>
+          )}
+        </div>
+      </div>
 
       <label className="block space-y-1">
         <span className="flex justify-between text-fg">

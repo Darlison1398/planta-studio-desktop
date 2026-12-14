@@ -13,7 +13,9 @@ import { createId } from '../model/primitives';
 import { walls, wallsAtNode } from '../walls/geometry';
 import { wallLayerId } from '../walls/operations';
 import {
+  documentToImagePixel,
   imagePixelToDocument,
+  regionInImagePixels,
   roundThickness,
   suggestionsFromSegments,
   type WallSuggestion,
@@ -54,6 +56,35 @@ describe('pixels da imagem para o desenho', () => {
     // Girada 90° (horário, Y para baixo): o canto superior esquerdo vai para cima à direita.
     const p = imagePixelToDocument(image(90), size, { x: 0, y: 0 });
     expect(p).toEqual({ x: 3000, y: -2500 });
+  });
+
+  it('ida e volta com rotação; região recortada à imagem', () => {
+    const img = image(30);
+    for (const p of [
+      { x: 0, y: 0 },
+      { x: 600, y: 400 },
+      { x: 123.5, y: 77 },
+    ]) {
+      const back = documentToImagePixel(img, size, imagePixelToDocument(img, size, p));
+      expect(back.x).toBeCloseTo(p.x, 2);
+      expect(back.y).toBeCloseTo(p.y, 2);
+    }
+    // Sem rotação: o retângulo do desenho vira o retângulo de pixels (10 mm/px).
+    const plain = image();
+    expect(regionInImagePixels(plain, size, { x: -1000, y: -1000 }, { x: 2000, y: 1000 })).toEqual({
+      x: 100,
+      y: 50,
+      width: 300,
+      height: 200,
+    });
+    // Passando da imagem: recorta; fora dela: nada.
+    expect(regionInImagePixels(plain, size, { x: -9000, y: -9000 }, { x: 9000, y: 9000 })).toEqual({
+      x: 0,
+      y: 0,
+      width: 600,
+      height: 400,
+    });
+    expect(regionInImagePixels(plain, size, { x: 9000, y: 0 }, { x: 9500, y: 100 })).toBeNull();
   });
 
   it('converte segmentos: espessura em múltiplos de 5 mm, descarta curtos', () => {

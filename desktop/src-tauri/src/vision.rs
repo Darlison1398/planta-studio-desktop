@@ -330,6 +330,22 @@ pub struct DetectParams {
     pub sensitivity: f64,
     pub orthogonal: bool,
     pub join_gaps: bool,
+    /// Faixa de espessura das paredes em px (calculada pelo app a partir da escala).
+    #[serde(default)]
+    pub min_thickness_px: Option<f64>,
+    #[serde(default)]
+    pub max_thickness_px: Option<f64>,
+    /// Região analisada, em px da imagem.
+    #[serde(default)]
+    pub region: Option<Region>,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+pub struct Region {
+    pub x: u32,
+    pub y: u32,
+    pub width: u32,
+    pub height: u32,
 }
 
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
@@ -353,18 +369,45 @@ pub struct WallDetection {
 
 impl DetectParams {
     fn validate(&self) -> Result<(), String> {
-        if (0.0..=1.0).contains(&self.sensitivity) {
-            Ok(())
-        } else {
-            Err("Sensibilidade fora de 0…1".into())
+        if !(0.0..=1.0).contains(&self.sensitivity) {
+            return Err("Sensibilidade fora de 0…1".into());
         }
+        let ok = |v: Option<f64>, max: f64| v.is_none_or(|v| v.is_finite() && v > 0.0 && v <= max);
+        if !ok(self.min_thickness_px, 500.0) || !ok(self.max_thickness_px, 1000.0) {
+            return Err("Espessura fora dos limites".into());
+        }
+        if let (Some(lo), Some(hi)) = (self.min_thickness_px, self.max_thickness_px) {
+            if lo > hi {
+                return Err("Espessura mínima maior que a máxima".into());
+            }
+        }
+        if let Some(r) = self.region {
+            let fits = |a: u32, b: u32| a.checked_add(b).is_some_and(|end| end <= MAX_IMAGE_SIDE);
+            if r.width == 0 || r.height == 0 || !fits(r.x, r.width) || !fits(r.y, r.height) {
+                return Err("Região inválida".into());
+            }
+        }
+        Ok(())
     }
 
     fn query(&self) -> String {
-        format!(
+        let mut q = format!(
             "sensitivity={}&orthogonal={}&join_gaps={}",
             self.sensitivity, self.orthogonal, self.join_gaps
-        )
+        );
+        if let Some(v) = self.min_thickness_px {
+            q.push_str(&format!("&min_thickness_px={v}"));
+        }
+        if let Some(v) = self.max_thickness_px {
+            q.push_str(&format!("&max_thickness_px={v}"));
+        }
+        if let Some(r) = self.region {
+            q.push_str(&format!(
+                "&roi_x={}&roi_y={}&roi_w={}&roi_h={}",
+                r.x, r.y, r.width, r.height
+            ));
+        }
+        q
     }
 }
 
@@ -592,12 +635,58 @@ srv.serve_forever()
         assert!(parse_detection(&zero).is_err());
         assert!(parse_detection(&ok.replace("\"width\":100", "\"width\":0")).is_err());
         assert!(parse_detection("[]").is_err());
-        let bad = DetectParams {
-            sensitivity: 2.0,
+        let good = DetectParams {
+            sensitivity: 0.5,
             orthogonal: true,
             join_gaps: true,
+            min_thickness_px: Some(8.0),
+            max_thickness_px: Some(30.0),
+            region: Some(Region {
+                x: 10,
+                y: 20,
+                width: 300,
+                height: 200,
+            }),
         };
-        assert!(bad.validate().is_err());
+        assert!(good.validate().is_ok());
+        assert_eq!(
+            good.query(),
+            "sensitivity=0.5&orthogonal=true&join_gaps=true&min_thickness_px=8&max_thickness_px=30\
+             &roi_x=10&roi_y=20&roi_w=300&roi_h=200"
+        );
+        let bad = [
+            DetectParams {
+                sensitivity: 2.0,
+                ..good
+            },
+            DetectParams {
+                min_thickness_px: Some(40.0),
+                ..good
+            },
+            DetectParams {
+                max_thickness_px: Some(f64::NAN),
+                ..good
+            },
+            DetectParams {
+                region: Some(Region {
+                    x: u32::MAX,
+                    y: 0,
+                    width: 5,
+                    height: 5,
+                }),
+                ..good
+            },
+            DetectParams {
+                region: Some(Region {
+                    x: 0,
+                    y: 0,
+                    width: 0,
+                    height: 5,
+                }),
+                ..good
+            },
+        ];
+        assert!(bad.iter().all(|p| p.validate().is_err()));
     }
 
     /// Detecção pelo serviço real (exige `npm run vision:setup`): `cargo test -- --ignored`.
@@ -616,6 +705,14 @@ srv.serve_forever()
             sensitivity: 0.5,
             orthogonal: true,
             join_gaps: true,
+            min_thickness_px: Some(4.0),
+            max_thickness_px: Some(40.0),
+            region: Some(Region {
+                x: 0,
+                y: 0,
+                width: 600,
+                height: 400,
+            }),
         };
         let det = post_detect(port, &token, &params, &png).unwrap();
         assert_eq!((det.width, det.height), (600, 400));

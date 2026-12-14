@@ -60,7 +60,17 @@ def create_app(token: str) -> FastAPI:
         orthogonal: bool = True,
         join_gaps: bool = True,
         min_thickness_px: float | None = Query(None, gt=0, le=500),
+        max_thickness_px: float | None = Query(None, gt=0, le=1000),
+        roi_x: int | None = Query(None, ge=0, le=100_000),
+        roi_y: int | None = Query(None, ge=0, le=100_000),
+        roi_w: int | None = Query(None, gt=0, le=100_000),
+        roi_h: int | None = Query(None, gt=0, le=100_000),
     ) -> WallsOut:
+        roi_parts = (roi_x, roi_y, roi_w, roi_h)
+        if any(v is not None for v in roi_parts) and any(v is None for v in roi_parts):
+            raise HTTPException(422, "Região incompleta")
+        if min_thickness_px and max_thickness_px and min_thickness_px > max_thickness_px:
+            raise HTTPException(422, "Espessura mínima maior que a máxima")
         declared = int(request.headers.get("content-length") or 0)
         if declared > MAX_IMAGE_BYTES:
             raise HTTPException(413, "Imagem maior que 30 MB")
@@ -72,6 +82,11 @@ def create_app(token: str) -> FastAPI:
             raise HTTPException(415, "Formato de imagem não reconhecido")
         if gray.shape[0] * gray.shape[1] > MAX_PIXELS:
             raise HTTPException(413, "Imagem com pixels demais")
+        roi = None
+        if roi_x is not None and roi_y is not None and roi_w and roi_h:
+            if roi_x >= gray.shape[1] or roi_y >= gray.shape[0]:
+                raise HTTPException(422, "Região fora da imagem")
+            roi = (roi_x, roi_y, roi_w, roi_h)
         started = time.perf_counter()
         det = detect_walls(
             gray,
@@ -80,6 +95,8 @@ def create_app(token: str) -> FastAPI:
                 orthogonal_only=orthogonal,
                 join_gaps=join_gaps,
                 min_thickness_px=min_thickness_px,
+                max_thickness_px=max_thickness_px,
+                roi=roi,
             ),
         )
         return WallsOut(

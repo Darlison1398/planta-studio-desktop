@@ -40,6 +40,7 @@ export interface SceneMaterials {
   /** Material do tipo `kind` com a cor escolhida pelo usuário (criado na primeira vez e guardado). */
   colored: (kind: SceneMaterial, hex: string) => MeshStandardMaterial;
   ground: MeshStandardMaterial;
+  ceiling: MeshStandardMaterial;
   edge: LineBasicMaterial;
   floor: Record<RoomColor, MeshStandardMaterial>;
   dispose: () => void;
@@ -62,6 +63,13 @@ export function createMaterials(): SceneMaterials {
     ]),
   ) as Record<SceneMaterial, MeshStandardMaterial>;
   const ground = new MeshStandardMaterial({ color: view3dTheme.ground, roughness: 1 });
+  // As luzes vêm de cima: o teto visto de baixo ficaria escuro; um brilho próprio o clareia.
+  const ceiling = new MeshStandardMaterial({
+    color: view3dTheme.ceiling,
+    emissive: view3dTheme.ceilingGlow,
+    roughness: 1,
+    side: DoubleSide,
+  });
   const edge = new LineBasicMaterial({ color: view3dTheme.wallEdge });
   const floor = Object.fromEntries(
     Object.entries(view3dTheme.floor).map(([key, color]) => [
@@ -69,7 +77,13 @@ export function createMaterials(): SceneMaterials {
       new MeshStandardMaterial({ color, roughness: 1, side: DoubleSide }),
     ]),
   ) as Record<RoomColor, MeshStandardMaterial>;
-  const all: Material[] = [...Object.values(byKind), ground, edge, ...Object.values(floor)];
+  const all: Material[] = [
+    ...Object.values(byKind),
+    ground,
+    ceiling,
+    edge,
+    ...Object.values(floor),
+  ];
   const cache = new Map<string, MeshStandardMaterial>();
   const colored = (kind: SceneMaterial, hex: string) => {
     const key = `${kind}:${hex}`;
@@ -86,6 +100,7 @@ export function createMaterials(): SceneMaterials {
     byKind,
     colored,
     ground,
+    ceiling,
     edge,
     floor,
     dispose: () => {
@@ -140,6 +155,14 @@ export function buildGroup(scene: Scene3D, materials: SceneMaterials): Group {
     const mesh = new Mesh(geometry, materials.floor[floor.color]);
     mesh.name = `floor:${floor.roomId}`;
     group.add(mesh);
+    // Teto: escondido na órbita (taparia a vista de cima); o visualizador mostra na caminhada.
+    const ceiling = new Mesh(
+      toWorld(new ShapeGeometry(shapeOf(floor.polygon)), floor.ceilingMm * MM),
+      materials.ceiling,
+    );
+    ceiling.name = `ceiling:${floor.roomId}`;
+    ceiling.visible = false;
+    group.add(ceiling);
   }
 
   if (scene.bounds) {

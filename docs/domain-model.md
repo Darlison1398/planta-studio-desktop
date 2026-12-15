@@ -16,13 +16,15 @@ Os **esquemas Zod são a fonte dos tipos** (`z.infer`), então tipo e validaçã
 
 ```
 ProjectDocument
-  schemaVersion: 2          → versões antigas passam por migrateDocument (1 → 2: wallNodes vazio)
+  schemaVersion: 3          → versões antigas passam por migrateDocument (1 → 2: wallNodes vazio;
+                              2 → 3: views vazio)
   id                        → igual ao id do projeto (nome e datas ficam no SQLite)
   settings { displayUnit: 'm'|'cm', gridMm, snapToGrid }
   layers: Layer[]           → do fundo para o topo; mínimo 1
      Layer { id, name, visible, locked, opacity, elementIds[] (fundo → topo) }
   elements: { [id]: Element }   → image | wall | opening (porta/janela, docs/openings.md) | room (docs/rooms.md) | dimension (docs/dimensions.md)
   wallNodes: { [id]: { id, x, y } }   → nós do grafo de paredes (docs/walls.md)
+  views: [{ id, name, mode: orbit|walk, position, target }] → vistas 3D salvas, em mm (docs/3d.md)
 ```
 
 `parseDocument(dados)` é a única porta de entrada para dados externos (arquivo, banco).

@@ -20,6 +20,8 @@ export const view3dTheme = {
   glassOpacity: 0.3,
   wallEdge: '#5b5f68',
   ground: '#24272c',
+  ceiling: '#f4f3f0',
+  ceilingGlow: '#8c8a86',
   gridMajor: '#4a4f58',
   gridMinor: '#353940',
   floor: {

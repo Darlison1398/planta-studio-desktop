@@ -44,7 +44,7 @@ describe('esquema versão 2', () => {
     const v1: Record<string, unknown> = { ...createEmptyDocument(), schemaVersion: 1 };
     delete v1.wallNodes;
     const parsed = parseDocument(v1);
-    expect(parsed.ok && parsed.value).toMatchObject({ schemaVersion: 2, wallNodes: {} });
+    expect(parsed.ok && parsed.value).toMatchObject({ schemaVersion: 3, wallNodes: {}, views: [] });
   });
 
   it('recusa paredes com nó inexistente, nós soltos e paredes repetidas', () => {

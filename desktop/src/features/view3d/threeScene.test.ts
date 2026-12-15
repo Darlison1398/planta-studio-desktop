@@ -37,6 +37,7 @@ const scene: Scene3D = {
     {
       roomId: 'r',
       color: 'sand',
+      ceilingMm: 2700,
       polygon: [
         { x: 0, y: 0 },
         { x: 4000, y: 0 },
@@ -85,7 +86,16 @@ describe('cena no three.js', () => {
     const materials = createMaterials();
     const group = buildGroup(scene, materials);
     const names = group.children.map((c) => c.name);
-    expect(names).toEqual(['wall:w', 'edges:w', 'lintel:w', 'edges:w', 'floor:r', 'chão', 'grade']);
+    expect(names).toEqual([
+      'wall:w',
+      'edges:w',
+      'lintel:w',
+      'edges:w',
+      'floor:r',
+      'ceiling:r',
+      'chão',
+      'grade',
+    ]);
     disposeGroup(group);
     materials.dispose();
   });

@@ -11,14 +11,21 @@ async function clickAt(page: Page, ...points: (readonly [number, number])[]) {
 }
 
 /**
- * Captura da vista 3D (PNG), para comparar antes e depois de girar ou editar. A barra que fica
- * por cima (botão Enquadrar e dica) é mascarada: hover e foco do botão não contam.
+ * Captura da vista 3D (PNG), para comparar antes e depois de girar ou editar. O que fica por
+ * cima (barra, painel Vistas, dica da caminhada) é mascarado: hover e foco não contam.
  */
 async function shot(page: Page) {
   await page.mouse.move(5, 5);
-  return page
-    .getByRole('img', { name: 'Vista 3D' })
-    .screenshot({ mask: [page.getByRole('toolbar', { name: 'Vista 3D' })] });
+  const box = await page.getByRole('img', { name: 'Vista 3D' }).boundingBox();
+  if (!box) throw new Error('vista sem tamanho');
+  // A coluna do painel Vistas (direita) fica de fora: ele cresce quando se salva uma vista.
+  return page.screenshot({
+    clip: { x: box.x, y: box.y, width: box.width - 260, height: box.height },
+    mask: [
+      page.getByRole('toolbar', { name: 'Vista 3D' }),
+      page.getByRole('status', { name: 'Controles da caminhada' }),
+    ],
+  });
 }
 
 test.beforeEach(async ({ page }) => {
@@ -149,4 +156,45 @@ test('cor das paredes do ambiente e cor do móvel aparecem no 3D', async ({ page
   await page.keyboard.press('Control+z');
   await page.keyboard.press('Control+z');
   await expect.poll(async () => (await shot(page)).equals(before)).toBe(true);
+});
+
+test('caminhar com o teclado, sair com Esc; vista salva leva de volta ao mesmo lugar', async ({
+  page,
+}) => {
+  await page.keyboard.press('Control+3');
+  const orbit = await shot(page);
+
+  await page.getByRole('button', { name: 'Caminhar' }).click();
+  await expect(page.getByRole('status', { name: 'Controles da caminhada' })).toBeVisible();
+  const start = await shot(page);
+  expect(start.equals(orbit)).toBe(false);
+  if (process.env.VIEW3D_SHOTS) writeFileSync(`${process.env.VIEW3D_SHOTS}/caminhada.png`, start);
+
+  // W anda (e não vira a ferramenta Parede).
+  await page.keyboard.down('w');
+  await page.waitForTimeout(600);
+  await page.keyboard.up('w');
+  await expect(page.getByRole('img', { name: 'Vista 3D' })).toBeVisible();
+  const walked = await shot(page);
+  expect(walked.equals(start)).toBe(false);
+  if (process.env.VIEW3D_SHOTS) writeFileSync(`${process.env.VIEW3D_SHOTS}/andou.png`, walked);
+
+  // Salva aqui, sai (Esc volta à órbita de antes) e volta pela vista salva.
+  await page.getByRole('button', { name: 'Salvar vista atual' }).click();
+  await expect(page.getByRole('listitem', { name: 'Vista Vista 1' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'Desfazer: Salvar vista Vista 1 (Ctrl+Z)' }),
+  ).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('status', { name: 'Controles da caminhada' })).toHaveCount(0);
+  const back = await shot(page);
+  if (process.env.VIEW3D_SHOTS) {
+    writeFileSync(`${process.env.VIEW3D_SHOTS}/orbita.png`, orbit);
+    writeFileSync(`${process.env.VIEW3D_SHOTS}/voltou.png`, back);
+  }
+  expect(back.equals(orbit)).toBe(true);
+
+  await page.getByRole('button', { name: 'Vista 1', exact: true }).click();
+  await expect(page.getByRole('status', { name: 'Controles da caminhada' })).toBeVisible();
+  expect((await shot(page)).equals(walked)).toBe(true);
 });

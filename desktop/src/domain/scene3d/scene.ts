@@ -1,6 +1,11 @@
 import type { SceneMaterial } from '../furniture/model3d';
 import type { ProjectDocument } from '../model/document';
-import type { Element, OpeningElement, RoomColor } from '../model/elements';
+import {
+  DEFAULT_WALL_HEIGHT_MM,
+  type Element,
+  type OpeningElement,
+  type RoomColor,
+} from '../model/elements';
 import type { HexColor, Id, Point } from '../model/primitives';
 import { roomPolygon } from '../rooms/rooms';
 import { polygonArea } from '../rooms/polygon';
@@ -39,11 +44,13 @@ export interface Prism {
   topMm: number;
 }
 
-/** Piso de um ambiente, na altura 0. */
+/** Piso de um ambiente, na altura 0, e a altura do teto dele (só aparece na caminhada). */
 export interface Floor {
   roomId: Id;
   color: RoomColor;
   polygon: Point[];
+  /** Paredes do ambiente: a mais alta; ambiente livre: a parede mais alta da planta (ou 2,70 m). */
+  ceilingMm: number;
 }
 
 export interface Bounds3D {
@@ -124,11 +131,27 @@ export function buildScene(doc: ProjectDocument): Scene3D {
   }
 
   const floors: Floor[] = [];
+  const allWalls = walls(doc);
+  const tallest = allWalls.length
+    ? Math.max(...allWalls.map((w) => w.heightMm))
+    : DEFAULT_WALL_HEIGHT_MM;
+  const wallsByPair = new Map(
+    allWalls.map((w) => [[w.startNodeId, w.endNodeId].sort().join('|'), w] as const),
+  );
   for (const element of Object.values(doc.elements)) {
     if (element.type !== 'room' || !isShown(element, hiddenLayers)) continue;
     const polygon = roomPolygon(doc, element);
     if (polygon.length < 3 || polygonArea(polygon) <= 0) continue;
-    floors.push({ roomId: element.id, color: element.color, polygon });
+    let ceilingMm = tallest;
+    if (element.boundary.kind === 'walls') {
+      const ids = element.boundary.nodeIds;
+      const heights = ids
+        .map((id, i) => wallsByPair.get([id, ids[(i + 1) % ids.length] ?? ''].sort().join('|')))
+        .filter((w) => w !== undefined)
+        .map((w) => w.heightMm);
+      if (heights.length) ceilingMm = Math.max(...heights);
+    }
+    floors.push({ roomId: element.id, color: element.color, polygon, ceilingMm });
     prisms.push(...paintPrisms(doc, element, (wall) => isShown(wall, hiddenLayers)));
   }
 

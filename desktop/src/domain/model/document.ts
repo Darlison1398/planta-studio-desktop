@@ -1,5 +1,6 @@
 import { polygonArea, selfIntersects } from '../rooms/polygon';
 import { z } from 'zod';
+import { MAX_VIEWS, savedViewSchema } from './views';
 import type { Result } from '../result';
 import { elementSchema } from './elements';
 import { createId, idSchema, mmSchema, opacitySchema, positiveMmSchema } from './primitives';
@@ -9,7 +10,7 @@ import { createId, idSchema, mmSchema, opacitySchema, positiveMmSchema } from '.
  * 1 — imagens e camadas;
  * 2 — paredes (`wallNodes` + elementos `wall`).
  */
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 /** Comprimento mínimo de uma parede (eixo), em mm. */
 export const MIN_WALL_LENGTH_MM = 10;
@@ -50,6 +51,8 @@ const documentShape = z.object({
   elements: z.record(idSchema, elementSchema),
   /** Nós do grafo de paredes (docs/walls.md). */
   wallNodes: z.record(idSchema, wallNodeSchema),
+  /** Vistas 3D salvas, na ordem em que aparecem na lista (docs/3d.md). */
+  views: z.array(savedViewSchema).max(MAX_VIEWS),
 });
 
 /**
@@ -188,6 +191,14 @@ export const projectDocumentSchema = documentShape.superRefine((doc, ctx) => {
     }
   }
 
+  const viewIds = new Set<string>();
+  doc.views.forEach((view, i) => {
+    if (viewIds.has(view.id)) {
+      ctx.addIssue({ code: 'custom', path: ['views', i, 'id'], message: 'Vista repetida' });
+    }
+    viewIds.add(view.id);
+  });
+
   for (const [key, node] of Object.entries(doc.wallNodes)) {
     if (key !== node.id) {
       ctx.addIssue({ code: 'custom', path: ['wallNodes', key, 'id'], message: 'Chave ≠ id' });
@@ -218,6 +229,7 @@ export function createEmptyDocument(id = createId()): ProjectDocument {
     layers: [createLayer('Camada 1')],
     elements: {},
     wallNodes: {},
+    views: [],
   };
 }
 
@@ -235,6 +247,10 @@ export function migrateDocument(data: unknown): unknown {
   if (current.schemaVersion === 1) {
     // 1 → 2: grafo de paredes, vazio.
     current = { ...current, schemaVersion: 2, wallNodes: {} };
+  }
+  if (current.schemaVersion === 2) {
+    // 2 → 3: vistas 3D salvas, nenhuma.
+    current = { ...current, schemaVersion: 3, views: [] };
   }
   return current;
 }

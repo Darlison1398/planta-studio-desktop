@@ -36,6 +36,7 @@ import {
   type GeometryChange,
 } from '../model/operations';
 import { createId, type Id, type Point } from '../model/primitives';
+import { MAX_VIEWS, type SavedView } from '../model/views';
 import { drawWall, WallError, type WallEndpoint } from '../walls/operations';
 import { createWallsFromSuggestions, type WallSuggestion } from '../vision/detectedWalls';
 
@@ -73,7 +74,10 @@ export type CommandType =
   | 'LayerLockChanged'
   | 'LayerMoved'
   | 'LayerRemoved'
-  | 'SettingsChanged';
+  | 'SettingsChanged'
+  | 'ViewSaved'
+  | 'ViewChanged'
+  | 'ViewRemoved';
 
 /**
  * Uma alteração do documento com nome. `run` altera um rascunho do documento
@@ -572,6 +576,61 @@ export function furnitureMirrored(ids: readonly Id[]): Command {
         const el = draft.elements[id];
         if (el?.type === 'furniture') el.mirrored = !el.mirrored;
       }
+    },
+  };
+}
+
+/* ---------- Vistas 3D salvas (docs/3d.md) ---------- */
+
+function viewIndex(draft: ProjectDocument, id: Id): number {
+  const i = draft.views.findIndex((v) => v.id === id);
+  if (i < 0) throw new WallError('Vista inexistente');
+  return i;
+}
+
+/** Guarda uma vista no fim da lista. */
+export function viewSaved(view: SavedView): Command {
+  return {
+    type: 'ViewSaved',
+    label: `Salvar vista ${view.name}`,
+    run: (draft) => {
+      if (draft.views.length >= MAX_VIEWS)
+        throw new WallError(`Limite de ${String(MAX_VIEWS)} vistas`);
+      draft.views.push(view);
+    },
+  };
+}
+
+/** Renomeia a vista ou troca a câmera dela (atualizar com a câmera atual). */
+export function viewChanged(
+  id: Id,
+  patch: Partial<Pick<SavedView, 'name' | 'mode' | 'position' | 'target'>>,
+  label: string,
+): Command {
+  return {
+    type: 'ViewChanged',
+    label,
+    run: (draft) => {
+      const view = draft.views[viewIndex(draft, id)];
+      if (!view) return;
+      if (patch.name !== undefined) {
+        const name = patch.name.trim();
+        if (!name) throw new WallError('O nome não pode ficar vazio');
+        view.name = name.slice(0, 100);
+      }
+      if (patch.mode) view.mode = patch.mode;
+      if (patch.position) view.position = patch.position;
+      if (patch.target) view.target = patch.target;
+    },
+  };
+}
+
+export function viewRemoved(id: Id, name: string): Command {
+  return {
+    type: 'ViewRemoved',
+    label: `Apagar vista ${name}`,
+    run: (draft) => {
+      draft.views.splice(viewIndex(draft, id), 1);
     },
   };
 }

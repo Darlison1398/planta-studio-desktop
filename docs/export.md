@@ -4,7 +4,7 @@ Proposta aprovada na tarefa 4.5 (decisões 3 a 7). Entrega **4.5b**.
 
 ## Uso
 
-Botão **Exportar imagem** na barra superior ou **Ctrl+E**. O diálogo mostra opções e uma prévia; **Exportar…**
+Botão **Exportar imagem** na barra superior ou **Ctrl+E** (com a vista 3D aberta, os dois exportam a vista 3D: docs/3d.md). O diálogo mostra opções e uma prévia; **Exportar…**
 abre o "Salvar como" nativo, com o nome do projeto sugerido. Ao gravar, aviso "Imagem exportada" com nome e
 tamanho.
 

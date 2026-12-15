@@ -261,6 +261,54 @@ export class Viewer3D {
     this.events.onModeChange?.('orbit', false);
   }
 
+  /**
+   * Imagem da cena no tamanho pedido, vista pela câmera `view` (ou a atual), como data URL.
+   * Muda o tamanho do desenho, desenha, lê e restaura tudo na mesma tarefa: a tela não pisca e
+   * a câmera da vista aberta não muda.
+   */
+  renderImage(
+    widthPx: number,
+    heightPx: number,
+    view: CameraView | null,
+    mime: 'image/png' | 'image/jpeg',
+  ): string {
+    const camera = this.camera;
+    const saved = {
+      position: camera.position.clone(),
+      quaternion: camera.quaternion.clone(),
+      fov: camera.fov,
+      aspect: camera.aspect,
+      pixelRatio: this.renderer.getPixelRatio(),
+    };
+    const shot = view ?? this.currentView();
+    camera.position.copy(toWorld(shot.position));
+    if (shot.mode === 'walk') {
+      const { yaw, pitch } = lookAngles(shot.position, shot.target);
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    } else {
+      camera.lookAt(toWorld(shot.target));
+    }
+    camera.fov = shot.mode === 'walk' ? WALK_FOV : ORBIT_FOV;
+    camera.aspect = widthPx / heightPx;
+    camera.updateProjectionMatrix();
+    this.showCeilings(shot.mode === 'walk');
+    try {
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(widthPx, heightPx, false);
+      this.render();
+      return this.canvas.toDataURL(mime, 0.92);
+    } finally {
+      camera.position.copy(saved.position);
+      camera.quaternion.copy(saved.quaternion);
+      camera.fov = saved.fov;
+      camera.aspect = saved.aspect;
+      camera.updateProjectionMatrix();
+      this.showCeilings(this.walk !== null);
+      this.renderer.setPixelRatio(saved.pixelRatio);
+      this.resize();
+    }
+  }
+
   dispose(): void {
     this.exitWalk(false);
     this.observer.disconnect();

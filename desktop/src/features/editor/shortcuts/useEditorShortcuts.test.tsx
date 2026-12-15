@@ -9,6 +9,8 @@ import { useDocumentStore } from '@/stores/documentStore';
 import { useSelectionStore } from '@/stores/selectionStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useViewportStore } from '@/stores/viewportStore';
+import { useExportStore } from '@/features/export/exportStore';
+import { useExport3DStore } from '@/features/view3d/export3dStore';
 import { renderUi } from '@/test/render';
 import { editorActions } from './actions';
 import { ShortcutsDialog } from './ShortcutsDialog';
@@ -158,6 +160,22 @@ describe('atalhos do editor', () => {
     await userEvent.keyboard('{Control>}3{/Control}');
     await userEvent.keyboard('w');
     expect(useUiStore.getState()).toMatchObject({ view: '2d', tool: 'wall' });
+  });
+
+  it('Ctrl+E abre a exportação da vista na tela: planta ou 3D', async () => {
+    await userEvent.keyboard('{Control>}e{/Control}');
+    expect(useExportStore.getState().open).toBe(true);
+    expect(useExport3DStore.getState().open).toBe(false);
+    act(() => {
+      useExportStore.getState().setOpen(false);
+      useUiStore.getState().setView('3d');
+    });
+    await userEvent.keyboard('{Control>}e{/Control}');
+    expect(useExport3DStore.getState().open).toBe(true);
+    expect(useExportStore.getState().open).toBe(false);
+    act(() => {
+      useExport3DStore.getState().setOpen(false);
+    });
   });
 
   it('? abre a janela de atalhos', async () => {

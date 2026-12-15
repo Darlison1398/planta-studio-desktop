@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { writeFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { canvasCenter, openEditor } from './helpers';
 
 let pageErrors: string[] = [];
@@ -12,7 +13,7 @@ async function clickAt(page: Page, ...points: (readonly [number, number])[]) {
 
 /**
  * Captura da vista 3D (PNG), para comparar antes e depois de girar ou editar. O que fica por
- * cima (barra, painel Vistas, dica da caminhada) é mascarado: hover e foco não contam.
+ * cima (barra, dica da caminhada) é mascarado; a coluna do painel Vistas fica de fora.
  */
 async function shot(page: Page) {
   await page.mouse.move(5, 5);
@@ -26,6 +27,14 @@ async function shot(page: Page) {
       page.getByRole('status', { name: 'Controles da caminhada' }),
     ],
   });
+}
+
+/** Fecha os avisos (ex.: "Imagem exportada"), que passam por cima da vista. */
+async function dismissToasts(page: Page) {
+  const close = page.getByRole('region', { name: /Notifications/ }).getByRole('button', {
+    name: 'Fechar',
+  });
+  while ((await close.count()) > 0) await close.first().click();
 }
 
 test.beforeEach(async ({ page }) => {
@@ -197,4 +206,60 @@ test('caminhar com o teclado, sair com Esc; vista salva leva de volta ao mesmo l
   await page.getByRole('button', { name: 'Vista 1', exact: true }).click();
   await expect(page.getByRole('status', { name: 'Controles da caminhada' })).toBeVisible();
   expect((await shot(page)).equals(walked)).toBe(true);
+});
+
+test('exportar imagem da vista 3D: câmera atual em PNG 4K e vista salva em JPG', async ({
+  page,
+}) => {
+  await page.keyboard.press('Control+3');
+  const dialog = page.getByRole('dialog', { name: 'Exportar imagem 3D' });
+
+  // Ctrl+E no 3D abre a exportação 3D (na planta abre a da planta).
+  await page.keyboard.press('Control+e');
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('img', { name: 'Prévia da exportação 3D' })).toBeVisible();
+  await dialog.getByRole('radio', { name: /4K/ }).check();
+  await expect(dialog.getByText('3840 × 2160 px')).toBeVisible();
+
+  let download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Exportar…' }).click();
+  let file = await download;
+  expect(file.suggestedFilename()).toBe('Projeto de teste - 3D.png');
+  let bytes = await readFile(await file.path());
+  expect([...bytes.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([3840, 2160]);
+  if (process.env.VIEW3D_SHOTS) writeFileSync(`${process.env.VIEW3D_SHOTS}/export-4k.png`, bytes);
+  await expect(page.getByText('Imagem exportada', { exact: true })).toBeVisible();
+  await expect(dialog).toBeHidden();
+
+  // A vista na tela não mudou com a exportação.
+  await dismissToasts(page);
+  const screen = await shot(page);
+
+  // Vista de caminhada salva, exportada em JPG quadrado.
+  await page.getByRole('button', { name: 'Caminhar' }).click();
+  await page.getByRole('button', { name: 'Salvar vista atual' }).click();
+  await page.keyboard.press('Escape');
+  expect((await shot(page)).equals(screen)).toBe(true);
+  await page.getByRole('button', { name: 'Exportar imagem', exact: true }).click();
+  await dialog.getByRole('combobox', { name: 'Câmera' }).selectOption({ label: 'Vista 1' });
+  await dialog.getByRole('radio', { name: 'JPG' }).check();
+  await dialog.getByRole('radio', { name: '1:1' }).check();
+  await dialog.getByRole('radio', { name: /Full HD/ }).check();
+  download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Exportar…' }).click();
+  file = await download;
+  expect(file.suggestedFilename()).toBe('Projeto de teste - Vista 1.jpg');
+  bytes = await readFile(await file.path());
+  expect([...bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+  if (process.env.VIEW3D_SHOTS)
+    writeFileSync(`${process.env.VIEW3D_SHOTS}/export-vista.jpg`, bytes);
+  await expect(dialog).toBeHidden();
+  await dismissToasts(page);
+  const after = await shot(page);
+  if (process.env.VIEW3D_SHOTS) {
+    writeFileSync(`${process.env.VIEW3D_SHOTS}/tela-antes.png`, screen);
+    writeFileSync(`${process.env.VIEW3D_SHOTS}/tela-depois.png`, after);
+  }
+  expect(after.equals(screen)).toBe(true);
 });

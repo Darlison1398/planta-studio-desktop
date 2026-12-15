@@ -73,5 +73,5 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
       inicial mais alta
 - [x] 7.2b Cores: paredes por ambiente (faces internas) e cor do móvel, salvas no projeto
 - [x] 7.3 Caminhar em 1ª pessoa (colisão, teto) e vistas salvas no projeto
-- [ ] 7.4 Exportar PNG da vista 3D
+- [x] 7.4 Exportar imagem da vista 3D (PNG/JPG, Full HD/4K, câmera atual ou vista salva)
 - [ ] 7.5 Apresentações / PDF (a definir)

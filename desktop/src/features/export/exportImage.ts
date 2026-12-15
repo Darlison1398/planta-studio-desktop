@@ -4,6 +4,8 @@ import { createFileExporter } from '@/infrastructure/fileExporter';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { useProjectStore } from '@/stores/projectStore';
+import { useExport3DStore } from '@/features/view3d/export3dStore';
+import { useUiStore } from '@/stores/uiStore';
 import { useExportStore } from './exportStore';
 import { NothingToExportError, renderPlan } from './renderPlan';
 
@@ -14,8 +16,31 @@ export function setFileExporter(next: FileExporter | null) {
   exporter = next;
 }
 
+/** Abre a exportação da vista que está na tela: a planta ou a vista 3D (docs/3d.md). */
 export function openExportDialog() {
-  useExportStore.getState().setOpen(true);
+  if (useUiStore.getState().view === '3d') useExport3DStore.getState().setOpen(true);
+  else useExportStore.getState().setOpen(true);
+}
+
+/**
+ * Grava a imagem pelo exportador (diálogo "Salvar como") e avisa com nome e tamanho.
+ * True se gravou; false se o usuário cancelou. Erros sobem para quem chamou.
+ */
+export async function saveImage(
+  bytes: Uint8Array<ArrayBuffer>,
+  fileName: string,
+  format: 'png' | 'jpeg',
+  size: { widthPx: number; heightPx: number },
+): Promise<boolean> {
+  exporter ??= createFileExporter();
+  const saved = await exporter.save(bytes, fileName, format);
+  if (saved === null) return false;
+  useNotificationStore.getState().notify({
+    kind: 'success',
+    title: 'Imagem exportada',
+    description: `${saved} · ${String(size.widthPx)} × ${String(size.heightPx)} px`,
+  });
+  return true;
 }
 
 /** Gera a imagem com as opções do diálogo e pede ao app para gravar. True se gravou. */
@@ -26,15 +51,10 @@ export async function exportPlanImage(): Promise<boolean> {
   const { notify } = useNotificationStore.getState();
   try {
     const { bytes, widthPx, heightPx } = await renderPlan(doc, options);
-    exporter ??= createFileExporter();
-    const saved = await exporter.save(bytes, exportFileName(name, options.format), options.format);
-    if (saved === null) return false;
-    notify({
-      kind: 'success',
-      title: 'Imagem exportada',
-      description: `${saved} · ${String(widthPx)} × ${String(heightPx)} px`,
+    return await saveImage(bytes, exportFileName(name, options.format), options.format, {
+      widthPx,
+      heightPx,
     });
-    return true;
   } catch (error) {
     if (!(
       error instanceof ExportError ||

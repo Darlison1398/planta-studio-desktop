@@ -1,10 +1,12 @@
-import { Footprints, Maximize } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Footprints, ImageDown, Maximize } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import type { ViewMode } from '@/domain/model/views';
 import { buildScene } from '@/domain/scene3d/scene';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
+import { Export3DDialog } from './Export3DDialog';
+import { useExport3DStore } from './export3dStore';
 import { hasWebGL, Viewer3D } from './viewer';
 import { ViewsPanel } from './ViewsPanel';
 
@@ -20,6 +22,7 @@ export function View3D() {
   const viewerRef = useRef<Viewer3D | null>(null);
   const [mode, setMode] = useState<ViewMode>('orbit');
   const [mouseLocked, setMouseLocked] = useState(false);
+  const getViewer = useCallback(() => viewerRef.current, []);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -91,6 +94,14 @@ export function View3D() {
             >
               Caminhar
             </Button>
+            <Button
+              icon={ImageDown}
+              onClick={() => {
+                useExport3DStore.getState().setOpen(true);
+              }}
+            >
+              Exportar imagem
+            </Button>
             {!walking && (
               <span className="rounded bg-panel/80 px-2 py-1 text-xs text-muted">
                 Arraste para girar · botão direito move · roda aproxima
@@ -109,6 +120,7 @@ export function View3D() {
                 : 'clique (ou arraste) para olhar · Esc sai'}
             </p>
           )}
+          <Export3DDialog viewer={getViewer} />
           <ViewsPanel
             current={() => viewerRef.current?.currentView() ?? null}
             onGo={(view) => {

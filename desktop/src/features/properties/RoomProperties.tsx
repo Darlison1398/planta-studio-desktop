@@ -7,6 +7,9 @@ import { formatArea } from '@/domain/units/area';
 import { formatLength } from '@/domain/units/length';
 import { WallError } from '@/domain/walls/errors';
 import { Button } from '@/components/ui/Button';
+import { ColorChoice } from '@/components/ui/ColorChoice';
+import { WALL_PAINTS } from '@/domain/scene3d/palettes';
+import { view3dTheme } from '@/features/view3d/theme';
 import { TextField } from '@/components/ui/TextField';
 import { canvasTheme } from '@/features/editor/canvas/canvasTheme';
 import { useDocumentStore } from '@/stores/documentStore';
@@ -103,6 +106,23 @@ export function RoomProperties({ room }: { room: RoomElement }) {
             />
           ))}
         </div>
+      </PropertySection>
+      <PropertySection title="Paredes (vista 3D)">
+        {linked ? (
+          <ColorChoice
+            label="Cor das paredes"
+            value={room.wallColor}
+            defaultHex={view3dTheme.material.wall}
+            palette={WALL_PAINTS}
+            onChange={(wallColor) => {
+              tryExecute(roomChanged(room.id, { wallColor }, 'Cor das paredes'));
+            }}
+          />
+        ) : (
+          <p className="text-[11px] text-muted">
+            Só ambientes ligados às paredes pintam as paredes.
+          </p>
+        )}
       </PropertySection>
       <PropertySection title="Medidas">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">

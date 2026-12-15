@@ -71,6 +71,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
       (Ctrl+3)
 - [x] 7.2 Móveis em blocos por receita (altura do catálogo), batentes, folhas de porta e vidro; câmera
       inicial mais alta
+- [x] 7.2b Cores: paredes por ambiente (faces internas) e cor do móvel, salvas no projeto
 - [ ] 7.3 Caminhar em 1ª pessoa e câmeras salvas
 - [ ] 7.4 Exportar PNG da vista 3D
 - [ ] 7.5 Apresentações / PDF (a definir)

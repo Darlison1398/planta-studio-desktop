@@ -106,3 +106,47 @@ test('desfazer na vista 3D atualiza a cena; ferramenta pelo teclado volta à pla
     'true',
   );
 });
+
+test('cor das paredes do ambiente e cor do móvel aparecem no 3D', async ({ page }) => {
+  await page.keyboard.press('Control+3');
+  const before = await shot(page);
+  await page.keyboard.press('Control+3');
+
+  // Sala (esquerda): clicar num ponto livre do piso seleciona o ambiente.
+  await clickAt(page, [-500, 600]);
+  await page
+    .getByRole('radiogroup', { name: 'Cor das paredes' })
+    .getByRole('radio', { name: 'Verde sálvia' })
+    .click();
+  if (process.env.VIEW3D_SHOTS) {
+    await page
+      .getByRole('complementary', { name: 'Painel lateral' })
+      .screenshot({ path: `${process.env.VIEW3D_SHOTS}/painel-ambiente.png` });
+  }
+  await expect(
+    page.getByRole('button', { name: 'Desfazer: Cor das paredes (Ctrl+Z)' }),
+  ).toBeVisible();
+
+  // Cama (direita).
+  await clickAt(page, [1500, -700]);
+  await page
+    .getByRole('radiogroup', { name: 'Cor do móvel' })
+    .getByRole('radio', { name: 'Azul' })
+    .click();
+  if (process.env.VIEW3D_SHOTS) {
+    await page
+      .getByRole('complementary', { name: 'Painel lateral' })
+      .screenshot({ path: `${process.env.VIEW3D_SHOTS}/painel-movel.png` });
+  }
+  await expect(page.getByRole('button', { name: 'Desfazer: Cor do móvel (Ctrl+Z)' })).toBeVisible();
+
+  await page.keyboard.press('Control+3');
+  const colored = await shot(page);
+  if (process.env.VIEW3D_SHOTS) writeFileSync(`${process.env.VIEW3D_SHOTS}/cores.png`, colored);
+  expect(colored.equals(before)).toBe(false);
+
+  // Desfazer as duas cores volta à imagem original.
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await expect.poll(async () => (await shot(page)).equals(before)).toBe(true);
+});

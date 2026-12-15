@@ -1,6 +1,6 @@
 import type { Layer, ProjectDocument } from '../model/document';
 import type { RoomBoundary, RoomColor, RoomElement } from '../model/elements';
-import type { Id } from '../model/primitives';
+import type { HexColor, Id } from '../model/primitives';
 import { WallError } from '../walls/errors';
 import { furnitureLayerId } from '../furniture/operations';
 import { wallLayerId } from '../walls/operations';
@@ -64,6 +64,8 @@ export interface RoomPatch {
   name?: string;
   color?: RoomColor;
   boundary?: RoomBoundary;
+  /** Pintura das paredes no 3D; `null` volta ao padrão. */
+  wallColor?: HexColor | null;
 }
 
 export function updateRoom(doc: ProjectDocument, id: Id, patch: RoomPatch): void {
@@ -75,6 +77,8 @@ export function updateRoom(doc: ProjectDocument, id: Id, patch: RoomPatch): void
     room.name = name.slice(0, 200);
   }
   if (patch.color !== undefined) room.color = patch.color;
+  if (patch.wallColor === null) delete room.wallColor;
+  else if (patch.wallColor !== undefined) room.wallColor = patch.wallColor;
   if (patch.boundary !== undefined) {
     assertBoundary(doc, patch.boundary, id);
     room.boundary = patch.boundary;

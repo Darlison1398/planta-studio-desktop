@@ -5,6 +5,10 @@ import { FURNITURE_LIMITS } from '@/domain/furniture/operations';
 import type { FurnitureElement } from '@/domain/model/elements';
 import { formatLength } from '@/domain/units/length';
 import { Button } from '@/components/ui/Button';
+import { ColorChoice } from '@/components/ui/ColorChoice';
+import { furnitureBlocks, mainMaterial } from '@/domain/furniture/model3d';
+import { FURNITURE_COLORS } from '@/domain/scene3d/palettes';
+import { view3dTheme } from '@/features/view3d/theme';
 import { LengthField } from '@/components/ui/LengthField';
 import { useDocumentStore } from '@/stores/documentStore';
 import { PropertySection } from './PropertySection';
@@ -19,6 +23,8 @@ export function FurnitureSection({ furniture }: { furniture: FurnitureElement })
     (Math.abs(furniture.widthMm - item.widthMm) < 0.5 &&
       Math.abs(furniture.heightMm - item.depthMm) < 0.5 &&
       Math.abs(furniture.tallMm - item.tallMm) < 0.5);
+
+  const main = mainMaterial(furnitureBlocks(furniture.catalogId));
 
   return (
     <PropertySection title="Móvel do catálogo">
@@ -42,6 +48,20 @@ export function FurnitureSection({ furniture }: { furniture: FurnitureElement })
           return null;
         }}
       />
+      {main && (
+        <div className="flex flex-col gap-1">
+          <span className="text-[11px] text-muted">Cor (vista 3D)</span>
+          <ColorChoice
+            label="Cor do móvel"
+            value={furniture.color}
+            defaultHex={view3dTheme.material[main]}
+            palette={FURNITURE_COLORS}
+            onChange={(color) => {
+              execute(furnitureChanged([furniture.id], { color }, 'Cor do móvel'));
+            }}
+          />
+        </div>
+      )}
       <div className="flex flex-col gap-1">
         <Button
           icon={FlipHorizontal2}

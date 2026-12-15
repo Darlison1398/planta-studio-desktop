@@ -1,6 +1,6 @@
 import type { Layer, ProjectDocument } from '../model/document';
 import type { FurnitureElement } from '../model/elements';
-import type { Id } from '../model/primitives';
+import type { HexColor, Id } from '../model/primitives';
 import { WallError } from '../walls/errors';
 import { wallLayerId } from '../walls/operations';
 
@@ -39,6 +39,8 @@ export interface FurniturePatch {
   heightMm?: number;
   tallMm?: number;
   mirrored?: boolean;
+  /** Cor no 3D; `null` volta à cor da receita. */
+  color?: HexColor | null;
 }
 
 /** Altera medidas/espelhamento de móveis; recusa medidas fora dos limites. */
@@ -52,6 +54,9 @@ export function updateFurniture(doc: ProjectDocument, ids: readonly Id[], patch:
   for (const id of ids) {
     const el = doc.elements[id];
     if (el?.type !== 'furniture') throw new WallError('Móvel inexistente');
-    Object.assign(el, patch);
+    const { color, ...rest } = patch;
+    Object.assign(el, rest);
+    if (color === null) delete el.color;
+    else if (color !== undefined) el.color = color;
   }
 }

@@ -1,6 +1,13 @@
 import { produce } from 'immer';
 import { describe, expect, it } from 'vitest';
-import { openingPlaced, roomCreated, wallDrawn, type Command } from '../commands/commands';
+import {
+  furnitureChanged,
+  openingPlaced,
+  roomChanged,
+  roomCreated,
+  wallDrawn,
+  type Command,
+} from '../commands/commands';
 import {
   createEmptyDocument,
   createLayer,
@@ -19,6 +26,7 @@ import { roomLayerId } from '../rooms/operations';
 import { faceAt } from '../rooms/rooms';
 import { walls } from '../walls/geometry';
 import { wallLayerId, type WallEndpoint } from '../walls/operations';
+import { PAINT_MM } from './paint3d';
 import { buildScene, prismVolume, type Prism } from './scene';
 
 const pt = (x: number, y: number): WallEndpoint => ({ kind: 'point', point: { x, y } });
@@ -258,5 +266,168 @@ describe('cena 3D', () => {
         expect(b.z1, item.id).toBeGreaterThan(b.z0);
       }
     }
+  });
+
+  describe('cores', () => {
+    /** Casa 6 × 4 m com parede no meio (x = 0) e um ambiente em cada lado. */
+    function twoRooms(): ProjectDocument {
+      let doc = chain(
+        createEmptyDocument(),
+        [
+          [-3000, -2000],
+          [3000, -2000],
+          [3000, 2000],
+          [-3000, 2000],
+        ],
+        true,
+      );
+      const wallAt = (y: number) =>
+        walls(doc).find(
+          (w) => doc.wallNodes[w.startNodeId]?.y === y && doc.wallNodes[w.endNodeId]?.y === y,
+        )?.id ?? '';
+      doc = run(
+        doc,
+        wallDrawn({
+          layer: wallLayerId(doc) ?? '',
+          from: { kind: 'wall', wallId: wallAt(-2000), point: { x: 0, y: -2000 } },
+          to: { kind: 'wall', wallId: wallAt(2000), point: { x: 0, y: 2000 } },
+          thicknessMm: 100,
+        }).command,
+      );
+      for (const [x, name] of [
+        [-1500, 'Sala'],
+        [1500, 'Quarto'],
+      ] as const) {
+        const cycle = faceAt(doc, { x, y: 0 });
+        if (!cycle) throw new Error('sem região');
+        const layer = roomLayerId(doc) ?? createLayer('Ambientes');
+        const room = createRoomElement({
+          layerId: typeof layer === 'string' ? layer : layer.id,
+          name,
+          boundary: { kind: 'walls', nodeIds: cycle },
+        });
+        doc = run(doc, roomCreated(layer, room));
+      }
+      return doc;
+    }
+    const roomId = (doc: ProjectDocument, name: string) =>
+      Object.values(doc.elements).find((e) => e.type === 'room' && e.name === name)?.id ?? '';
+    const paint = (doc: ProjectDocument) => of(buildScene(doc).prisms, 'paint');
+
+    it('sem cor de parede não há tinta', () => {
+      expect(paint(twoRooms())).toHaveLength(0);
+    });
+
+    it('cada ambiente pinta só as faces internas dele, cobrindo o perímetro interno', () => {
+      let doc = twoRooms();
+      doc = run(doc, roomChanged(roomId(doc, 'Sala'), { wallColor: '#b5c4a8' }, 'Cor'));
+      doc = run(doc, roomChanged(roomId(doc, 'Quarto'), { wallColor: '#4a4d52' }, 'Cor'));
+      const all = paint(doc);
+      const sala = all.filter((p) => p.color === '#b5c4a8');
+      const quarto = all.filter((p) => p.color === '#4a4d52');
+      expect(sala).toHaveLength(4);
+      expect(quarto).toHaveLength(4);
+      // Sala: interno de 2,90 × 3,90 m → perímetro 13,6 m, lâmina de 2 mm, 2,70 m de altura.
+      const volume = sala.reduce((s, p) => s + prismVolume(p), 0);
+      expect(volume).toBeCloseTo(13_600 * PAINT_MM * 2700, -5);
+      // A parede do meio tem tinta dos dois lados: x ∈ [−50 − 2, −50] (sala) e [50, 50 + 2] (quarto).
+      const xs = (list: Prism[]) => list.flatMap((p) => p.polygon.map((q) => q.x));
+      expect(xs(sala).some((x) => Math.abs(x + 50 + PAINT_MM) < 1e-6)).toBe(true);
+      expect(xs(quarto).some((x) => Math.abs(x - 50 - PAINT_MM) < 1e-6)).toBe(true);
+      expect(Math.max(...xs(sala))).toBeLessThanOrEqual(-50 + 1e-6);
+    });
+
+    it('a tinta respeita os vãos: porta corta a lâmina, sobra a parte acima dela', () => {
+      let doc = twoRooms();
+      const bottom = walls(doc).find(
+        (w) =>
+          doc.wallNodes[w.startNodeId]?.y === 2000 &&
+          doc.wallNodes[w.endNodeId]?.y === 2000 &&
+          Math.min(doc.wallNodes[w.startNodeId]?.x ?? 0, doc.wallNodes[w.endNodeId]?.x ?? 0) < 0,
+      );
+      if (!bottom) throw new Error('sem parede');
+      const a = doc.wallNodes[bottom.startNodeId]?.x ?? 0;
+      doc = run(
+        doc,
+        openingPlaced(
+          createOpeningElement({
+            layerId: bottom.layerId,
+            wallId: bottom.id,
+            kind: 'door',
+            offsetMm: Math.abs(-1500 - a),
+          }),
+        ),
+      );
+      doc = run(doc, roomChanged(roomId(doc, 'Sala'), { wallColor: '#b5c4a8' }, 'Cor'));
+      const all = paint(doc);
+      expect(all).toHaveLength(4 + 2); // a face com porta vira: antes, depois e acima do vão
+      const above = all.filter((p) => p.bottomMm === 2100);
+      expect(above).toHaveLength(1);
+      expect(above[0]?.topMm).toBe(2700);
+    });
+
+    it('Padrão (null) remove a cor; ambiente livre não pinta', () => {
+      let doc = twoRooms();
+      const id = roomId(doc, 'Sala');
+      doc = run(doc, roomChanged(id, { wallColor: '#b5c4a8' }, 'Cor'));
+      doc = run(doc, roomChanged(id, { wallColor: null }, 'Cor'));
+      expect(doc.elements[id]).not.toHaveProperty('wallColor');
+      const free = produce(doc, (d) => {
+        const room = d.elements[id];
+        if (room?.type === 'room') {
+          room.wallColor = '#b5c4a8';
+          room.boundary = {
+            kind: 'free',
+            points: [
+              { x: -2000, y: -1000 },
+              { x: -1000, y: -1000 },
+              { x: -1000, y: 0 },
+            ],
+          };
+        }
+      });
+      expect(paint(free)).toHaveLength(0);
+    });
+
+    it('cor do móvel vai só para o material principal; null volta à receita', () => {
+      const layer = createLayer('Móveis');
+      const sofa = createFurnitureElement({
+        layerId: layer.id,
+        catalogId: 'sofa-2',
+        center: { x: 0, y: 0 },
+        rotationDeg: 0,
+        widthMm: 1600,
+        depthMm: 850,
+        tallMm: 850,
+      });
+      let doc = produce(createEmptyDocument(), (d) => {
+        d.layers.push(layer);
+        d.elements[sofa.id] = sofa;
+        layer.elementIds.push(sofa.id);
+      });
+      doc = run(doc, furnitureChanged([sofa.id], { color: '#4f6d8f' }, 'Cor do móvel'));
+      const parts = of(buildScene(doc).prisms, 'furniture');
+      expect(parts.filter((p) => p.material === 'fabric').every((p) => p.color === '#4f6d8f')).toBe(
+        true,
+      );
+      expect(parts.filter((p) => p.material === 'cushion').some((p) => p.color)).toBe(false);
+      doc = run(doc, furnitureChanged([sofa.id], { color: null }, 'Cor do móvel'));
+      expect(doc.elements[sofa.id]).not.toHaveProperty('color');
+    });
+
+    it('o esquema aceita só #rrggbb minúsculo', () => {
+      const doc = twoRooms();
+      const id = roomId(doc, 'Sala');
+      const withColor = (wallColor: string) =>
+        parseDocument(
+          produce(doc, (d) => {
+            const room = d.elements[id];
+            if (room?.type === 'room') room.wallColor = wallColor;
+          }),
+        ).ok;
+      expect(withColor('#a1b2c3')).toBe(true);
+      expect(withColor('#A1B2C3')).toBe(false);
+      expect(withColor('#abc')).toBe(false);
+    });
   });
 });

@@ -1,4 +1,4 @@
-import { furnitureBlocks, type Block } from '../furniture/model3d';
+import { furnitureBlocks, mainMaterial, type Block } from '../furniture/model3d';
 import type { FurnitureElement } from '../model/elements';
 import type { Point } from '../model/primitives';
 import type { Prism } from './scene';
@@ -9,6 +9,7 @@ const ROUND_SEGMENTS = 24;
 /**
  * Prismas de um móvel: cada bloco da receita (model3d.ts) levado às medidas reais e posto no
  * documento como o símbolo 2D — centro, rotação (graus, horário na tela) e espelhamento na largura.
+ * A cor do móvel, se escolhida, vai para os blocos do material principal da receita.
  */
 export function furniturePrisms(element: FurnitureElement): Prism[] {
   const { transform, widthMm: w, heightMm: d, tallMm, mirrored } = element;
@@ -21,10 +22,13 @@ export function furniturePrisms(element: FurnitureElement): Prism[] {
     const ly = (y - 0.5) * d;
     return { x: transform.x + lx * cos - ly * sin, y: transform.y + lx * sin + ly * cos };
   };
-  return furnitureBlocks(element.catalogId).map((block) => ({
+  const blocks = furnitureBlocks(element.catalogId);
+  const main = mainMaterial(blocks);
+  return blocks.map((block) => ({
     sourceId: element.id,
     part: 'furniture',
     material: block.material,
+    ...(element.color && block.material === main ? { color: element.color } : {}),
     polygon: outline(block).map(([x, y]) => place(x, y)),
     bottomMm: block.z0 * tallMm,
     topMm: block.z1 * tallMm,

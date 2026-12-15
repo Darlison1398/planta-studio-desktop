@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Mm } from '../units/length';
 import {
   createId,
+  hexColorSchema,
   idSchema,
   mmSchema,
   opacitySchema,
@@ -177,13 +178,18 @@ export const roomBoundarySchema = z.discriminatedUnion('kind', [
 ]);
 export type RoomBoundary = z.infer<typeof roomBoundarySchema>;
 
-/** Ambiente (cômodo): nome, cor do piso e contorno. A área é calculada (área útil). */
+/**
+ * Ambiente (cômodo): nome, cor do piso e contorno. A área é calculada (área útil).
+ * `wallColor`: pintura das faces internas das paredes na vista 3D (só ambientes ligados às
+ * paredes); ausente = cor padrão. Campo opcional: projetos antigos continuam válidos.
+ */
 export const roomElementSchema = z.object({
   ...elementBase,
   type: z.literal('room'),
   name: z.string().trim().min(1).max(200),
   color: z.enum(ROOM_COLORS),
   boundary: roomBoundarySchema,
+  wallColor: hexColorSchema.optional(),
 });
 export type RoomElement = z.infer<typeof roomElementSchema>;
 
@@ -275,6 +281,8 @@ export const furnitureElementSchema = z.object({
   heightMm: positiveMmSchema.max(20_000),
   tallMm: positiveMmSchema.max(20_000),
   mirrored: z.boolean(),
+  /** Cor do material principal na vista 3D (docs/3d.md); ausente = cor da receita. */
+  color: hexColorSchema.optional(),
 });
 export type FurnitureElement = z.infer<typeof furnitureElementSchema>;
 

@@ -17,6 +17,10 @@ export type Point = z.infer<typeof pointSchema>;
 
 export const opacitySchema = z.number().min(0).max(1);
 
+/** Cor escolhida pelo usuário, `#rrggbb` em minúsculas (cores da vista 3D; docs/3d.md). */
+export const hexColorSchema = z.string().regex(/^#[0-9a-f]{6}$/, 'Cor inválida (use #rrggbb)');
+export type HexColor = z.infer<typeof hexColorSchema>;
+
 /**
  * Posição e rotação de um elemento no documento.
  * `x`/`y` são o **centro** do elemento em mm; a rotação (graus, sentido horário)

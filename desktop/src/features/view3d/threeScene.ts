@@ -22,6 +22,9 @@ import {
 import type { RoomColor } from '@/domain/model/elements';
 import type { Point } from '@/domain/model/primitives';
 import type { Bounds3D, Scene3D, SceneMaterial } from '@/domain/scene3d/scene';
+import { view3dTheme } from './theme';
+
+export { view3dTheme };
 
 /*
  * Tradução da cena do domínio (mm, planta com y para baixo) para o three.js (metros, Y para
@@ -31,39 +34,11 @@ import type { Bounds3D, Scene3D, SceneMaterial } from '@/domain/scene3d/scene';
 
 const MM = 1 / 1000;
 
-export const view3dTheme = {
-  background: '#1c1e22',
-  /** Cor de cada material da cena (vidro: ver `glassOpacity`). */
-  material: {
-    wall: '#e6e3dc',
-    wood: '#a57a52',
-    fabric: '#7d8794',
-    cushion: '#d9d4ca',
-    white: '#f2f2ef',
-    metal: '#8e939b',
-    dark: '#2b2e33',
-    glass: '#9fcdf0',
-    door: '#c49a6c',
-    frame: '#f4f3ef',
-  } satisfies Record<SceneMaterial, string>,
-  glassOpacity: 0.3,
-  wallEdge: '#5b5f68',
-  ground: '#24272c',
-  gridMajor: '#4a4f58',
-  gridMinor: '#353940',
-  floor: {
-    neutral: '#c9ccd2',
-    sand: '#dcc59c',
-    sage: '#b4d2b8',
-    sky: '#aecbe8',
-    rose: '#e6b7c1',
-    lavender: '#c9bde8',
-  } satisfies Record<RoomColor, string>,
-} as const;
-
 /** Materiais compartilhados por todas as reconstruções da cena (descartados só no fim). */
 export interface SceneMaterials {
   byKind: Record<SceneMaterial, MeshStandardMaterial>;
+  /** Material do tipo `kind` com a cor escolhida pelo usuário (criado na primeira vez e guardado). */
+  colored: (kind: SceneMaterial, hex: string) => MeshStandardMaterial;
   ground: MeshStandardMaterial;
   edge: LineBasicMaterial;
   floor: Record<RoomColor, MeshStandardMaterial>;
@@ -95,8 +70,21 @@ export function createMaterials(): SceneMaterials {
     ]),
   ) as Record<RoomColor, MeshStandardMaterial>;
   const all: Material[] = [...Object.values(byKind), ground, edge, ...Object.values(floor)];
+  const cache = new Map<string, MeshStandardMaterial>();
+  const colored = (kind: SceneMaterial, hex: string) => {
+    const key = `${kind}:${hex}`;
+    let material = cache.get(key);
+    if (!material) {
+      material = byKind[kind].clone();
+      material.color.set(hex);
+      cache.set(key, material);
+      all.push(material);
+    }
+    return material;
+  };
   return {
     byKind,
+    colored,
     ground,
     edge,
     floor,
@@ -133,11 +121,14 @@ export function buildGroup(scene: Scene3D, materials: SceneMaterials): Group {
       new ExtrudeGeometry(shapeOf(prism.polygon), { depth: height, bevelEnabled: false }),
       prism.bottomMm * MM,
     );
-    const mesh = new Mesh(geometry, materials.byKind[prism.material]);
+    const material = prism.color
+      ? materials.colored(prism.material, prism.color)
+      : materials.byKind[prism.material];
+    const mesh = new Mesh(geometry, material);
     mesh.name = `${prism.part}:${prism.sourceId}`;
     group.add(mesh);
-    // O vidro fica sem arestas: só a transparência.
-    if (prism.material === 'glass') continue;
+    // O vidro fica sem arestas (só a transparência); a tinta também (as da parede já bastam).
+    if (prism.material === 'glass' || prism.part === 'paint') continue;
     const edges = new LineSegments(new EdgesGeometry(geometry, 25), materials.edge);
     edges.name = `edges:${prism.sourceId}`;
     group.add(edges);

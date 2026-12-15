@@ -1,7 +1,7 @@
 import type { SceneMaterial } from '../furniture/model3d';
 import type { ProjectDocument } from '../model/document';
 import type { Element, OpeningElement, RoomColor } from '../model/elements';
-import type { Id, Point } from '../model/primitives';
+import type { HexColor, Id, Point } from '../model/primitives';
 import { roomPolygon } from '../rooms/rooms';
 import { polygonArea } from '../rooms/polygon';
 import { walls } from '../walls/geometry';
@@ -9,6 +9,7 @@ import { cutOutline, framePoint, openings, openingSpan, wallFrame } from '../wal
 import { wallOutlines } from '../walls/outline';
 import { furniturePrisms } from './furniture3d';
 import { openingPrisms } from './openings3d';
+import { paintPrisms } from './paint3d';
 
 export type { SceneMaterial };
 
@@ -19,9 +20,11 @@ export type { SceneMaterial };
 
 /**
  * Parte da cena: trecho cheio de parede, peitoril (abaixo do vão), verga (acima do vão), batente
- * ou guarnição, folha de porta, vidro de janela, ou bloco de móvel.
+ * ou guarnição, folha de porta, vidro de janela, bloco de móvel, ou tinta (lâmina colada na face
+ * interna das paredes de um ambiente com cor de parede).
  */
-export type PrismPart = 'wall' | 'sill' | 'lintel' | 'frame' | 'leaf' | 'glass' | 'furniture';
+export type PrismPart =
+  'wall' | 'sill' | 'lintel' | 'frame' | 'leaf' | 'glass' | 'furniture' | 'paint';
 
 /** Volume vertical: polígono da planta (mm) extrudado de `bottomMm` até `topMm`. */
 export interface Prism {
@@ -29,6 +32,8 @@ export interface Prism {
   sourceId: Id;
   part: PrismPart;
   material: SceneMaterial;
+  /** Cor escolhida pelo usuário, no lugar da cor padrão do material. */
+  color?: HexColor;
   polygon: Point[];
   bottomMm: number;
   topMm: number;
@@ -124,6 +129,7 @@ export function buildScene(doc: ProjectDocument): Scene3D {
     const polygon = roomPolygon(doc, element);
     if (polygon.length < 3 || polygonArea(polygon) <= 0) continue;
     floors.push({ roomId: element.id, color: element.color, polygon });
+    prisms.push(...paintPrisms(doc, element, (wall) => isShown(wall, hiddenLayers)));
   }
 
   return { prisms, floors, bounds: sceneBounds(prisms, floors) };

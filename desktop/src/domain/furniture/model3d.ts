@@ -154,6 +154,15 @@ export function furnitureBlocks(catalogId: string): readonly Block[] {
   return RECIPES[catalogId] ?? FALLBACK;
 }
 
+/**
+ * Material que a cor escolhida pelo usuário substitui: tecido, senão madeira, senão branco
+ * (sofá → tecido; cama e mesa → madeira; geladeira e louças → branco).
+ */
+export function mainMaterial(blocks: readonly Block[]): SceneMaterial | null {
+  const used = new Set(blocks.map((b) => b.material));
+  return (['fabric', 'wood', 'white'] as const).find((m) => used.has(m)) ?? null;
+}
+
 /** Ids com receita própria (para os testes conferirem o catálogo inteiro). */
 export function hasRecipe(catalogId: string): boolean {
   return catalogId in RECIPES;

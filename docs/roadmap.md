@@ -69,7 +69,8 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 
 - [x] 7.1 Vista 3D só de leitura: paredes extrudadas com vãos, pisos dos ambientes, órbita, alternar 2D/3D
       (Ctrl+3)
-- [ ] 7.2 Móveis como volumes (altura do catálogo), folhas de porta e vidro, cores/materiais
+- [x] 7.2 Móveis em blocos por receita (altura do catálogo), batentes, folhas de porta e vidro; câmera
+      inicial mais alta
 - [ ] 7.3 Caminhar em 1ª pessoa e câmeras salvas
 - [ ] 7.4 Exportar PNG da vista 3D
 - [ ] 7.5 Apresentações / PDF (a definir)

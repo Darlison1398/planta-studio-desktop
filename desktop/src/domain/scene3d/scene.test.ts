@@ -7,7 +7,14 @@ import {
   parseDocument,
   type ProjectDocument,
 } from '../model/document';
-import { createOpeningElement, createRoomElement, type OpeningKind } from '../model/elements';
+import {
+  createFurnitureElement,
+  createOpeningElement,
+  createRoomElement,
+  type OpeningKind,
+} from '../model/elements';
+import { CATALOG } from '../furniture/catalog';
+import { furnitureBlocks, hasRecipe } from '../furniture/model3d';
 import { roomLayerId } from '../rooms/operations';
 import { faceAt } from '../rooms/rooms';
 import { walls } from '../walls/geometry';
@@ -59,7 +66,9 @@ function place(doc: ProjectDocument, kind: OpeningKind, offsetMm: number): Proje
   );
 }
 
-const total = (prisms: readonly Prism[]) => prisms.reduce((s, p) => s + prismVolume(p), 0);
+/** Volume só da alvenaria (paredes, peitoris e vergas). */
+const total = (prisms: readonly Prism[]) =>
+  prisms.filter((p) => p.material === 'wall').reduce((s, p) => s + prismVolume(p), 0);
 const of = (prisms: readonly Prism[], part: Prism['part']) => prisms.filter((p) => p.part === part);
 
 describe('cena 3D', () => {
@@ -153,5 +162,101 @@ describe('cena 3D', () => {
     expect(scene.floors).toHaveLength(1);
     expect(scene.floors[0]?.color).toBe('sand');
     expect(scene.bounds).toMatchObject({ minX: -50, minY: -50, maxX: 4050, maxY: 3050 });
+  });
+
+  it('porta: batente em volta e folha aberta a 90° do lado em que abre', () => {
+    const scene = buildScene(place(straight(), 'door', 1000)); // vão de 600 a 1400, abre à esquerda (+y)
+    const frames = of(scene.prisms, 'frame');
+    expect(frames).toHaveLength(3); // laterais e topo, sem base
+    expect(frames.every((p) => p.material === 'frame')).toBe(true);
+    const [leaf] = of(scene.prisms, 'leaf');
+    expect(leaf).toMatchObject({ material: 'door', bottomMm: 0, topMm: 2100 - 30 });
+    const xs = leaf?.polygon.map((p) => p.x) ?? [];
+    const ys = leaf?.polygon.map((p) => p.y) ?? [];
+    // Dobradiça no início do vão (encostada no batente); folha de 0,74 m saindo da face esquerda.
+    expect(Math.min(...xs)).toBeCloseTo(630);
+    expect(Math.max(...xs)).toBeCloseTo(665);
+    expect(Math.min(...ys)).toBeCloseTo(50);
+    expect(Math.max(...ys)).toBeCloseTo(50 + 740);
+  });
+
+  it('porta que abre para a direita, com dobradiça no fim: folha do outro lado', () => {
+    const doc = produce(place(straight(), 'door', 1000), (d) => {
+      for (const e of Object.values(d.elements))
+        if (e.type === 'opening') Object.assign(e, { swing: 'right', hinge: 'end' });
+    });
+    const leaf = of(buildScene(doc).prisms, 'leaf')[0];
+    const xs = leaf?.polygon.map((p) => p.x) ?? [];
+    const ys = leaf?.polygon.map((p) => p.y) ?? [];
+    expect(Math.max(...xs)).toBeCloseTo(1370);
+    expect(Math.max(...ys)).toBeCloseTo(-50);
+    expect(Math.min(...ys)).toBeCloseTo(-790);
+  });
+
+  it('janela: batente nos quatro lados e vidro fino no meio da parede, dentro do batente', () => {
+    const scene = buildScene(place(straight(), 'window', 2000));
+    expect(of(scene.prisms, 'frame')).toHaveLength(4);
+    expect(of(scene.prisms, 'leaf')).toHaveLength(0);
+    const [glass] = of(scene.prisms, 'glass');
+    expect(glass).toMatchObject({ material: 'glass', bottomMm: 1130, topMm: 2270 });
+    const ys = glass?.polygon.map((p) => p.y) ?? [];
+    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(8);
+  });
+
+  it('abertura oculta: o vão continua, sem batente, folha nem vidro', () => {
+    const doc = produce(place(straight(), 'window', 2000), (d) => {
+      for (const e of Object.values(d.elements)) if (e.type === 'opening') e.visible = false;
+    });
+    const scene = buildScene(doc);
+    expect(of(scene.prisms, 'sill')).toHaveLength(1);
+    expect(of(scene.prisms, 'frame')).toHaveLength(0);
+    expect(of(scene.prisms, 'glass')).toHaveLength(0);
+  });
+
+  it('móvel: blocos da receita nas medidas reais, girado e no lugar do símbolo', () => {
+    const layer = createLayer('Móveis');
+    const doc = produce(createEmptyDocument(), (d) => {
+      d.layers.push(layer);
+      const sofa = createFurnitureElement({
+        layerId: layer.id,
+        catalogId: 'sofa-2',
+        center: { x: 1000, y: 500 },
+        rotationDeg: 90,
+        widthMm: 1600,
+        depthMm: 850,
+        tallMm: 850,
+      });
+      d.elements[sofa.id] = sofa;
+      layer.elementIds.push(sofa.id);
+    });
+    const scene = buildScene(doc);
+    const parts = of(scene.prisms, 'furniture');
+    expect(parts).toHaveLength(furnitureBlocks('sofa-2').length);
+    // Girado 90° (horário na tela): a largura de 1,60 m fica na vertical, a profundidade na horizontal.
+    expect(scene.bounds).toMatchObject({
+      minX: 575,
+      maxX: 1425,
+      minY: -300,
+      maxY: 1300,
+      maxZ: 850,
+    });
+    // Encosto (costas em y = 0) vai para x maior depois do giro: −y local → +x.
+    const back = parts[0];
+    const backXs = back?.polygon.map((p) => p.x) ?? [];
+    expect(Math.min(...backXs)).toBeCloseTo(1425 - 0.3 * 850);
+    expect(Math.max(...backXs)).toBeCloseTo(1425);
+  });
+
+  it('todo item do catálogo tem receita 3D dentro da própria caixa', () => {
+    for (const item of CATALOG) {
+      expect(hasRecipe(item.id), item.id).toBe(true);
+      for (const b of furnitureBlocks(item.id)) {
+        expect(b.x, item.id).toBeGreaterThanOrEqual(0);
+        expect(b.y, item.id).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w, item.id).toBeLessThanOrEqual(1 + 1e-9);
+        expect(b.y + b.h, item.id).toBeLessThanOrEqual(1 + 1e-9);
+        expect(b.z1, item.id).toBeGreaterThan(b.z0);
+      }
+    }
   });
 });

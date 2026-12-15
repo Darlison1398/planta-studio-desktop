@@ -9,6 +9,7 @@ const scene: Scene3D = {
     {
       sourceId: 'w',
       part: 'wall',
+      material: 'wall',
       polygon: [
         { x: 0, y: -50 },
         { x: 4000, y: -50 },
@@ -21,6 +22,7 @@ const scene: Scene3D = {
     {
       sourceId: 'w',
       part: 'lintel',
+      material: 'wall',
       polygon: [
         { x: 1000, y: -50 },
         { x: 1800, y: -50 },

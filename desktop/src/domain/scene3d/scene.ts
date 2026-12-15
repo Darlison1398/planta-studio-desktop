@@ -1,23 +1,34 @@
+import type { SceneMaterial } from '../furniture/model3d';
 import type { ProjectDocument } from '../model/document';
-import type { Element, RoomColor } from '../model/elements';
+import type { Element, OpeningElement, RoomColor } from '../model/elements';
 import type { Id, Point } from '../model/primitives';
 import { roomPolygon } from '../rooms/rooms';
 import { polygonArea } from '../rooms/polygon';
 import { walls } from '../walls/geometry';
 import { cutOutline, framePoint, openings, openingSpan, wallFrame } from '../walls/openings';
 import { wallOutlines } from '../walls/outline';
+import { furniturePrisms } from './furniture3d';
+import { openingPrisms } from './openings3d';
+
+export type { SceneMaterial };
 
 /*
  * Cena 3D derivada do documento (docs/3d.md). TypeScript puro: só polígonos em mm e alturas;
  * quem desenha (three.js) extruda cada prisma. Nada aqui é salvo no projeto.
  */
 
+/**
+ * Parte da cena: trecho cheio de parede, peitoril (abaixo do vão), verga (acima do vão), batente
+ * ou guarnição, folha de porta, vidro de janela, ou bloco de móvel.
+ */
+export type PrismPart = 'wall' | 'sill' | 'lintel' | 'frame' | 'leaf' | 'glass' | 'furniture';
+
 /** Volume vertical: polígono da planta (mm) extrudado de `bottomMm` até `topMm`. */
 export interface Prism {
-  /** Elemento de origem (parede). */
+  /** Elemento de origem (parede, porta/janela ou móvel). */
   sourceId: Id;
-  /** Parte da parede: trecho cheio, peitoril (abaixo do vão) ou verga (acima do vão). */
-  part: 'wall' | 'sill' | 'lintel';
+  part: PrismPart;
+  material: SceneMaterial;
   polygon: Point[];
   bottomMm: number;
   topMm: number;
@@ -56,14 +67,15 @@ function isShown(element: Element, hiddenLayers: ReadonlySet<Id>): boolean {
 
 /**
  * Monta a cena: paredes extrudadas até a altura de cada uma, com o vão de cada porta/janela
- * (peitoril embaixo, verga em cima), e o piso de cada ambiente.
+ * (peitoril embaixo, verga em cima, batente, folha ou vidro), o piso de cada ambiente e os
+ * móveis.
  */
 export function buildScene(doc: ProjectDocument): Scene3D {
   const hiddenLayers = new Set(doc.layers.filter((l) => !l.visible).map((l) => l.id));
   const outlines = wallOutlines(doc);
   const prisms: Prism[] = [];
 
-  const openingsByWall = new Map<Id, ReturnType<typeof openings>>();
+  const openingsByWall = new Map<Id, OpeningElement[]>();
   for (const o of openings(doc)) {
     const list = openingsByWall.get(o.wallId) ?? [];
     list.push(o);
@@ -77,9 +89,11 @@ export function buildScene(doc: ProjectDocument): Scene3D {
     if (!outline || !frame) continue;
     const top = wall.heightMm;
     const wallOpenings = openingsByWall.get(wall.id) ?? [];
+    const wallPrism = (polygon: Point[], part: PrismPart, bottomMm: number, topMm: number) =>
+      prisms.push({ sourceId: wall.id, part, material: 'wall', polygon, bottomMm, topMm });
 
     for (const polygon of cutOutline(outline, frame, wallOpenings.map(openingSpan))) {
-      prisms.push({ sourceId: wall.id, part: 'wall', polygon, bottomMm: 0, topMm: top });
+      wallPrism(polygon, 'wall', 0, top);
     }
     for (const o of wallOpenings) {
       const [from, to] = openingSpan(o);
@@ -91,18 +105,16 @@ export function buildScene(doc: ProjectDocument): Scene3D {
       ];
       const sillTop = Math.min(o.sillHeightMm, top);
       const headBottom = Math.min(o.sillHeightMm + o.heightMm, top);
-      if (sillTop >= MIN_PART_MM) {
-        prisms.push({ sourceId: wall.id, part: 'sill', polygon: gap, bottomMm: 0, topMm: sillTop });
-      }
-      if (top - headBottom >= MIN_PART_MM) {
-        prisms.push({
-          sourceId: wall.id,
-          part: 'lintel',
-          polygon: gap,
-          bottomMm: headBottom,
-          topMm: top,
-        });
-      }
+      if (sillTop >= MIN_PART_MM) wallPrism(gap, 'sill', 0, sillTop);
+      if (top - headBottom >= MIN_PART_MM) wallPrism(gap, 'lintel', headBottom, top);
+      // Batente, folha e vidro: só se a própria abertura estiver visível.
+      if (isShown(o, hiddenLayers)) prisms.push(...openingPrisms(frame, o, top));
+    }
+  }
+
+  for (const element of Object.values(doc.elements)) {
+    if (element.type === 'furniture' && isShown(element, hiddenLayers)) {
+      prisms.push(...furniturePrisms(element));
     }
   }
 

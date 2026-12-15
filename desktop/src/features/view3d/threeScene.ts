@@ -21,7 +21,7 @@ import {
 } from 'three';
 import type { RoomColor } from '@/domain/model/elements';
 import type { Point } from '@/domain/model/primitives';
-import type { Bounds3D, Scene3D } from '@/domain/scene3d/scene';
+import type { Bounds3D, Scene3D, SceneMaterial } from '@/domain/scene3d/scene';
 
 /*
  * Tradução da cena do domínio (mm, planta com y para baixo) para o three.js (metros, Y para
@@ -33,7 +33,20 @@ const MM = 1 / 1000;
 
 export const view3dTheme = {
   background: '#1c1e22',
-  wall: '#e6e3dc',
+  /** Cor de cada material da cena (vidro: ver `glassOpacity`). */
+  material: {
+    wall: '#e6e3dc',
+    wood: '#a57a52',
+    fabric: '#7d8794',
+    cushion: '#d9d4ca',
+    white: '#f2f2ef',
+    metal: '#8e939b',
+    dark: '#2b2e33',
+    glass: '#9fcdf0',
+    door: '#c49a6c',
+    frame: '#f4f3ef',
+  } satisfies Record<SceneMaterial, string>,
+  glassOpacity: 0.3,
   wallEdge: '#5b5f68',
   ground: '#24272c',
   gridMajor: '#4a4f58',
@@ -50,7 +63,7 @@ export const view3dTheme = {
 
 /** Materiais compartilhados por todas as reconstruções da cena (descartados só no fim). */
 export interface SceneMaterials {
-  wall: MeshStandardMaterial;
+  byKind: Record<SceneMaterial, MeshStandardMaterial>;
   ground: MeshStandardMaterial;
   edge: LineBasicMaterial;
   floor: Record<RoomColor, MeshStandardMaterial>;
@@ -58,7 +71,21 @@ export interface SceneMaterials {
 }
 
 export function createMaterials(): SceneMaterials {
-  const wall = new MeshStandardMaterial({ color: view3dTheme.wall, roughness: 0.9 });
+  const byKind = Object.fromEntries(
+    Object.entries(view3dTheme.material).map(([key, color]) => [
+      key,
+      key === 'glass'
+        ? new MeshStandardMaterial({
+            color,
+            roughness: 0.1,
+            transparent: true,
+            opacity: view3dTheme.glassOpacity,
+            depthWrite: false,
+            side: DoubleSide,
+          })
+        : new MeshStandardMaterial({ color, roughness: key === 'metal' ? 0.5 : 0.9 }),
+    ]),
+  ) as Record<SceneMaterial, MeshStandardMaterial>;
   const ground = new MeshStandardMaterial({ color: view3dTheme.ground, roughness: 1 });
   const edge = new LineBasicMaterial({ color: view3dTheme.wallEdge });
   const floor = Object.fromEntries(
@@ -67,9 +94,9 @@ export function createMaterials(): SceneMaterials {
       new MeshStandardMaterial({ color, roughness: 1, side: DoubleSide }),
     ]),
   ) as Record<RoomColor, MeshStandardMaterial>;
-  const all: Material[] = [wall, ground, edge, ...Object.values(floor)];
+  const all: Material[] = [...Object.values(byKind), ground, edge, ...Object.values(floor)];
   return {
-    wall,
+    byKind,
     ground,
     edge,
     floor,
@@ -94,7 +121,7 @@ function toWorld(geometry: BufferGeometry, bottomM: number): BufferGeometry {
   return geometry;
 }
 
-/** Grupo com paredes, pisos, chão e grade. Descarte com `disposeGroup` (as geometrias são dele). */
+/** Grupo com paredes, aberturas, móveis, pisos, chão e grade. Descarte com `disposeGroup` (as geometrias são dele). */
 export function buildGroup(scene: Scene3D, materials: SceneMaterials): Group {
   const group = new Group();
   group.name = 'planta';
@@ -106,9 +133,11 @@ export function buildGroup(scene: Scene3D, materials: SceneMaterials): Group {
       new ExtrudeGeometry(shapeOf(prism.polygon), { depth: height, bevelEnabled: false }),
       prism.bottomMm * MM,
     );
-    const mesh = new Mesh(geometry, materials.wall);
+    const mesh = new Mesh(geometry, materials.byKind[prism.material]);
     mesh.name = `${prism.part}:${prism.sourceId}`;
     group.add(mesh);
+    // O vidro fica sem arestas: só a transparência.
+    if (prism.material === 'glass') continue;
     const edges = new LineSegments(new EdgesGeometry(geometry, 25), materials.edge);
     edges.name = `edges:${prism.sourceId}`;
     group.add(edges);
@@ -180,7 +209,7 @@ export function worldBox(b: Bounds3D): Box3 {
 }
 
 /**
- * Posição da câmera para enquadrar a caixa: olhando o centro, de cima e de frente-direita
+ * Posição da câmera para enquadrar a caixa: olhando o centro, bem de cima e de frente-direita
  * (a "frente" é o lado de baixo da planta), a uma distância em que a esfera da caixa cabe.
  */
 export function framingFor(
@@ -194,6 +223,7 @@ export function framingFor(
   // Na janela estreita, o que limita é o campo horizontal.
   const limiting = aspect < 1 ? Math.atan(Math.tan(halfFov) * aspect) : halfFov;
   const distance = (radius / Math.sin(limiting)) * 1.05;
-  const direction = new Vector3(0.6, 0.75, 1).normalize();
+  // Uns 55° acima do chão: dá para ver dentro dos cômodos por cima das paredes.
+  const direction = new Vector3(0.6, 1.65, 1).normalize();
   return { position: target.clone().addScaledVector(direction, distance), target };
 }

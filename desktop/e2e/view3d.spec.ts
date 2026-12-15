@@ -5,7 +5,7 @@ import { canvasCenter, openEditor } from './helpers';
 let pageErrors: string[] = [];
 
 /** Pontos em mm do documento (projeto novo: origem no centro, 1 px = 10 mm). */
-async function clickAt(page: Page, ...points: [number, number][]) {
+async function clickAt(page: Page, ...points: (readonly [number, number])[]) {
   const { x, y } = await canvasCenter(page);
   for (const [mx, my] of points) await page.mouse.click(x + mx / 10, y + my / 10);
 }
@@ -35,6 +35,19 @@ test.beforeEach(async ({ page }) => {
   await page.keyboard.press('a');
   await clickAt(page, [-1500, 0], [1500, 0]);
   await page.keyboard.press('Escape');
+  // Móveis: sofá e mesa na sala (esquerda), cama no quarto (direita).
+  const catalog = page.getByRole('complementary', { name: 'Catálogo de móveis' });
+  await page.keyboard.press('b');
+  for (const [name, at] of [
+    ['Sofá 3 lugares', [-1500, 1400]],
+    ['Mesa 4 lugares', [-1700, -700]],
+    ['Cama de casal', [1500, -900]],
+  ] as const) {
+    await catalog.getByRole('button', { name, exact: true }).click();
+    await clickAt(page, at);
+  }
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('v');
 });
 
 test.afterEach(() => {

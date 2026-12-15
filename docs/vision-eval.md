@@ -54,16 +54,22 @@ precisão da geometria (as paredes aceitas ficam onde a detecção as pôs).
 Passo a passo, para cada planta (projeto com a imagem importada de `eval/images/`):
 
 1. Apague as paredes antigas (camada "Paredes"), se houver.
-2. **Calibre pela cota impressa** (Calibrar escala…, clique nas duas pontas da cota e digite a medida).
-3. **Ctrl+S** (marcador: imagem calibrada, sem paredes).
-4. Assistente → Escolher região… (as plantas baixas) → Detectar paredes → **Aceitar todas** → **Ctrl+S**
-   logo em seguida (marcador: o que a detecção entregou).
-5. Corrija: apague as paredes erradas, desenhe as que faltaram (sem mover a imagem). **Ctrl+S** no fim.
+2. **Calibre pela cota impressa:** Calibrar escala…, clique nas duas pontas da linha de cota (os tracinhos)
+   e digite a medida. Projeto8: cota "6,00" do alto, pontas em x = 92 e 801 px da imagem → ~8,46 mm/px
+   (o campo "1 px" do painel mostra ~0,85 cm). Guia: `eval/out/Projeto8-onde-calibrar.png`.
+3. **Bloquear camada** da imagem (no aviso "Escala calibrada" ou no painel Camadas): evita arrastá-la sem
+   querer depois.
+4. Assistente → Escolher região… (as plantas baixas) → Detectar paredes → **Aceitar todas**.
+5. Corrija: apague as paredes erradas, desenhe as que faltaram.
 6. `npm run vision:eval-effort` (na pasta `desktop`).
 
-Os marcadores são salvamentos manuais porque o app guarda todos os manuais, mas só as 20 automáticas mais
-recentes. O script (`eval_effort.py`, lógica em `planta_vision/evaluation.py: find_correction_pair`) usa o
-último salvamento manual sem paredes, o primeiro manual com paredes depois dele, e a versão mais recente.
+O salvamento automático basta. O script (`eval_effort.py`, lógica em
+`planta_vision/evaluation.py: find_correction_pair`) acha o momento de "Aceitar todas" pelo salto das paredes
+de nenhuma para várias (5 ou mais) numa versão, e compara com a versão mais recente. Paredes não acompanham a
+imagem quando ela é arrastada: por isso a comparação usa a posição da imagem no momento de aceitar, e o
+script avisa se ela mudou. Limite: o app guarda só as 20 versões automáticas mais recentes; com mais de 20
+salvamentos automáticos depois de aceitar, o salto se perde (um Ctrl+S logo depois de aceitar o preserva).
+O script também avisa quando nada foi corrigido.
 
 Medidas (em pixels da imagem, tolerância de meia espessura + 3 px):
 
@@ -114,7 +120,36 @@ Plantas sintéticas "humanizadas" (`make_humanized`, 6 sementes): com faixa e re
 cobertura ≥ 0,85 em todas; sem ajuda, abaixo de 0,8 (registrado num teste). As plantas técnicas continuam
 com precisão e cobertura ≥ 0,9 com a faixa.
 
-Números nas plantas reais: pendentes.
+### Esforço de correção na Projeto8 (2026-12-14)
+
+Projeto com a imagem do guia de calibração (a Projeto8 com dois círculos vermelhos fora da planta; como
+`eval/images/Projeto8-guia.png`), escala pela cota de 6,00 m (8,47 mm/px), região sobre a planta baixa
+inteira, faixa padrão de 8 a 30 cm, sensibilidade 50%.
+
+| Medida                              | Valor                                           |
+| ----------------------------------- | ----------------------------------------------- |
+| Paredes aceitas                     | 16                                              |
+| Apagadas (falsas)                   | 3: bancada da cozinha, rack da TV, guarda-roupa |
+| Desenhadas (faltaram)               | 0                                               |
+| Comprimento final vindo da detecção | 99%                                             |
+| Comprimento aceito que ficou        | 90%                                             |
+
+Excluídas da conta 4 paredes diagonais desenhadas por engano (zigue-zague sobre cozinha e sala, sem relação
+com a planta); com elas, o script dá 18 finais, 4 desenhadas e 80% vindo da detecção.
+
+Leitura: nesta planta a detecção achou todas as paredes; o trabalho foi apagar 3 móveis. Os três erros são
+trechos soltos (não encostam em outra parede), o que sugere um filtro barato no OpenCV no futuro.
+
+Limite: uma planta só, de um estilo só (humanizada, paredes cinza-escuras). As outras duas (Projeto7 e 9)
+não foram medidas; a primeira tentativa de gabarito foi descartada (acima).
+
+## Decisão sobre o SAM 2 (5.4b)
+
+Critério aprovado: integrar o SAM 2 só se ganhasse do OpenCV com folga nas plantas reais. Com faixa de
+espessura e região, o OpenCV não deixou parede faltando na Projeto8 (0 desenhadas) e errou só 3 móveis.
+O SAM 2 não teria o que achar a mais, custaria ~350 MB de download (modelo e PyTorch) e seria mais lento.
+**Decisão: não baixar nem integrar o SAM 2 agora.** Reavaliar se aparecerem plantas em que o OpenCV deixe
+muitas paredes faltando (fotos tortas, desenho à mão).
 
 ### Primeira tentativa de gabarito (2026-12-14): descartada
 

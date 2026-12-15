@@ -75,3 +75,42 @@ def test_sem_marcador(tmp_path: Path) -> None:
     cv2.imwrite(str(path), plan.image)
     db = make_db(tmp_path, path, plan, mm_per_px=10)  # só uma revisão, já com paredes
     assert find_correction_pair(db, sha256_file(path)) is None
+
+
+def test_so_salvamentos_automaticos(tmp_path: Path, monkeypatch) -> None:
+    """Sem Ctrl+S: o salto de 0 para várias paredes marca o "Aceitar todas"."""
+    plan = make_plan(9, noise=False)
+    h, w = plan.image.shape
+    path = tmp_path / "r.png"
+    cv2.imwrite(str(path), plan.image)
+    asset = str(uuid.uuid4())
+    image = {"id": str(uuid.uuid4()), "type": "image", "assetId": asset, "calibrated": True,
+             "transform": {"x": 0, "y": 0, "rotationDeg": 0}, "widthMm": w * 10, "heightMm": h * 10}
+    t = plan.thickness * 10
+    old = list(plan.axes)
+    history = [
+        doc_with(image, (w, h), [], t),
+        doc_with(image, (w, h), old, t),  # tentativa antiga
+        doc_with(image, (w, h), [], t),  # apagou tudo
+        doc_with(image, (w, h), old[:5], t),  # aceitou de novo (5 paredes)
+        doc_with(image, (w, h), old[:4], t),  # apagou uma
+    ]
+    # Depois, a imagem foi arrastada 5 m (as paredes ficaram no lugar).
+    moved = json.loads(json.dumps(history[-1]))
+    moved["elements"][image["id"]]["transform"] = {"x": 5000, "y": 0, "rotationDeg": 0}
+    history.append(moved)
+    db = tmp_path / "app.db"
+    con = sqlite3.connect(db)
+    con.executescript(SCHEMA)
+    con.execute("INSERT INTO projects VALUES ('p1', 'x', '', '2026-12-14', NULL)")
+    con.execute("INSERT INTO assets VALUES ('p1', ?, ?, 'image/png', 'r.png', 0, ?, ?, '')",
+                (asset, sha256_file(path), w, h))
+    for doc in history:
+        con.execute("INSERT INTO document_revisions (project_id, schema_version, kind, document_json, saved_at)"
+                    " VALUES ('p1', 2, 'auto', ?, '')", (json.dumps(doc),))
+    con.commit()
+    con.close()
+    monkeypatch.setattr(eval_effort, "OUT", tmp_path)
+    r = eval_effort.effort(path, db)
+    assert (r["accepted"], r["final"], r["deleted"], r["drawn"]) == (5, 4, 1, 0)
+    assert r["unchanged"] is False and r["imageMoved"] is True

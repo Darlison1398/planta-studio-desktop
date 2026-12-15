@@ -45,13 +45,22 @@ def document_to_pixel(image: dict, size: tuple[int, int], x: float, y: float) ->
     return (u / image["widthMm"] + 0.5) * w, (v / image["heightMm"] + 0.5) * h
 
 
-def walls_in_pixels(document: dict, asset_id: str, size: tuple[int, int]) -> GroundTruth | None:
-    """Paredes do documento em pixels da imagem `asset_id`; None se a imagem não está no desenho."""
+def image_element(document: dict, asset_id: str) -> dict | None:
+    for e in document.get("elements", {}).values():
+        if e.get("type") == "image" and e.get("assetId") == asset_id:
+            return e
+    return None
+
+
+def walls_in_pixels(
+    document: dict, asset_id: str, size: tuple[int, int], image: dict | None = None
+) -> GroundTruth | None:
+    """Paredes do documento em pixels da imagem `asset_id` (pela posição dela neste documento, ou
+    pela de `image` se dada); None se a imagem não está no desenho."""
     elements = document.get("elements", {})
-    images = [e for e in elements.values() if e.get("type") == "image" and e.get("assetId") == asset_id]
-    if not images:
+    image = image or image_element(document, asset_id)
+    if not image:
         return None
-    image = images[0]
     mm_per_px = (image["widthMm"] / size[0] + image["heightMm"] / size[1]) / 2
     nodes = document.get("wallNodes", {})
     axes: list[Axis] = []
@@ -110,12 +119,19 @@ class CorrectionPair:
     project: str
     before: GroundTruth
     after: GroundTruth
+    # A imagem mudou de lugar ou de escala depois de aceitar (a comparação usa a posição de antes).
+    image_moved: bool = False
+
+
+# "Aceitar todas" cria todas as paredes de uma vez: um salto de 0 para pelo menos isto.
+MIN_ACCEPTED_WALLS = 5
 
 
 def find_correction_pair(db: Path, sha256: str) -> CorrectionPair | None:
-    """Projeto com esta imagem cujo histórico tem: um salvamento manual sem paredes, depois um
-    manual com paredes (logo após "Aceitar todas") e, por último, a versão corrigida (a mais recente).
-    Usa só revisões manuais como marcadores: o app nunca apaga as manuais."""
+    """Projeto com esta imagem cujo histórico tem o momento de "Aceitar todas" (a última versão em que
+    as paredes saltam de nenhuma para várias de uma vez) e versões depois dele. `after` é a mais
+    recente. Não depende de salvamentos manuais: as automáticas também contam (o app guarda as 20
+    últimas, então o salto se perde se houver mais de 20 salvamentos automáticos depois dele)."""
     con = sqlite3.connect(f"file:{db}?mode=ro", uri=True)
     try:
         projects = con.execute(
@@ -125,22 +141,34 @@ def find_correction_pair(db: Path, sha256: str) -> CorrectionPair | None:
             (sha256,),
         ).fetchall()
         for pid, name, asset_id, w, h in projects:
-            revisions = con.execute(
-                "SELECT kind, document_json FROM document_revisions WHERE project_id = ? ORDER BY id",
-                (pid,),
-            ).fetchall()
-            parsed = [(kind, walls_in_pixels(json.loads(doc), asset_id, (w, h))) for kind, doc in revisions]
-            manual = [(i, gt) for i, (kind, gt) in enumerate(parsed) if kind == "manual" and gt]
-            empty = [i for i, gt in manual if not gt.axes]
-            if not empty:
+            raw = [
+                json.loads(doc)
+                for (doc,) in con.execute(
+                    "SELECT document_json FROM document_revisions WHERE project_id = ? ORDER BY id", (pid,)
+                )
+            ]
+            docs = [walls_in_pixels(d, asset_id, (w, h)) for d in raw]
+            jumps = [
+                i
+                for i in range(1, len(docs))
+                if docs[i] and docs[i - 1] and not docs[i - 1].axes and len(docs[i].axes) >= MIN_ACCEPTED_WALLS
+            ]
+            latest = docs[-1] if docs else None
+            if not jumps or not latest or not latest.axes:
                 continue
-            after_empty = [(i, gt) for i, gt in manual if i > empty[-1] and gt.axes]
-            latest = parsed[-1][1]
-            if not after_empty or not latest or not latest.axes:
+            before = docs[jumps[-1]]
+            assert before is not None
+            # Paredes não acompanham a imagem: compara tudo pela posição dela ao aceitar.
+            image_then = image_element(raw[jumps[-1]], asset_id)
+            image_now = image_element(raw[-1], asset_id)
+            after = walls_in_pixels(raw[-1], asset_id, (w, h), image_then)
+            if after is None or not after.axes:
                 continue
-            before = after_empty[0][1]
-            before.project = latest.project = name
-            return CorrectionPair(name, before, latest)
+            moved = bool(image_now and image_then) and any(
+                image_now[k] != image_then[k] for k in ("transform", "widthMm", "heightMm")
+            )
+            before.project = after.project = name
+            return CorrectionPair(name, before, after, moved)
     finally:
         con.close()
     return None

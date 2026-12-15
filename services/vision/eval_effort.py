@@ -40,7 +40,10 @@ def length(walls: list[Axis]) -> float:
 def effort(path: Path, db: Path) -> dict:
     pair = find_correction_pair(db, sha256_file(path)) if db.exists() else None
     if pair is None:
-        return {"image": path.name, "error": "sem histórico de correção (ver o passo a passo)"}
+        return {
+            "image": path.name,
+            "error": "nenhum projeto com esta imagem em que as paredes saltam de 0 para várias (Aceitar todas)",
+        }
     before, after = pair.before.axes, pair.after.axes
     t = float(np.median(pair.after.thickness_px))
     tol = t / 2 + 3
@@ -58,6 +61,8 @@ def effort(path: Path, db: Path) -> dict:
         "drawn": sum(c < KEPT for c in kept_after),
         "usedLength": round(used, 3),
         "fromDetectionLength": round(from_detection, 3),
+        "unchanged": before == after,
+        "imageMoved": pair.image_moved,
         "acceptedLengthPx": round(length(before)),
         "finalLengthPx": round(length(after)),
     }
@@ -93,6 +98,10 @@ def main() -> None:
             continue
         overlay(p, args.db)
         print(f"  projeto \"{r['project']}\", {r['mmPerPx']} mm/px{'' if r['calibrated'] else ' (NÃO calibrada)'}")
+        if r["imageMoved"]:
+            print("  aviso: a imagem foi movida ou reescalada depois de aceitar (comparado pela posição ao aceitar)")
+        if r["unchanged"]:
+            print("  aviso: nenhuma correção salva depois de aceitar (versão final igual à aceita)")
         print(f"  aceitas {r['accepted']} → final {r['final']}: apagadas {r['deleted']}, desenhadas {r['drawn']}")
         print(f"  da detecção aproveitado: {r['usedLength'] * 100:.0f}% do comprimento")
         print(f"  do resultado final veio da detecção: {r['fromDetectionLength'] * 100:.0f}% do comprimento")

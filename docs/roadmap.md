@@ -45,12 +45,14 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 5.1 Serviço FastAPI mínimo, setup do ambiente, Rust inicia/para com token, painel Assistente
 - [x] 5.2 Detecção de paredes (OpenCV) com testes sintéticos e métricas; rota e comando no Rust
 - [x] 5.3 Revisão das sugestões no editor (tracejadas, aceitar/descartar, um Ctrl+Z)
-- [ ] 5.4 Avaliação com plantas reais (docs/vision-eval.md)
+- [x] 5.4 Avaliação com plantas reais (docs/vision-eval.md)
   - [x] 5.4a Script de avaliação contra o gabarito traçado no app (`npm run vision:eval`); resultados do
         OpenCV pendentes das plantas do usuário
   - [x] 5.4a+ Correção do OpenCV: faixa de espessura pela escala e região escolhida
-  - [ ] Medir o esforço de correção nas plantas reais (`npm run vision:eval-effort`)
-  - [ ] 5.4b SAM 2 (tiny, CPU) comparado ao OpenCV — download só com autorização
+  - [x] Esforço de correção na Projeto8 (`npm run vision:eval-effort`): 0 paredes faltando, 3 móveis a apagar
+  - [x] 5.4b SAM 2: não integrado (o OpenCV guiado já não deixa paredes faltando; reavaliar com fotos ou
+        desenho à mão)
+- [ ] Ideia futura: descartar sugestões soltas (sem encostar em outra parede), que foram os erros na Projeto8
 
 ## Fases seguintes
 

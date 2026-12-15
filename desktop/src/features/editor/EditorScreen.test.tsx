@@ -69,6 +69,20 @@ describe('EditorScreen', () => {
     expect(screen.getByRole('complementary', { name: 'Painel lateral' })).toBeInTheDocument();
   });
 
+  it('o botão da barra superior troca a planta pela vista 3D e volta', async () => {
+    const user = userEvent.setup();
+    renderEditor();
+    await user.click(screen.getByRole('button', { name: 'Vista 3D (Ctrl+3)' }));
+    // O jsdom não tem WebGL: a vista mostra o aviso em vez de quebrar.
+    expect(screen.getByRole('status')).toHaveTextContent('não ofereceu WebGL');
+    // O zoom da barra de status é da planta: some no 3D.
+    expect(screen.queryByRole('button', { name: '100%' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Voltar à planta (Ctrl+3)' }));
+    expect(useUiStore.getState().view).toBe('2d');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '100%' })).toBeInTheDocument();
+  });
+
   it('controla o zoom pela barra de status', async () => {
     const user = userEvent.setup();
     renderEditor();

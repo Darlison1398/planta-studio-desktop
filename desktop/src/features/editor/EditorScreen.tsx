@@ -10,6 +10,8 @@ import { EditorCanvas } from './canvas/EditorCanvas';
 import { CalibrationBar } from './tools/calibrate/CalibrationBar';
 import { ToolRail } from './ToolRail';
 import { ExportButton } from '@/features/export/ExportButton';
+import { View3D } from '@/features/view3d/View3D';
+import { ViewToggle } from '@/features/view3d/ViewToggle';
 import { ExportDialog } from '@/features/export/ExportDialog';
 import { UndoRedoButtons } from './UndoRedoButtons';
 import { useEditorShortcuts } from './shortcuts/useEditorShortcuts';
@@ -24,6 +26,7 @@ export function EditorScreen() {
   const isInspectorOpen = useUiStore((s) => s.isInspectorOpen);
   const tool = useUiStore((s) => s.tool);
   const isAssistantOpen = useUiStore((s) => s.isAssistantOpen);
+  const view = useUiStore((s) => s.view);
   useEditorShortcuts();
 
   return (
@@ -31,6 +34,7 @@ export function EditorScreen() {
       <TopBar>
         <ProjectHeader />
         <div className="flex items-center gap-1">
+          <ViewToggle />
           <ExportButton />
           <UndoRedoButtons />
         </div>
@@ -38,9 +42,15 @@ export function EditorScreen() {
       <div className="flex min-h-0">
         <ToolRail />
         <main aria-label="Área de desenho" className="relative min-w-0 flex-1 bg-canvas">
-          <EditorCanvas />
-          {tool === 'furniture' ? <FurnitureCatalog /> : isAssistantOpen && <AssistantPanel />}
-          {tool === 'calibrate' && <CalibrationBar />}
+          {view === '3d' ? (
+            <View3D />
+          ) : (
+            <>
+              <EditorCanvas />
+              {tool === 'furniture' ? <FurnitureCatalog /> : isAssistantOpen && <AssistantPanel />}
+              {tool === 'calibrate' && <CalibrationBar />}
+            </>
+          )}
         </main>
         {isInspectorOpen && (
           <aside
@@ -54,8 +64,12 @@ export function EditorScreen() {
       </div>
       <ExportDialog />
       <StatusBar>
-        <CursorReadout />
-        <ZoomControls />
+        {view === '2d' && (
+          <>
+            <CursorReadout />
+            <ZoomControls />
+          </>
+        )}
       </StatusBar>
     </div>
   );

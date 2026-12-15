@@ -19,13 +19,14 @@ Serviço de visão (Fase 5): Python/FastAPI em 127.0.0.1, com token, opcional; o
 
 ## Decisões aprovadas (2026-12-13)
 
-| #   | Decisão                                                                                                                                          | Motivo                                                                                   |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
-| 1   | Unidade interna do documento: **milímetro**; exibição em m/cm                                                                                    | Sem erros de arredondamento; padrão CAD. Zoom e pan existem só na transformação da tela. |
-| 2   | **Documento JSON versionado** (validado por Zod) é a fonte única da composição gráfica; SQLite guarda catálogo, revisões, assets e configurações | Evita duas cópias do mesmo dado. Integridade referencial validada no domínio.            |
-| 3   | Persistência (Fase 3) antes das ferramentas arquitetônicas (Fase 4)                                                                              | Permite testar as ferramentas salvando projetos reais.                                   |
-| 4   | Interface com Tailwind + Radix UI + lucide-react                                                                                                 | Componentes acessíveis (menus, tooltips, diálogos) sem reinventar.                       |
-| 5   | IA generativa via API externa (adaptador trocável); local só modelos leves na CPU (OpenCV, SAM 2 tiny, LaMa)                                     | A máquina de desenvolvimento não tem GPU dedicada e tem 7,5 GB de RAM.                   |
+| #   | Decisão                                                                                                                                                 | Motivo                                                                                    |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 1   | Unidade interna do documento: **milímetro**; exibição em m/cm                                                                                           | Sem erros de arredondamento; padrão CAD. Zoom e pan existem só na transformação da tela.  |
+| 2   | **Documento JSON versionado** (validado por Zod) é a fonte única da composição gráfica; SQLite guarda catálogo, revisões, assets e configurações        | Evita duas cópias do mesmo dado. Integridade referencial validada no domínio.             |
+| 3   | Persistência (Fase 3) antes das ferramentas arquitetônicas (Fase 4)                                                                                     | Permite testar as ferramentas salvando projetos reais.                                    |
+| 4   | Interface com Tailwind + Radix UI + lucide-react                                                                                                        | Componentes acessíveis (menus, tooltips, diálogos) sem reinventar.                        |
+| 5   | IA generativa via API externa (adaptador trocável); local só modelos leves na CPU (OpenCV, SAM 2 tiny, LaMa)                                            | A máquina de desenvolvimento não tem GPU dedicada e tem 7,5 GB de RAM.                    |
+| 6   | Vista 3D com **three.js direto** (sem react-three-fiber), alternando com a planta no mesmo espaço; cena derivada do documento, nunca salva (2026-12-15) | Uma dependência, código fácil de seguir; um renderizador por vez poupa a Iris Xe e a RAM. |
 
 ## Outras diretrizes
 
@@ -64,6 +65,7 @@ desktop/
       layers/            Painel de camadas
       furniture/         Painel do catálogo de móveis (busca, categorias, miniaturas)
       export/            Exportar imagem: diálogo, prévia, renderização fora da tela (ver export.md)
+      view3d/            Vista 3D: three.js, órbita, alternância 2D/3D (ver 3d.md)
       assistant/         Painel Assistente: serviço de visão, detecção e revisão de paredes (ver vision.md)
       projects/          Tela inicial, diálogos de projeto, ações (abrir, salvar, duplicar…) e cabeçalho do editor
     domain/              TS puro (ver domain-model.md)
@@ -77,6 +79,7 @@ desktop/
       dimensions/        cotas: pontas ligadas, encaixe, desenho (ver dimensions.md)
       furniture/         catálogo de móveis embutido, símbolos, camada (ver furniture.md)
       vision/            paredes detectadas: pixels → mm, criação conectada (ver vision.md)
+      scene3d/           cena 3D derivada do documento: prismas e pisos em mm (ver 3d.md)
       persistence/       registros salvos (projeto, revisão, imagem) validados com Zod; regras de nome
       ports/             interfaces para a infraestrutura (ProjectRepository)
     infrastructure/      implementações das portas (ver database.md)

@@ -63,8 +63,13 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
         SHA-256, testes com modelo falso — sem download
   - [x] 6.2b Modelo baixado e conferido; ~3 s por área, ~1 GB; ganha do OpenCV em móveis e texturas
 - [ ] 6.3 Adaptadores de IA generativa (chave no chaveiro do sistema, chamada pelo Rust, confirmação a cada
-      envio) — uso a definir
+      envio) — **adiada** (2026-12-15) até haver um uso concreto e uma chave de provedor
 
-## Fases seguintes
+## Fase 7 — Visualização 3D (ver 3d.md)
 
-- Fase 7 — Visualização 3D (Three.js), apresentações, exportações avançadas
+- [x] 7.1 Vista 3D só de leitura: paredes extrudadas com vãos, pisos dos ambientes, órbita, alternar 2D/3D
+      (Ctrl+3)
+- [ ] 7.2 Móveis como volumes (altura do catálogo), folhas de porta e vidro, cores/materiais
+- [ ] 7.3 Caminhar em 1ª pessoa e câmeras salvas
+- [ ] 7.4 Exportar PNG da vista 3D
+- [ ] 7.5 Apresentações / PDF (a definir)

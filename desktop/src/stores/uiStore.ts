@@ -14,10 +14,15 @@ interface UiState {
   /** Painel do assistente de visão (docs/vision.md). */
   isAssistantOpen: boolean;
   setAssistantOpen: (open: boolean) => void;
+  /** Planta 2D (canvas) ou vista 3D (docs/3d.md). */
+  view: View;
+  setView: (view: View) => void;
   /** Ferramenta ativa no canvas. */
   tool: Tool;
   setTool: (tool: Tool) => void;
 }
+
+export type View = '2d' | '3d';
 
 export type Tool =
   'select' | 'wall' | 'door' | 'window' | 'room' | 'dimension' | 'furniture' | 'calibrate';
@@ -38,6 +43,10 @@ export const useUiStore = create<UiState>()((set) => ({
   isAssistantOpen: false,
   setAssistantOpen: (open) => {
     set({ isAssistantOpen: open });
+  },
+  view: '2d',
+  setView: (view) => {
+    set({ view });
   },
   tool: 'select',
   setTool: (tool) => {

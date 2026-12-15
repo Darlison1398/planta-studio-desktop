@@ -43,6 +43,11 @@ export interface EditorAction {
   repeat?: boolean;
   /** Funciona também com o foco num campo de texto (ex.: Ctrl+S). */
   inTextInput?: boolean;
+  /**
+   * Funciona na vista 3D. As demais agem sobre a planta e ficam desligadas lá; as ferramentas
+   * voltam para a planta.
+   */
+  in3d?: boolean;
 }
 
 const hasSelection = () => getSelection().length > 0;
@@ -59,12 +64,25 @@ const ARROWS: Record<string, [-1 | 0 | 1, -1 | 0 | 1]> = {
 /** Troca a ferramenta ativa. Ferramentas de desenho começam sem seleção. */
 export function selectTool(tool: Tool) {
   if (tool !== 'select') useSelectionStore.getState().clear();
+  useUiStore.getState().setView('2d');
   useUiStore.getState().setTool(tool);
+}
+
+/** Alterna entre a planta e a vista 3D. Entrar no 3D sai de ferramentas de desenho. */
+export function toggleView() {
+  const ui = useUiStore.getState();
+  if (ui.view === '3d') {
+    ui.setView('2d');
+    return;
+  }
+  if (ui.tool !== 'select') ui.setTool('select');
+  ui.setView('3d');
 }
 
 export const editorActions: EditorAction[] = [
   {
     id: 'export-image',
+    in3d: true,
     label: 'Exportar imagem',
     group: 'Arquivo',
     keys: [{ code: 'KeyE', ctrl: true }],
@@ -74,6 +92,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'save',
+    in3d: true,
     label: 'Salvar',
     group: 'Arquivo',
     keys: [{ code: 'KeyS', ctrl: true }],
@@ -90,6 +109,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'tool-select',
+    in3d: true,
     label: 'Ferramenta Selecionar',
     group: 'Ferramentas',
     keys: [{ code: 'KeyV' }],
@@ -99,6 +119,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'tool-wall',
+    in3d: true,
     label: 'Ferramenta Parede',
     group: 'Ferramentas',
     keys: [{ code: 'KeyW' }],
@@ -108,6 +129,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'tool-door',
+    in3d: true,
     label: 'Ferramenta Porta',
     group: 'Ferramentas',
     keys: [{ code: 'KeyD' }],
@@ -117,6 +139,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'tool-window',
+    in3d: true,
     label: 'Ferramenta Janela',
     group: 'Ferramentas',
     keys: [{ code: 'KeyJ' }],
@@ -126,6 +149,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'tool-room',
+    in3d: true,
     label: 'Ferramenta Ambiente',
     group: 'Ferramentas',
     keys: [{ code: 'KeyA' }],
@@ -135,6 +159,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'tool-dimension',
+    in3d: true,
     label: 'Ferramenta Cota',
     group: 'Ferramentas',
     keys: [{ code: 'KeyM' }],
@@ -144,6 +169,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'tool-furniture',
+    in3d: true,
     label: 'Ferramenta Móveis',
     group: 'Ferramentas',
     keys: [{ code: 'KeyB' }],
@@ -184,6 +210,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'undo',
+    in3d: true,
     label: 'Desfazer',
     group: 'Edição',
     keys: [{ code: 'KeyZ', ctrl: true }],
@@ -195,6 +222,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'redo',
+    in3d: true,
     label: 'Refazer',
     group: 'Edição',
     keys: [
@@ -276,6 +304,14 @@ export const editorActions: EditorAction[] = [
     isEnabled: () => canReorderSelection(-1),
   },
   {
+    id: 'toggle-3d',
+    label: 'Alternar planta / vista 3D',
+    group: 'Visualização',
+    keys: [{ code: 'Digit3', ctrl: true }],
+    run: toggleView,
+    in3d: true,
+  },
+  {
     id: 'zoom-in',
     label: 'Aumentar zoom',
     group: 'Visualização',
@@ -333,6 +369,7 @@ export const editorActions: EditorAction[] = [
   },
   {
     id: 'shortcuts',
+    in3d: true,
     label: 'Atalhos de teclado',
     group: 'Ajuda',
     keys: [{ key: '?', shift: 'any' }],
@@ -349,6 +386,7 @@ export function getAction(id: string): EditorAction {
 }
 
 export function isActionEnabled(action: EditorAction): boolean {
+  if (useUiStore.getState().view === '3d' && !action.in3d) return false;
   return action.isEnabled?.() ?? true;
 }
 

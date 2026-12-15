@@ -1,0 +1,140 @@
+import type { ProjectDocument } from '../model/document';
+import type { Element, RoomColor } from '../model/elements';
+import type { Id, Point } from '../model/primitives';
+import { roomPolygon } from '../rooms/rooms';
+import { polygonArea } from '../rooms/polygon';
+import { walls } from '../walls/geometry';
+import { cutOutline, framePoint, openings, openingSpan, wallFrame } from '../walls/openings';
+import { wallOutlines } from '../walls/outline';
+
+/*
+ * Cena 3D derivada do documento (docs/3d.md). TypeScript puro: só polígonos em mm e alturas;
+ * quem desenha (three.js) extruda cada prisma. Nada aqui é salvo no projeto.
+ */
+
+/** Volume vertical: polígono da planta (mm) extrudado de `bottomMm` até `topMm`. */
+export interface Prism {
+  /** Elemento de origem (parede). */
+  sourceId: Id;
+  /** Parte da parede: trecho cheio, peitoril (abaixo do vão) ou verga (acima do vão). */
+  part: 'wall' | 'sill' | 'lintel';
+  polygon: Point[];
+  bottomMm: number;
+  topMm: number;
+}
+
+/** Piso de um ambiente, na altura 0. */
+export interface Floor {
+  roomId: Id;
+  color: RoomColor;
+  polygon: Point[];
+}
+
+export interface Bounds3D {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+  /** Altura máxima (mm). */
+  maxZ: number;
+}
+
+export interface Scene3D {
+  prisms: Prism[];
+  floors: Floor[];
+  /** Caixa de tudo o que aparece; null se a cena está vazia. */
+  bounds: Bounds3D | null;
+}
+
+/** Abaixo disto (mm) um peitoril ou verga é só ruído de arredondamento. */
+const MIN_PART_MM = 1;
+
+/** O elemento aparece? Precisa estar visível e numa camada visível (como no canvas). */
+function isShown(element: Element, hiddenLayers: ReadonlySet<Id>): boolean {
+  return element.visible && !hiddenLayers.has(element.layerId);
+}
+
+/**
+ * Monta a cena: paredes extrudadas até a altura de cada uma, com o vão de cada porta/janela
+ * (peitoril embaixo, verga em cima), e o piso de cada ambiente.
+ */
+export function buildScene(doc: ProjectDocument): Scene3D {
+  const hiddenLayers = new Set(doc.layers.filter((l) => !l.visible).map((l) => l.id));
+  const outlines = wallOutlines(doc);
+  const prisms: Prism[] = [];
+
+  const openingsByWall = new Map<Id, ReturnType<typeof openings>>();
+  for (const o of openings(doc)) {
+    const list = openingsByWall.get(o.wallId) ?? [];
+    list.push(o);
+    openingsByWall.set(o.wallId, list);
+  }
+
+  for (const wall of walls(doc)) {
+    if (!isShown(wall, hiddenLayers)) continue;
+    const outline = outlines.get(wall.id);
+    const frame = wallFrame(doc, wall);
+    if (!outline || !frame) continue;
+    const top = wall.heightMm;
+    const wallOpenings = openingsByWall.get(wall.id) ?? [];
+
+    for (const polygon of cutOutline(outline, frame, wallOpenings.map(openingSpan))) {
+      prisms.push({ sourceId: wall.id, part: 'wall', polygon, bottomMm: 0, topMm: top });
+    }
+    for (const o of wallOpenings) {
+      const [from, to] = openingSpan(o);
+      const gap = [
+        framePoint(frame, from, frame.half),
+        framePoint(frame, to, frame.half),
+        framePoint(frame, to, -frame.half),
+        framePoint(frame, from, -frame.half),
+      ];
+      const sillTop = Math.min(o.sillHeightMm, top);
+      const headBottom = Math.min(o.sillHeightMm + o.heightMm, top);
+      if (sillTop >= MIN_PART_MM) {
+        prisms.push({ sourceId: wall.id, part: 'sill', polygon: gap, bottomMm: 0, topMm: sillTop });
+      }
+      if (top - headBottom >= MIN_PART_MM) {
+        prisms.push({
+          sourceId: wall.id,
+          part: 'lintel',
+          polygon: gap,
+          bottomMm: headBottom,
+          topMm: top,
+        });
+      }
+    }
+  }
+
+  const floors: Floor[] = [];
+  for (const element of Object.values(doc.elements)) {
+    if (element.type !== 'room' || !isShown(element, hiddenLayers)) continue;
+    const polygon = roomPolygon(doc, element);
+    if (polygon.length < 3 || polygonArea(polygon) <= 0) continue;
+    floors.push({ roomId: element.id, color: element.color, polygon });
+  }
+
+  return { prisms, floors, bounds: sceneBounds(prisms, floors) };
+}
+
+function sceneBounds(prisms: readonly Prism[], floors: readonly Floor[]): Bounds3D | null {
+  let b: Bounds3D | null = null;
+  const include = (p: Point, z: number) => {
+    if (!b) b = { minX: p.x, minY: p.y, maxX: p.x, maxY: p.y, maxZ: z };
+    else {
+      b.minX = Math.min(b.minX, p.x);
+      b.minY = Math.min(b.minY, p.y);
+      b.maxX = Math.max(b.maxX, p.x);
+      b.maxY = Math.max(b.maxY, p.y);
+      b.maxZ = Math.max(b.maxZ, z);
+    }
+  };
+  for (const prism of prisms) for (const p of prism.polygon) include(p, prism.topMm);
+  for (const floor of floors) for (const p of floor.polygon) include(p, 0);
+  return b;
+}
+
+/** Volume do prisma (mm³). */
+export function prismVolume(prism: Prism): number {
+  return polygonArea(prism.polygon) * (prism.topMm - prism.bottomMm);
+}

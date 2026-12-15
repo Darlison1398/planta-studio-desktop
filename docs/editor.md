@@ -90,6 +90,7 @@ Teclas: letras e números usam a posição física (`code`), então Ctrl+Z funci
 | Visualização | Aumentar / Diminuir zoom                                         | Ctrl+= / Ctrl+−                 |
 |              | Zoom 100% com a origem no centro                                 | Ctrl+0                          |
 |              | Enquadrar tudo / Enquadrar seleção                               | Shift+1 / Shift+2               |
+|              | Alternar planta / vista 3D (ver 3d.md)                           | Ctrl+3                          |
 | Ajuda        | Atalhos de teclado                                               | ?                               |
 
 ## Ferramentas

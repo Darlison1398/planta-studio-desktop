@@ -140,6 +140,26 @@ describe('atalhos do editor', () => {
     expect(el(a.id)).toBeDefined();
   });
 
+  it('Ctrl+3 alterna a vista 3D; lá, ações da planta ficam desligadas e ferramentas voltam à planta', async () => {
+    const a = addImage('a');
+    act(() => {
+      useSelectionStore.getState().setSelection([a.id]);
+      useUiStore.getState().setTool('wall');
+    });
+    await userEvent.keyboard('{Control>}3{/Control}');
+    expect(useUiStore.getState()).toMatchObject({ view: '3d', tool: 'select' });
+
+    await userEvent.keyboard('{Delete}');
+    expect(el(a.id)).toBeDefined();
+
+    await userEvent.keyboard('{Control>}3{/Control}');
+    expect(useUiStore.getState().view).toBe('2d');
+
+    await userEvent.keyboard('{Control>}3{/Control}');
+    await userEvent.keyboard('w');
+    expect(useUiStore.getState()).toMatchObject({ view: '2d', tool: 'wall' });
+  });
+
   it('? abre a janela de atalhos', async () => {
     await userEvent.keyboard('?');
     expect(useUiStore.getState().isShortcutsOpen).toBe(true);

@@ -36,10 +36,11 @@ const imageSource = (page: Page) =>
     return image instanceof HTMLImageElement ? image.src : null;
   });
 
-test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
+async function setup(page: Page, { lama }: { lama: boolean }) {
+  await page.addInitScript((withLama) => {
     localStorage.setItem('planta.fakeVision', '1');
-  });
+    localStorage.setItem('planta.fakeVision.lama', withLama ? '1' : '0');
+  }, lama);
   pageErrors = await openEditor(page);
   await importPlanta(page);
   await page.keyboard.press('Shift+1');
@@ -48,13 +49,23 @@ test.beforeEach(async ({ page }) => {
   await page.getByRole('button', { name: 'Assistente' }).click();
   await page.getByRole('button', { name: 'Iniciar serviço' }).click();
   await expect(page.getByText('Serviço pronto')).toBeVisible();
-});
+}
+
+async function paintAndRemove(page: Page) {
+  const panel = page.getByRole('region', { name: 'Remover objetos' });
+  const start = panel.getByRole('button', { name: 'Pintar área' });
+  if (await start.isVisible()) await start.click();
+  const c = await onImage(page, 0.65, 0.5);
+  await page.mouse.click(c.x, c.y);
+  await panel.getByRole('button', { name: 'Remover área pintada' }).click();
+}
 
 test.afterEach(() => {
   expect(pageErrors, 'erros de JavaScript na página').toEqual([]);
 });
 
 test('pinta, remove num Ctrl+Z e volta à original', async ({ page }) => {
+  await setup(page, { lama: false });
   const panel = page.getByRole('region', { name: 'Remover objetos' });
   await expect(panel).toContainText('Imagem: planta.png');
   const remove = panel.getByRole('button', { name: 'Remover área pintada' });
@@ -71,7 +82,7 @@ test('pinta, remove num Ctrl+Z e volta à original', async ({ page }) => {
   // Um toque solto também pinta (um círculo).
   const c = await onImage(page, 0.65, 0.7);
   await page.mouse.click(c.x, c.y);
-  expect(await count(page, 'brush-strokes')).toBe(1);
+  await expect.poll(() => count(page, 'brush-strokes')).toBe(1);
   await expect(remove).toBeEnabled();
 
   // Desfazer pincelada tira só o último toque.
@@ -79,14 +90,16 @@ test('pinta, remove num Ctrl+Z e volta à original', async ({ page }) => {
   await expect(remove).toBeEnabled();
 
   // Pintar não muda o documento.
-  expect(await lastOperation(page)).toBe('Desfazer: Importar planta.png (Ctrl+Z)');
+  await expect.poll(() => lastOperation(page)).toBe('Desfazer: Importar planta.png (Ctrl+Z)');
 
   const before = await imageSource(page);
   await remove.click();
-  await expect(page.getByText('Objetos removidos')).toBeVisible();
+  await expect(page.getByText('Objetos removidos', { exact: true })).toBeVisible();
   await expect.poll(() => imageSource(page)).not.toBe(before);
-  expect(await count(page, 'brush-strokes')).toBe(0);
-  expect(await lastOperation(page)).toBe('Desfazer: Remover objetos de planta.png (Ctrl+Z)');
+  await expect.poll(() => count(page, 'brush-strokes')).toBe(0);
+  await expect
+    .poll(() => lastOperation(page))
+    .toBe('Desfazer: Remover objetos de planta.png (Ctrl+Z)');
 
   // Ctrl+Z volta à imagem original; Ctrl+Shift+Z refaz.
   await page.keyboard.press('Escape');
@@ -98,16 +111,43 @@ test('pinta, remove num Ctrl+Z e volta à original', async ({ page }) => {
 
   await panel.getByRole('button', { name: 'Voltar à original' }).click();
   await expect.poll(() => imageSource(page)).toBe(before);
-  expect(await lastOperation(page)).toBe('Desfazer: Voltar planta.png à original (Ctrl+Z)');
+  await expect
+    .poll(() => lastOperation(page))
+    .toBe('Desfazer: Voltar planta.png à original (Ctrl+Z)');
 });
 
 test('Esc para de pintar; sem pinceladas não há o que remover', async ({ page }) => {
+  await setup(page, { lama: false });
   const panel = page.getByRole('region', { name: 'Remover objetos' });
   await panel.getByRole('button', { name: 'Pintar área' }).click();
   await expect(panel.getByRole('button', { name: 'Parar de pintar' })).toBeVisible();
-  expect(await count(page, 'brush-painter')).toBe(1);
+  await expect.poll(() => count(page, 'brush-painter')).toBe(1);
   await page.keyboard.press('Escape');
   await expect(panel.getByRole('button', { name: 'Pintar área' })).toBeVisible();
-  expect(await count(page, 'brush-painter')).toBe(0);
+  await expect.poll(() => count(page, 'brush-painter')).toBe(0);
   await expect(panel.getByRole('button', { name: 'Remover área pintada' })).toBeDisabled();
+});
+
+test('sem o LaMa: só OpenCV, com a instrução de instalação', async ({ page }) => {
+  await setup(page, { lama: false });
+  await expect(page.getByText('não instalado', { exact: true })).toBeVisible();
+  const panel = page.getByRole('region', { name: 'Remover objetos' });
+  await expect(panel.getByRole('radio', { name: /LaMa/ })).toBeDisabled();
+  await expect(panel.getByRole('radio', { name: /OpenCV/ })).toBeChecked();
+  await expect(panel).toContainText('npm run vision:setup-lama');
+  await paintAndRemove(page);
+  await expect(page.getByText(/^Com o OpenCV/)).toBeVisible();
+});
+
+test('com o LaMa instalado: é o padrão, e dá para escolher o OpenCV', async ({ page }) => {
+  await setup(page, { lama: true });
+  const panel = page.getByRole('region', { name: 'Remover objetos' });
+  await expect(panel.getByRole('radio', { name: /LaMa/ })).toBeChecked();
+  await expect(panel).not.toContainText('setup-lama');
+  await paintAndRemove(page);
+  await expect(page.getByText(/^Com o LaMa/)).toBeVisible();
+
+  await panel.getByRole('radio', { name: /OpenCV/ }).check();
+  await paintAndRemove(page);
+  await expect(page.getByText(/^Com o OpenCV/)).toBeVisible();
 });

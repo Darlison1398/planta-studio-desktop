@@ -47,6 +47,8 @@ function Details({ status }: { status: VisionStatus }) {
           <dd className="text-fg">planta-vision {status.version}</dd>
           <dt>OpenCV</dt>
           <dd className="text-fg">{status.opencv}</dd>
+          <dt>LaMa</dt>
+          <dd className="text-fg">{status.lama ? 'instalado' : 'não instalado'}</dd>
         </dl>
       );
     case 'error':

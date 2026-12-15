@@ -190,6 +190,33 @@ fora da área), `tests/test_api_inpaint.py`; no Rust `valida_pinceladas`, `confe
 `remocao_real` (ignorado na rodada padrão); `e2e/object-removal.spec.ts` com o serviço falso (que devolve
 uma imagem branca).
 
+## LaMa (6.2)
+
+Motor opcional para móveis grandes sobre textura. Qualidade, em Remover objetos: **Melhor (LaMa)**, o
+padrão quando instalado, ou **Rápida (OpenCV)**. Sem o modelo, a opção LaMa fica desativada com a instrução.
+
+Instalação, só quando o usuário roda: `npm run vision:setup-lama` (`services/vision/setup_lama.py`):
+
+- `onnxruntime` (~18 MB, PyPI) no ambiente do serviço;
+- `lama_fp32.onnx` de [Carve/LaMa-ONNX](https://huggingface.co/Carve/LaMa-ONNX) (big-lama convertido,
+  Apache 2.0, 208.044.816 bytes), baixado para `services/vision/models/` (fora do git). O tamanho é
+  conferido durante o download e o SHA-256 no fim; arquivo que não confere é descartado.
+
+Depois, parar e iniciar o serviço: o `/health` informa `lama: true` e o painel mostra "LaMa: instalado".
+
+Funcionamento (`planta_vision/lama.py`): o modelo tem entrada fixa de 512 × 512 e é carregado no primeiro
+uso. Áreas pintadas próximas (até ~15 px) viram um recorte só. Cada recorte é quadrado, com margem de
+contexto igual ao maior lado da área (mínimo de 256 px); é reduzido ou ampliado para 512, passa pelo modelo,
+volta ao tamanho e só os pixels pintados são colados, com a borda suavizada. Rota: `POST
+/image/inpaint?engine=lama` (409 se não instalado); o Rust aceita só `opencv` ou `lama` e espera até 10 min.
+
+Pendente da 6.2b (com o modelo baixado): conferir nomes, formatos e faixas das entradas e da saída (o
+carregador já recusa formatos inesperados), medir tempo e memória, e comparar com o OpenCV na Projeto8.
+
+Testes sem o modelo: `tests/test_lama.py` (modelo falso: só a área muda, ordem das cores, recortes, área
+grande reduzida, cinza e transparência, rota com e sem o LaMa) e `tests/test_setup_lama.py` (download
+simulado: hash errado e arquivo maior são descartados).
+
 ## Código
 
 - `services/vision/`: `planta_vision/app.py` (`create_app(token)`, `/health`), `__main__.py` (porta, aviso,

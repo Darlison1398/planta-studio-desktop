@@ -1,20 +1,25 @@
-import type {
-  BrushStroke,
-  DetectWallsParams,
-  VisionService,
-  VisionStatus,
-  WallDetection,
+import {
+  VisionError,
+  type BrushStroke,
+  type DetectWallsParams,
+  type InpaintEngine,
+  type VisionService,
+  type VisionStatus,
+  type WallDetection,
 } from '@/domain/ports/VisionService';
 
 /** Chave do localStorage que liga o serviço falso (só no navegador, em desenvolvimento). */
 export const FAKE_VISION_KEY = 'planta.fakeVision';
+/** Com '1', o serviço falso diz que o LaMa está instalado. */
+export const FAKE_LAMA_KEY = 'planta.fakeVision.lama';
 
 /**
  * Serviço de visão falso para os testes e2e (o navegador não tem o serviço Python). A detecção
  * devolve paredes fixas pensadas para a planta de teste (e2e/fixtures/planta.png, 600 × 400 px):
  * o contorno com 50 px de margem e uma parede interna em x = 300. Como o serviço real, respeita a
  * região (só segmentos inteiros dentro dela) e a faixa de espessura. Remover objetos devolve a
- * imagem de teste em branco com a área pintada (do mesmo tamanho), para o e2e ver a troca.
+ * imagem de teste em branco com a área pintada (do mesmo tamanho), para o e2e ver a troca; o
+ * LaMa só "está instalado" com FAKE_LAMA_KEY.
  */
 export class FakeVisionService implements VisionService {
   private current: VisionStatus = { state: 'stopped' };
@@ -23,7 +28,8 @@ export class FakeVisionService implements VisionService {
     return Promise.resolve(this.current);
   }
   start() {
-    this.current = { state: 'ready', version: 'falso', opencv: '—' };
+    const lama = localStorage.getItem(FAKE_LAMA_KEY) === '1';
+    this.current = { state: 'ready', version: 'falso', opencv: '—', lama };
     return Promise.resolve(this.current);
   }
   stop() {
@@ -51,7 +57,15 @@ export class FakeVisionService implements VisionService {
       elapsedMs: 1,
     });
   }
-  async removeObjects(_p: string, _a: string, strokes: BrushStroke[]): Promise<Uint8Array> {
+  async removeObjects(
+    _p: string,
+    _a: string,
+    strokes: BrushStroke[],
+    engine: InpaintEngine,
+  ): Promise<Uint8Array> {
+    if (engine === 'lama' && !(this.current.state === 'ready' && this.current.lama)) {
+      throw new VisionError('LaMa não instalado: rode npm run vision:setup-lama');
+    }
     const canvas = document.createElement('canvas');
     canvas.width = 600;
     canvas.height = 400;

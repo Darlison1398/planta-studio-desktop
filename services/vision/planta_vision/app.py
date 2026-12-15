@@ -8,10 +8,11 @@ import time
 import cv2
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, ValidationError
 
-from . import __version__
+from . import __version__, lama
 from .inpaint import MAX_POINTS, MAX_RADIUS_PX, MAX_STROKES, Stroke, inpaint, stroke_mask
 from .walls import DetectParams, detect_walls
 
@@ -83,8 +84,14 @@ def create_app(token: str) -> FastAPI:
         return await call_next(request)
 
     @app.get("/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok", "service": SERVICE_NAME, "version": __version__, "opencv": cv2.__version__}
+    def health() -> dict[str, str | bool]:
+        return {
+            "status": "ok",
+            "service": SERVICE_NAME,
+            "version": __version__,
+            "opencv": cv2.__version__,
+            "lama": lama.available(),
+        }
 
     @app.post("/walls/detect", response_model=WallsOut)
     async def walls_detect(
@@ -137,9 +144,14 @@ def create_app(token: str) -> FastAPI:
         )
 
     @app.post("/image/inpaint")
-    async def image_inpaint(request: Request) -> Response:
+    async def image_inpaint(
+        request: Request, engine: str = Query("opencv", pattern="^(opencv|lama)$")
+    ) -> Response:
         """Corpo: [u32 LE: tamanho do JSON][JSON {"strokes": [...]}, pixels da imagem][imagem].
-        Devolve PNG do mesmo tamanho, com a área pintada reconstruída."""
+        Devolve PNG do mesmo tamanho, com a área pintada reconstruída. `engine`: "opencv" (rápido,
+        sem modelo) ou "lama" (exige `npm run vision:setup-lama`)."""
+        if engine == "lama" and not lama.available():
+            raise HTTPException(409, "LaMa não instalado: rode npm run vision:setup-lama")
         body = await read_image_body(request)
         meta_len = int.from_bytes(body[:4], "little") if len(body) >= 4 else -1
         if not 0 < meta_len <= MAX_META_BYTES or len(body) < 4 + meta_len:
@@ -159,7 +171,14 @@ def create_app(token: str) -> FastAPI:
         mask = stroke_mask((h, w), [Stroke(list(s.points), s.radius) for s in meta.strokes])
         if not mask.any():
             raise HTTPException(422, "Nada pintado sobre a imagem")
-        ok, png = cv2.imencode(".png", inpaint(image, mask))
+        if engine == "lama":
+            try:
+                result = await run_in_threadpool(lama.lama_inpaint, image, mask, lama.load_model())
+            except RuntimeError as error:
+                raise HTTPException(500, f"Falha no LaMa: {str(error)[:150]}") from error
+        else:
+            result = inpaint(image, mask)
+        ok, png = cv2.imencode(".png", result)
         if not ok:
             raise HTTPException(500, "Falha ao gerar a imagem")
         return Response(png.tobytes(), media_type="image/png")

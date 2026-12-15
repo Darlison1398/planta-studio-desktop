@@ -19,6 +19,7 @@
     "test:rust": "cd src-tauri && cargo test --lib",
     "check:rust": "cd src-tauri && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test --lib",
     "vision:setup": "bash ../services/vision/setup.sh",
+    "vision:setup-lama": "cd ../services/vision && .venv/bin/python setup_lama.py",
     "vision:test": "cd ../services/vision && .venv/bin/python -m pytest -q",
     "vision:bench": "cd ../services/vision && .venv/bin/python bench_walls.py",
     "vision:eval": "cd ../services/vision && .venv/bin/python eval_real.py",

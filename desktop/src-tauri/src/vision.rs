@@ -54,6 +54,8 @@ pub enum VisionStatus {
     Ready {
         version: String,
         opencv: String,
+        /// Modelo LaMa instalado (npm run vision:setup-lama).
+        lama: bool,
     },
     Error {
         message: String,
@@ -66,6 +68,9 @@ struct Health {
     service: String,
     version: String,
     opencv: String,
+    /// Serviços antigos não mandam o campo.
+    #[serde(default)]
+    lama: bool,
 }
 
 struct Running {
@@ -76,6 +81,7 @@ struct Running {
     token: String,
     version: String,
     opencv: String,
+    lama: bool,
     stderr: Arc<Mutex<VecDeque<String>>>,
 }
 
@@ -117,6 +123,7 @@ impl VisionState {
                     return VisionStatus::Ready {
                         version: running.version.clone(),
                         opencv: running.opencv.clone(),
+                        lama: running.lama,
                     }
                 }
                 _ => {
@@ -255,6 +262,7 @@ fn spawn(launch: &Launch) -> Result<Running, String> {
         token,
         version: String::new(),
         opencv: String::new(),
+        lama: false,
         stderr,
     };
     running.port = match rx.recv_timeout(launch.start_timeout) {
@@ -280,6 +288,7 @@ fn spawn(launch: &Launch) -> Result<Running, String> {
         check_health(running.port, &running.token).map_err(|e| with_stderr(&e, &running.stderr))?;
     running.version = health.version;
     running.opencv = health.opencv;
+    running.lama = health.lama;
     Ok(running)
 }
 
@@ -512,6 +521,26 @@ const MAX_STROKE_POINTS: usize = 20_000;
 const MAX_BRUSH_RADIUS_PX: f64 = 1000.0;
 const MAX_INPAINT_RESPONSE_BYTES: u64 = 200 * 1024 * 1024;
 
+/// Motor da remoção: OpenCV (rápido, sem modelo) ou LaMa (modelo opcional).
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum InpaintEngine {
+    Opencv,
+    Lama,
+}
+
+impl InpaintEngine {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Opencv => "opencv",
+            Self::Lama => "lama",
+        }
+    }
+}
+
+/// O LaMa no processador leva segundos por área; muitas áreas grandes podem passar de minutos.
+const INPAINT_TIMEOUT: Duration = Duration::from_secs(600);
+
 /// Pincelada em pixels da imagem.
 #[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -562,6 +591,7 @@ fn png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
 fn post_inpaint(
     port: u16,
     token: &str,
+    engine: InpaintEngine,
     strokes: &[Stroke],
     image: &[u8],
 ) -> Result<Vec<u8>, String> {
@@ -573,12 +603,15 @@ fn post_inpaint(
     body.extend_from_slice(&meta);
     body.extend_from_slice(image);
     let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(DETECT_TIMEOUT))
+        .timeout_global(Some(INPAINT_TIMEOUT))
         .http_status_as_error(false)
         .build()
         .into();
     let mut response = agent
-        .post(format!("http://127.0.0.1:{port}/image/inpaint"))
+        .post(format!(
+            "http://127.0.0.1:{port}/image/inpaint?engine={}",
+            engine.as_str()
+        ))
         .header("Authorization", format!("Bearer {token}"))
         .header("Content-Type", "application/octet-stream")
         .send(&body[..])
@@ -619,6 +652,7 @@ pub fn vision_remove_objects(
     project_id: String,
     asset_id: String,
     strokes: Vec<Stroke>,
+    engine: InpaintEngine,
 ) -> Result<tauri::ipc::Response, String> {
     let (port, token) = vision
         .endpoint()
@@ -639,7 +673,7 @@ pub fn vision_remove_objects(
     let width = u32::try_from(info.width_px).map_err(|_| "Imagem inválida".to_string())?;
     let height = u32::try_from(info.height_px).map_err(|_| "Imagem inválida".to_string())?;
     validate_strokes(&strokes, width, height)?;
-    let png = post_inpaint(port, &token, &strokes, &image)?;
+    let png = post_inpaint(port, &token, engine, &strokes, &image)?;
     check_inpainted(&png, width, height)?;
     Ok(tauri::ipc::Response::new(png))
 }
@@ -708,6 +742,7 @@ srv.serve_forever()
         let ready = VisionStatus::Ready {
             version: "0.1.0".into(),
             opencv: "4.10.0".into(),
+            lama: false,
         };
         assert_eq!(state.start(), ready);
         assert_eq!(
@@ -920,12 +955,49 @@ srv.serve_forever()
             "/../e2e/fixtures/planta.png"
         ))
         .unwrap();
-        let out = post_inpaint(port, &token, &[stroke(vec![[300.0, 200.0]], 20.0)], &png).unwrap();
+        let out = post_inpaint(
+            port,
+            &token,
+            InpaintEngine::Opencv,
+            &[stroke(vec![[300.0, 200.0]], 20.0)],
+            &png,
+        )
+        .unwrap();
         assert!(check_inpainted(&out, 600, 400).is_ok());
-        let err =
-            post_inpaint(port, &token, &[stroke(vec![[300.0, 200.0]], 20.0)], b"nada").unwrap_err();
+        let err = post_inpaint(
+            port,
+            &token,
+            InpaintEngine::Opencv,
+            &[stroke(vec![[300.0, 200.0]], 20.0)],
+            b"nada",
+        )
+        .unwrap_err();
         assert!(err.contains("Formato"), "{err}");
+        // Sem o modelo instalado, o LaMa é recusado com a instrução de instalação.
+        if !matches!(state.status(), VisionStatus::Ready { lama: true, .. }) {
+            let err = post_inpaint(
+                port,
+                &token,
+                InpaintEngine::Lama,
+                &[stroke(vec![[300.0, 200.0]], 20.0)],
+                &png,
+            )
+            .unwrap_err();
+            assert!(err.contains("setup-lama"), "{err}");
+        }
         state.stop();
+    }
+
+    #[test]
+    fn motor_da_remocao() {
+        let engine: InpaintEngine = serde_json::from_str(r#""lama""#).unwrap();
+        assert_eq!(engine, InpaintEngine::Lama);
+        assert!(serde_json::from_str::<InpaintEngine>(r#""outro""#).is_err());
+        let health = parse_health(
+            r#"{"status":"ok","service":"planta-vision","version":"1","opencv":"4","lama":true}"#,
+        )
+        .unwrap();
+        assert!(health.lama);
     }
 
     #[test]

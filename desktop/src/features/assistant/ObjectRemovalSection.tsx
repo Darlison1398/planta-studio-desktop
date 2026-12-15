@@ -3,20 +3,77 @@ import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { elementLabel } from '@/domain/model/queries';
 import { formatLength, parseLength } from '@/domain/units/length';
+import type { InpaintEngine } from '@/domain/ports/VisionService';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useSelection } from '../editor/selection/useSelection';
 import {
   clearStrokes,
   currentStrokes,
+  effectiveEngine,
+  lamaAvailable,
   removeObjects,
   restoreOriginal,
   setBrushRadius,
+  setEngine,
   startBrush,
   stopBrush,
   undoStroke,
   useObjectRemoval,
 } from './objectRemoval';
+import { useVisionStore } from './visionStore';
 import { detectionTarget } from './wallDetection';
+
+const ENGINES: { value: InpaintEngine; label: string; hint: string }[] = [
+  { value: 'lama', label: 'Melhor (LaMa)', hint: 'Reconstrói texturas; alguns segundos por área.' },
+  {
+    value: 'opencv',
+    label: 'Rápida (OpenCV)',
+    hint: 'Bom em fundo liso; sobre texturas fica borrado.',
+  },
+];
+
+function EngineChoice() {
+  const state = useObjectRemoval();
+  useVisionStore((s) => s.status);
+  const installed = lamaAvailable();
+  const current = effectiveEngine(state);
+  return (
+    <fieldset className="space-y-1">
+      <legend className="text-fg">Qualidade</legend>
+      {ENGINES.map((e) => {
+        const disabled = e.value === 'lama' && !installed;
+        return (
+          <label
+            key={e.value}
+            className={`flex items-start gap-2 ${disabled ? 'opacity-50' : 'text-fg'}`}
+          >
+            <input
+              type="radio"
+              name="inpaint-engine"
+              value={e.value}
+              checked={current === e.value}
+              disabled={disabled}
+              onChange={() => {
+                setEngine(e.value);
+              }}
+              className="mt-0.5 accent-accent"
+            />
+            <span>
+              {e.label}
+              <span className="block text-[11px] text-muted">{e.hint}</span>
+            </span>
+          </label>
+        );
+      })}
+      {!installed && (
+        <p className="text-[11px]">
+          LaMa não instalado. No terminal, uma vez (baixa ~226 MB):{' '}
+          <code className="text-fg">npm run vision:setup-lama</code>; depois reinicie o serviço.
+        </p>
+      )}
+    </fieldset>
+  );
+}
 
 /** Pintar a área de móveis, textos ou manchas e reconstruir o fundo (com o serviço pronto). */
 export function ObjectRemovalSection() {
@@ -38,9 +95,9 @@ export function ObjectRemovalSection() {
         <p>Selecione a planta importada (ou importe uma).</p>
       )}
       <p className="text-[11px]">
-        Pinte sobre móveis, textos ou manchas; o fundo é reconstruído pelo entorno. Funciona melhor
-        em fundo liso; sobre tapetes e texturas fica borrado.
+        Pinte sobre móveis, textos ou manchas; o fundo é reconstruído pelo entorno.
       </p>
+      <EngineChoice />
       <TextField
         label="Tamanho do pincel"
         shortLabel="pincel"

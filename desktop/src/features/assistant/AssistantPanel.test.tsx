@@ -24,7 +24,7 @@ function fakeService(initial: VisionStatus, afterStart: VisionStatus): VisionSer
   };
 }
 
-const ready: VisionStatus = { state: 'ready', version: '0.1.0', opencv: '4.10.0' };
+const ready: VisionStatus = { state: 'ready', version: '0.1.0', opencv: '4.10.0', lama: false };
 
 describe('painel Assistente', () => {
   afterEach(() => {

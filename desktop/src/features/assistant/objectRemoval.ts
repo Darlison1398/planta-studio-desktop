@@ -4,7 +4,7 @@ import { IMAGE_LIMITS } from '@/domain/images/imageFile';
 import type { ImageElement } from '@/domain/model/elements';
 import { createId, type Id, type Point } from '@/domain/model/primitives';
 import { elementLabel } from '@/domain/model/queries';
-import { VisionError } from '@/domain/ports/VisionService';
+import { VisionError, type InpaintEngine } from '@/domain/ports/VisionService';
 import {
   extendStroke,
   MAX_STROKE_POINTS,
@@ -17,7 +17,7 @@ import { useAssetStore } from '@/stores/assetStore';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { useProjectStore } from '@/stores/projectStore';
-import { onVisionServiceChange, vision } from './visionStore';
+import { onVisionServiceChange, useVisionStore, vision } from './visionStore';
 import { cancelRegionPick, detectionTarget, useWallDetection } from './wallDetection';
 
 /*
@@ -38,6 +38,8 @@ interface ObjectRemovalState {
   /** Traço em andamento (botão apertado). */
   drawing: DocumentStroke | null;
   removing: boolean;
+  /** Motor escolhido; null = o melhor disponível (LaMa se instalado). */
+  engine: InpaintEngine | null;
 }
 
 export const useObjectRemoval = create<ObjectRemovalState>()(() => ({
@@ -47,6 +49,7 @@ export const useObjectRemoval = create<ObjectRemovalState>()(() => ({
   strokes: [],
   drawing: null,
   removing: false,
+  engine: null,
 }));
 
 onVisionServiceChange(() => {
@@ -69,6 +72,24 @@ export function setBrushRadius(radiusMm: number): string | null {
   if (radiusMm < min || radiusMm > max) return 'Use um pincel entre 1 cm e 5 m.';
   useObjectRemoval.setState({ radiusMm });
   return null;
+}
+
+/** O LaMa está instalado no serviço em execução? */
+export function lamaAvailable(): boolean {
+  const status = useVisionStore.getState().status;
+  return status?.state === 'ready' && status.lama;
+}
+
+/** Motor que vai ser usado: o escolhido, se disponível; senão o melhor disponível. */
+export function effectiveEngine(
+  state: ObjectRemovalState = useObjectRemoval.getState(),
+): InpaintEngine {
+  if (!lamaAvailable()) return 'opencv';
+  return state.engine ?? 'lama';
+}
+
+export function setEngine(engine: InpaintEngine) {
+  useObjectRemoval.setState({ engine });
 }
 
 export function startBrush() {
@@ -161,7 +182,8 @@ export async function removeObjects(): Promise<void> {
   }
   useObjectRemoval.setState({ removing: true });
   try {
-    const bytes = await vision().removeObjects(project.id, image.assetId, strokes);
+    const engine = effectiveEngine();
+    const bytes = await vision().removeObjects(project.id, image.assetId, strokes, engine);
     if (bytes.length > IMAGE_LIMITS.maxFileBytes) {
       throw new VisionError('A imagem resultante passou de 50 MB');
     }
@@ -200,7 +222,7 @@ export async function removeObjects(): Promise<void> {
     useNotificationStore.getState().notify({
       kind: 'success',
       title: 'Objetos removidos',
-      description: 'A original continua guardada. Ctrl+Z desfaz.',
+      description: `${engine === 'lama' ? 'Com o LaMa' : 'Com o OpenCV'}. A original continua guardada. Ctrl+Z desfaz.`,
     });
   } catch (error) {
     if (error instanceof VisionError) notifyError('Não foi possível remover', error.message);

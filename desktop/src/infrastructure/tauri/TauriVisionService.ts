@@ -4,6 +4,7 @@ import {
   VisionError,
   type BrushStroke,
   type DetectWallsParams,
+  type InpaintEngine,
   type VisionService,
   type VisionStatus,
   type WallDetection,
@@ -13,7 +14,7 @@ const text = z.string().max(2000);
 const statusSchema = z.discriminatedUnion('state', [
   z.object({ state: z.literal('notInstalled') }),
   z.object({ state: z.literal('stopped') }),
-  z.object({ state: z.literal('ready'), version: text, opencv: text }),
+  z.object({ state: z.literal('ready'), version: text, opencv: text, lama: z.boolean() }),
   z.object({ state: z.literal('error'), message: text }),
 ]);
 
@@ -71,10 +72,11 @@ export class TauriVisionService implements VisionService {
     projectId: string,
     assetId: string,
     strokes: BrushStroke[],
+    engine: InpaintEngine,
   ): Promise<Uint8Array> {
     let raw: unknown;
     try {
-      raw = await invoke('vision_remove_objects', { projectId, assetId, strokes });
+      raw = await invoke('vision_remove_objects', { projectId, assetId, strokes, engine });
     } catch (error) {
       throw new VisionError(typeof error === 'string' ? error : 'Falha ao remover objetos');
     }

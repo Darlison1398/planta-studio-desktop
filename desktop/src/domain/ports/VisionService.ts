@@ -3,7 +3,7 @@ export type VisionStatus =
   | { state: 'unavailable' } // fora do app (navegador, testes)
   | { state: 'notInstalled' }
   | { state: 'stopped' }
-  | { state: 'ready'; version: string; opencv: string }
+  | { state: 'ready'; version: string; opencv: string; /** Modelo LaMa instalado. */ lama: boolean }
   | { state: 'error'; message: string };
 
 export interface DetectWallsParams {
@@ -37,6 +37,9 @@ export interface WallDetection {
   elapsedMs: number;
 }
 
+/** Motor da remoção de objetos: OpenCV (rápido, sem modelo) ou LaMa (modelo opcional). */
+export type InpaintEngine = 'opencv' | 'lama';
+
 /** Pincelada sobre a imagem, em pixels dela: pontos do traço e raio do pincel. */
 export interface BrushStroke {
   points: [number, number][];
@@ -60,5 +63,10 @@ export interface VisionService {
    * Reconstrói a área pintada de uma imagem do projeto a partir do entorno. Devolve um PNG do
    * mesmo tamanho (a original não muda). Lança VisionError.
    */
-  removeObjects(projectId: string, assetId: string, strokes: BrushStroke[]): Promise<Uint8Array>;
+  removeObjects(
+    projectId: string,
+    assetId: string,
+    strokes: BrushStroke[],
+    engine: InpaintEngine,
+  ): Promise<Uint8Array>;
 }

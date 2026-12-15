@@ -24,11 +24,15 @@ import { useVisionStore } from './visionStore';
 import { detectionTarget } from './wallDetection';
 
 const ENGINES: { value: InpaintEngine; label: string; hint: string }[] = [
-  { value: 'lama', label: 'Melhor (LaMa)', hint: 'Reconstrói texturas; alguns segundos por área.' },
+  {
+    value: 'lama',
+    label: 'Melhor (LaMa)',
+    hint: 'Refaz tapete e piso; ~3 s por área. Cubra o objeto inteiro: sobras viram rabiscos.',
+  },
   {
     value: 'opencv',
     label: 'Rápida (OpenCV)',
-    hint: 'Bom em fundo liso; sobre texturas fica borrado.',
+    hint: 'Instantânea; bom em fundo liso, sobre texturas fica borrado.',
   },
 ];
 

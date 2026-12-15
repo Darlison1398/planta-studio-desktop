@@ -973,8 +973,19 @@ srv.serve_forever()
         )
         .unwrap_err();
         assert!(err.contains("Formato"), "{err}");
-        // Sem o modelo instalado, o LaMa é recusado com a instrução de instalação.
-        if !matches!(state.status(), VisionStatus::Ready { lama: true, .. }) {
+        // Com o modelo instalado, o LaMa devolve um PNG do mesmo tamanho; sem ele, é recusado com
+        // a instrução de instalação.
+        if matches!(state.status(), VisionStatus::Ready { lama: true, .. }) {
+            let out = post_inpaint(
+                port,
+                &token,
+                InpaintEngine::Lama,
+                &[stroke(vec![[300.0, 200.0]], 20.0)],
+                &png,
+            )
+            .unwrap();
+            assert!(check_inpainted(&out, 600, 400).is_ok());
+        } else {
             let err = post_inpaint(
                 port,
                 &token,

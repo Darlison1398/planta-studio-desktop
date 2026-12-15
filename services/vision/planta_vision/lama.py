@@ -54,7 +54,8 @@ def available() -> bool:
 
 
 class OnnxModel:
-    """O modelo real. Formato de entrada e saída: conferido ao carregar (tarefa 6.2b)."""
+    """O modelo real: entradas "image" (1×3×512×512, RGB 0–1) e "mask" (1×1×512×512, 0 ou 1);
+    saída 1×3×512×512 RGB 0–255. Os formatos são conferidos ao carregar."""
 
     def __init__(self, path: Path) -> None:
         import onnxruntime as ort
@@ -75,10 +76,8 @@ class OnnxModel:
     def __call__(self, rgb: np.ndarray, mask: np.ndarray) -> np.ndarray:
         image = rgb.astype(np.float32).transpose(2, 0, 1)[None] / 255.0
         m = (mask > 0).astype(np.float32)[None, None]
+        # Entrada 0–1, saída 0–255 (conferido com o modelo da Carve, tarefa 6.2b).
         out = self.session.run(None, {self.image_name: image, self.mask_name: m})[0][0]
-        # Faixa da saída (0–1 ou 0–255): conferir com o modelo real na 6.2b.
-        if float(out.max()) <= 2.0:
-            out = out * 255.0
         return np.clip(out.transpose(1, 2, 0), 0, 255).astype(np.uint8)
 
 

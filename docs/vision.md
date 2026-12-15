@@ -210,8 +210,34 @@ contexto igual ao maior lado da área (mínimo de 256 px); é reduzido ou amplia
 volta ao tamanho e só os pixels pintados são colados, com a borda suavizada. Rota: `POST
 /image/inpaint?engine=lama` (409 se não instalado); o Rust aceita só `opencv` ou `lama` e espera até 10 min.
 
-Pendente da 6.2b (com o modelo baixado): conferir nomes, formatos e faixas das entradas e da saída (o
-carregador já recusa formatos inesperados), medir tempo e memória, e comparar com o OpenCV na Projeto8.
+Formato conferido com o modelo baixado (6.2b): entradas `image` (1×3×512×512, RGB 0–1) e `mask`
+(1×1×512×512, 0 ou 1), saída `output` (1×3×512×512, RGB 0–255). O carregador recusa outros formatos.
+
+Medido neste computador (processador, sem placa de vídeo), onnxruntime 1.32 (o pacote veio com 27,8 MB, não
+os ~18 MB estimados):
+
+| Medida                          | Valor                 |
+| ------------------------------- | --------------------- |
+| Carregar o modelo (1ª remoção)  | 2,1 s                 |
+| Cada área (recorte de 512 px)   | ~3 s                  |
+| 5 áreas na Projeto8             | 15 s (OpenCV: 0,08 s) |
+| Memória do serviço com o modelo | ~1 GB                 |
+
+Comparação na Projeto8 (sofá, cama, vaso, texto, cota):
+
+| Objeto                            | OpenCV         | LaMa                                    |
+| --------------------------------- | -------------- | --------------------------------------- |
+| Sofá sobre tapete                 | mancha borrada | tapete reconstruído, convincente        |
+| Cama no quarto                    | mancha escura  | piso e tapete, com alguns borrões       |
+| Texto sobre piso, coberto inteiro | mancha lisa    | piso com as juntas refeitas             |
+| Texto coberto em parte            | sobra legível  | inventa letras falsas a partir da sobra |
+| Vaso, cota                        | bom            | bom                                     |
+
+Decisão: **fica o LaMa**, como padrão quando instalado; o OpenCV continua como opção rápida. Dica no painel:
+cobrir o objeto inteiro.
+
+Teste com o modelo real (pulado sem ele): `test_modelo_real_reconstroi_textura` (piso com juntas: erro menor
+que o do OpenCV, nada muda fora da área); no Rust, `remocao_real` usa o LaMa quando instalado.
 
 Testes sem o modelo: `tests/test_lama.py` (modelo falso: só a área muda, ordem das cores, recortes, área
 grande reduzida, cinza e transparência, rota com e sem o LaMa) e `tests/test_setup_lama.py` (download

@@ -58,10 +58,10 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 
 - [x] 6.1 Pincel sobre a imagem e remoção com OpenCV (sem download); imagem nova no projeto, original
       guardada, um Ctrl+Z e "Voltar à original"
-- [ ] 6.2 LaMa (ONNX, CPU) para móveis grandes sobre textura
+- [x] 6.2 LaMa (ONNX, CPU) para móveis grandes sobre textura
   - [x] 6.2a Recorte e colagem em 512 px, escolha do motor (serviço, Rust, painel), instalador com
         SHA-256, testes com modelo falso — sem download
-  - [ ] 6.2b Baixar o modelo (com autorização), conferir entradas e saída, medir e comparar com o OpenCV
+  - [x] 6.2b Modelo baixado e conferido; ~3 s por área, ~1 GB; ganha do OpenCV em móveis e texturas
 - [ ] 6.3 Adaptadores de IA generativa (chave no chaveiro do sistema, chamada pelo Rust, confirmação a cada
       envio) — uso a definir
 

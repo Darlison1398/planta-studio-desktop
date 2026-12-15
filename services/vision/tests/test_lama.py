@@ -126,3 +126,24 @@ def test_sem_modelo_nao_esta_disponivel(tmp_path, monkeypatch: pytest.MonkeyPatc
     assert lama.available() is False
     (tmp_path / lama.MODEL_FILE).write_bytes(b"incompleto")
     assert lama.available() is False
+
+
+@pytest.mark.skipif(not lama.available(), reason="LaMa não instalado (npm run vision:setup-lama)")
+def test_modelo_real_reconstroi_textura() -> None:
+    """Piso com juntas e um "móvel" em cima: o LaMa refaz as juntas melhor que o OpenCV."""
+    from planta_vision.inpaint import inpaint
+
+    bg = np.full((400, 600, 3), 225, np.uint8)
+    for x in range(0, 600, 30):
+        cv2.line(bg, (x, 0), (x, 400), (160, 160, 160), 2)
+    img = bg.copy()
+    cv2.rectangle(img, (220, 140), (380, 260), (60, 60, 120), -1)
+    mask = np.zeros((400, 600), np.uint8)
+    cv2.rectangle(mask, (216, 136), (384, 264), 255, -1)
+    out = lama_inpaint(img, mask, lama.load_model())
+    region = mask > 0
+    err = lambda x: float(np.abs(x.astype(np.int16) - bg.astype(np.int16))[region].mean())  # noqa: E731
+    assert err(out) < 12, err(out)
+    assert err(out) < err(inpaint(img, mask))
+    near = cv2.dilate(mask, np.ones((7, 7), np.uint8)) > 0
+    assert np.array_equal(out[~near], img[~near])

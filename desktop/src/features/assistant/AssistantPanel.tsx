@@ -5,6 +5,7 @@ import { IconButton } from '@/components/ui/IconButton';
 import type { VisionStatus } from '@/domain/ports/VisionService';
 import { useUiStore } from '@/stores/uiStore';
 import { refreshVision, startVision, stopVision, useVisionStore } from './visionStore';
+import { ObjectRemovalSection } from './ObjectRemovalSection';
 import { WallDetectionSection } from './WallDetectionSection';
 
 const DOT: Record<VisionStatus['state'], string> = {
@@ -59,7 +60,7 @@ function Details({ status }: { status: VisionStatus }) {
 
 /**
  * Painel "Assistente" (docs/vision.md): estado do serviço local de visão, iniciar/parar, e a
- * detecção de paredes com revisão.
+ * detecção de paredes com revisão e a remoção de objetos.
  */
 export function AssistantPanel() {
   const { status, busy } = useVisionStore();
@@ -110,7 +111,12 @@ export function AssistantPanel() {
             </Button>
           )}
         </div>
-        {status?.state === 'ready' && !busy && <WallDetectionSection />}
+        {status?.state === 'ready' && !busy && (
+          <>
+            <WallDetectionSection />
+            <ObjectRemovalSection />
+          </>
+        )}
       </div>
     </aside>
   );

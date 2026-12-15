@@ -37,6 +37,12 @@ export interface WallDetection {
   elapsedMs: number;
 }
 
+/** Pincelada sobre a imagem, em pixels dela: pontos do traço e raio do pincel. */
+export interface BrushStroke {
+  points: [number, number][];
+  radius: number;
+}
+
 export class VisionError extends Error {}
 
 /** Porta para o serviço de visão: no app, comandos do Rust; o frontend nunca fala com o Python. */
@@ -50,4 +56,9 @@ export interface VisionService {
     assetId: string,
     params: DetectWallsParams,
   ): Promise<WallDetection>;
+  /**
+   * Reconstrói a área pintada de uma imagem do projeto a partir do entorno. Devolve um PNG do
+   * mesmo tamanho (a original não muda). Lança VisionError.
+   */
+  removeObjects(projectId: string, assetId: string, strokes: BrushStroke[]): Promise<Uint8Array>;
 }

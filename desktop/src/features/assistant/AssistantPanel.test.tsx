@@ -20,6 +20,7 @@ function fakeService(initial: VisionStatus, afterStart: VisionStatus): VisionSer
       return Promise.resolve(current);
     },
     detectWalls: () => Promise.reject(new Error('não usado aqui')),
+    removeObjects: () => Promise.reject(new Error('não usado aqui')),
   };
 }
 

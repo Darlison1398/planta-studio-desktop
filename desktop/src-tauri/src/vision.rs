@@ -505,6 +505,145 @@ pub fn vision_detect_walls(
     post_detect(port, &token, &params, &image)
 }
 
+/* ---------- Remover objetos (tarefa 6.1) ---------- */
+
+const MAX_STROKES: usize = 500;
+const MAX_STROKE_POINTS: usize = 20_000;
+const MAX_BRUSH_RADIUS_PX: f64 = 1000.0;
+const MAX_INPAINT_RESPONSE_BYTES: u64 = 200 * 1024 * 1024;
+
+/// Pincelada em pixels da imagem.
+#[derive(Debug, Clone, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Stroke {
+    pub points: Vec<[f64; 2]>,
+    pub radius: f64,
+}
+
+fn validate_strokes(strokes: &[Stroke], width: u32, height: u32) -> Result<(), String> {
+    if strokes.is_empty() || strokes.len() > MAX_STROKES {
+        return Err("Pinte a área a remover (até 500 pinceladas)".into());
+    }
+    let total: usize = strokes.iter().map(|s| s.points.len()).sum();
+    if total > MAX_STROKE_POINTS {
+        return Err("Pinceladas com pontos demais".into());
+    }
+    let (w, h) = (f64::from(width), f64::from(height));
+    let ok = strokes.iter().all(|s| {
+        !s.points.is_empty()
+            && s.radius.is_finite()
+            && s.radius > 0.0
+            && s.radius <= MAX_BRUSH_RADIUS_PX
+            && s.points.iter().all(|[x, y]| {
+                x.is_finite()
+                    && y.is_finite()
+                    && (-w..=2.0 * w).contains(x)
+                    && (-h..=2.0 * h).contains(y)
+            })
+    });
+    if ok {
+        Ok(())
+    } else {
+        Err("Pinceladas inválidas".into())
+    }
+}
+
+/// Largura e altura do PNG pelo cabeçalho (IHDR), sem decodificar.
+fn png_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    let signature = [0x89, b'P', b'N', b'G', 0x0d, 0x0a, 0x1a, 0x0a];
+    if bytes.len() < 24 || bytes[..8] != signature || &bytes[12..16] != b"IHDR" {
+        return None;
+    }
+    let read =
+        |at: usize| -> Option<u32> { Some(u32::from_be_bytes(bytes[at..at + 4].try_into().ok()?)) };
+    Some((read(16)?, read(20)?))
+}
+
+fn post_inpaint(
+    port: u16,
+    token: &str,
+    strokes: &[Stroke],
+    image: &[u8],
+) -> Result<Vec<u8>, String> {
+    let meta = serde_json::to_vec(&serde_json::json!({ "strokes": strokes }))
+        .map_err(|e| format!("Falha ao preparar as pinceladas: {e}"))?;
+    let len = u32::try_from(meta.len()).map_err(|_| "Pinceladas grandes demais".to_string())?;
+    let mut body = Vec::with_capacity(4 + meta.len() + image.len());
+    body.extend_from_slice(&len.to_le_bytes());
+    body.extend_from_slice(&meta);
+    body.extend_from_slice(image);
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_global(Some(DETECT_TIMEOUT))
+        .http_status_as_error(false)
+        .build()
+        .into();
+    let mut response = agent
+        .post(format!("http://127.0.0.1:{port}/image/inpaint"))
+        .header("Authorization", format!("Bearer {token}"))
+        .header("Content-Type", "application/octet-stream")
+        .send(&body[..])
+        .map_err(|e| format!("O serviço de visão não respondeu: {e}"))?;
+    let status = response.status().as_u16();
+    let bytes = response
+        .body_mut()
+        .with_config()
+        .limit(MAX_INPAINT_RESPONSE_BYTES)
+        .read_to_vec()
+        .map_err(|e| format!("Resposta do serviço ilegível: {e}"))?;
+    if status != 200 {
+        let detail = serde_json::from_slice::<serde_json::Value>(&bytes)
+            .ok()
+            .and_then(|v| v.get("detail").and_then(|d| d.as_str()).map(str::to_owned))
+            .filter(|d| d.len() <= 200);
+        return Err(
+            detail.unwrap_or_else(|| format!("O serviço de visão recusou a imagem ({status})"))
+        );
+    }
+    Ok(bytes)
+}
+
+/// A resposta precisa ser um PNG do mesmo tamanho da original.
+fn check_inpainted(bytes: &[u8], width: u32, height: u32) -> Result<(), String> {
+    match png_dimensions(bytes) {
+        Some(dims) if dims == (width, height) => Ok(()),
+        _ => Err("Resposta inesperada do serviço de visão".into()),
+    }
+}
+
+/// Reconstrói a área pintada de uma imagem do projeto. Devolve o PNG novo (bytes crus); a
+/// original não muda. O frontend guarda o resultado como uma imagem nova do projeto.
+#[tauri::command(async)]
+pub fn vision_remove_objects(
+    vision: State<'_, VisionState>,
+    store: State<'_, crate::commands::StoreState>,
+    project_id: String,
+    asset_id: String,
+    strokes: Vec<Stroke>,
+) -> Result<tauri::ipc::Response, String> {
+    let (port, token) = vision
+        .endpoint()
+        .ok_or("O serviço de visão não está rodando")?;
+    let (info, image) = {
+        let store = store.lock().unwrap_or_else(|e| e.into_inner());
+        let info = store
+            .list_assets(&project_id)
+            .map_err(|e| e.to_string())?
+            .into_iter()
+            .find(|a| a.id == asset_id)
+            .ok_or("Imagem não encontrada no projeto")?;
+        let image = store
+            .read_asset(&project_id, &asset_id)
+            .map_err(|e| e.to_string())?;
+        (info, image)
+    };
+    let width = u32::try_from(info.width_px).map_err(|_| "Imagem inválida".to_string())?;
+    let height = u32::try_from(info.height_px).map_err(|_| "Imagem inválida".to_string())?;
+    validate_strokes(&strokes, width, height)?;
+    let png = post_inpaint(port, &token, &strokes, &image)?;
+    check_inpainted(&png, width, height)?;
+    Ok(tauri::ipc::Response::new(png))
+}
+
 #[tauri::command(async)]
 pub fn vision_status(state: State<'_, VisionState>) -> VisionStatus {
     state.status()
@@ -718,6 +857,73 @@ srv.serve_forever()
         assert_eq!((det.width, det.height), (600, 400));
         assert!(!det.segments.is_empty());
         let err = post_detect(port, &token, &params, b"nada").unwrap_err();
+        assert!(err.contains("Formato"), "{err}");
+        state.stop();
+    }
+
+    fn stroke(points: Vec<[f64; 2]>, radius: f64) -> Stroke {
+        Stroke { points, radius }
+    }
+
+    #[test]
+    fn valida_pinceladas() {
+        let ok = stroke(vec![[10.0, 10.0], [50.0, 20.0]], 5.0);
+        assert!(validate_strokes(std::slice::from_ref(&ok), 100, 100).is_ok());
+        assert!(validate_strokes(&[], 100, 100).is_err());
+        for bad in [
+            stroke(vec![], 5.0),
+            stroke(vec![[10.0, 10.0]], 0.0),
+            stroke(vec![[10.0, 10.0]], f64::NAN),
+            stroke(vec![[10.0, 10.0]], 2000.0),
+            stroke(vec![[f64::INFINITY, 10.0]], 5.0),
+            stroke(vec![[500.0, 10.0]], 5.0),
+        ] {
+            assert!(
+                validate_strokes(std::slice::from_ref(&bad), 100, 100).is_err(),
+                "{bad:?}"
+            );
+        }
+        let many = vec![ok.clone(); MAX_STROKES + 1];
+        assert!(validate_strokes(&many, 100, 100).is_err());
+        let long = stroke(vec![[1.0, 1.0]; MAX_STROKE_POINTS + 1], 5.0);
+        assert!(validate_strokes(&[long], 100, 100).is_err());
+    }
+
+    #[test]
+    fn confere_o_png_devolvido() {
+        let png = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../e2e/fixtures/planta.png"
+        ))
+        .unwrap();
+        assert_eq!(png_dimensions(&png), Some((600, 400)));
+        assert!(check_inpainted(&png, 600, 400).is_ok());
+        assert!(check_inpainted(&png, 600, 401).is_err());
+        assert!(check_inpainted(b"nada", 600, 400).is_err());
+        assert!(check_inpainted(
+            &[0xff, 0xd8, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+            1,
+            1
+        )
+        .is_err());
+    }
+
+    /// Remoção pelo serviço real (exige `npm run vision:setup`): `cargo test -- --ignored`.
+    #[test]
+    #[ignore]
+    fn remocao_real() {
+        let state = VisionState::new(default_launch());
+        assert!(matches!(state.start(), VisionStatus::Ready { .. }));
+        let (port, token) = state.endpoint().unwrap();
+        let png = std::fs::read(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../e2e/fixtures/planta.png"
+        ))
+        .unwrap();
+        let out = post_inpaint(port, &token, &[stroke(vec![[300.0, 200.0]], 20.0)], &png).unwrap();
+        assert!(check_inpainted(&out, 600, 400).is_ok());
+        let err =
+            post_inpaint(port, &token, &[stroke(vec![[300.0, 200.0]], 20.0)], b"nada").unwrap_err();
         assert!(err.contains("Formato"), "{err}");
         state.stop();
     }

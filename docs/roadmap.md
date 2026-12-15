@@ -54,7 +54,15 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
         desenho à mão)
 - [ ] Ideia futura: descartar sugestões soltas (sem encostar em outra parede), que foram os erros na Projeto8
 
+## Fase 6 — Remover objetos e IA generativa (ver vision.md)
+
+- [x] 6.1 Pincel sobre a imagem e remoção com OpenCV (sem download); imagem nova no projeto, original
+      guardada, um Ctrl+Z e "Voltar à original"
+- [ ] 6.2 LaMa (ONNX, CPU) para móveis grandes sobre textura — só se a 6.1 não bastar, download com
+      autorização
+- [ ] 6.3 Adaptadores de IA generativa (chave no chaveiro do sistema, chamada pelo Rust, confirmação a cada
+      envio) — uso a definir
+
 ## Fases seguintes
 
-- Fase 6 — Remoção de objetos (LaMa), adaptadores de IA generativa
 - Fase 7 — Visualização 3D (Three.js), apresentações, exportações avançadas

@@ -49,6 +49,7 @@ export type CommandType =
   | 'ElementResized'
   | 'ElementRotated'
   | 'ImageCalibrated'
+  | 'ImageEdited'
   | 'ElementRemoved'
   | 'ElementRenamed'
   | 'ElementOpacityChanged'
@@ -344,6 +345,39 @@ export function imageCalibrated(change: GeometryChange, subject: string): Comman
       setElementGeometry(draft, change);
       const image = draft.elements[change.id];
       if (image?.type === 'image') image.calibrated = true;
+    },
+  };
+}
+
+/**
+ * Troca o arquivo de uma imagem pelo resultado de uma edição (remover objetos), sem mexer na
+ * posição nem na escala. O arquivo importado fica guardado em `originalAssetId`.
+ */
+export function imageObjectsRemoved(imageId: Id, assetId: Id, subject: string): Command {
+  return {
+    type: 'ImageEdited',
+    label: `Remover objetos de ${subject}`,
+    run: (draft) => {
+      const image = draft.elements[imageId];
+      if (image?.type !== 'image') throw new Error('Imagem não encontrada');
+      image.originalAssetId ??= image.assetId;
+      image.assetId = assetId;
+    },
+  };
+}
+
+/** Volta a imagem ao arquivo importado, desfazendo todas as remoções de objetos. */
+export function imageOriginalRestored(imageId: Id, subject: string): Command {
+  return {
+    type: 'ImageEdited',
+    label: `Voltar ${subject} à original`,
+    run: (draft) => {
+      const image = draft.elements[imageId];
+      if (image?.type !== 'image' || !image.originalAssetId) {
+        throw new Error('A imagem não foi editada');
+      }
+      image.assetId = image.originalAssetId;
+      delete image.originalAssetId;
     },
   };
 }

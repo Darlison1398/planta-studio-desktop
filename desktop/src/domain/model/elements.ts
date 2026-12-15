@@ -36,6 +36,8 @@ export const imageElementSchema = z.object({
   opacity: opacitySchema,
   /** Escala calibrada pelo usuário (sem isso vale a provisória da importação: 1 px = 1 cm). */
   calibrated: z.boolean().optional(),
+  /** Imagem importada antes de qualquer edição (remover objetos): permite voltar a ela. */
+  originalAssetId: idSchema.optional(),
 });
 export type ImageElement = z.infer<typeof imageElementSchema>;
 

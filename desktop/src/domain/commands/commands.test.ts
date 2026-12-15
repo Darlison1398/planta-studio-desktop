@@ -5,7 +5,12 @@ import { createImageElement, type ImageElement } from '../model/elements';
 import { addElement } from '../model/operations';
 import { createId } from '../model/primitives';
 import { canReorder, contentBounds } from '../model/queries';
-import { elementsDuplicated, elementsReordered } from './commands';
+import {
+  elementsDuplicated,
+  elementsReordered,
+  imageObjectsRemoved,
+  imageOriginalRestored,
+} from './commands';
 import { asImage } from '@/test/elements';
 
 function docWith(...names: string[]): { doc: ProjectDocument; els: ImageElement[] } {
@@ -82,5 +87,28 @@ describe('contentBounds', () => {
       height: 1000,
     });
     expect(contentBounds(createEmptyDocument())).toBeNull();
+  });
+});
+
+describe('remover objetos de uma imagem', () => {
+  it('troca o arquivo guardando o original; editar de novo mantém o primeiro original', () => {
+    const { doc, els } = docWith('planta.png');
+    const img = els[0];
+    if (!img) throw new Error('sem imagem');
+    const [a1, a2] = [createId(), createId()];
+    const first = produce(doc, imageObjectsRemoved(img.id, a1, 'planta.png').run);
+    const again = produce(first, imageObjectsRemoved(img.id, a2, 'planta.png').run);
+    const edited = asImage(again.elements[img.id]);
+    expect(edited.assetId).toBe(a2);
+    expect(edited.originalAssetId).toBe(img.assetId);
+    expect(edited.transform).toEqual(img.transform);
+    expect(parseDocument(again).ok).toBe(true);
+
+    const restored = asImage(
+      produce(again, imageOriginalRestored(img.id, 'planta.png').run).elements[img.id],
+    );
+    expect(restored.assetId).toBe(img.assetId);
+    expect(restored.originalAssetId).toBeUndefined();
+    expect(() => produce(doc, imageOriginalRestored(img.id, 'planta.png').run)).toThrow();
   });
 });

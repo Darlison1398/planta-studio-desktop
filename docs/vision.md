@@ -149,6 +149,47 @@ Nos testes e2e o navegador não tem o serviço: `infrastructure/fake/FakeVisionS
 fixas para a planta de teste. Ele só existe em desenvolvimento e só com `localStorage['planta.fakeVision']
 = '1'`.
 
+## Remover objetos (6.1)
+
+Uso: limpar móveis, textos ou manchas de uma planta importada (para traçar por cima com clareza, ou antes de
+detectar paredes). Assistente → **Remover objetos**: tamanho do pincel (diâmetro, no desenho), **Pintar
+área** (arrastar ou clicar sobre o desenho; Esc para), Desfazer pincelada, Limpar, **Remover área pintada**.
+
+Fluxo, sem edição destrutiva:
+
+1. As pinceladas ficam fora do documento (`features/assistant/objectRemoval.ts`), em mm, presas à imagem;
+   pintar não entra no histórico. Na hora de remover viram pixels da imagem (`domain/vision/brush.ts`, que
+   considera posição, escala e giro).
+2. `vision_remove_objects` (Rust): lê o arquivo da imagem no armazenamento (os bytes não vêm do frontend),
+   valida as pinceladas (até 500, 20 000 pontos, raio até 1000 px, coordenadas finitas perto da imagem), envia
+   a `POST /image/inpaint` e confere que a resposta é um PNG do mesmo tamanho (cabeçalho IHDR).
+3. O frontend guarda o PNG como imagem nova do projeto (`import_asset`, que valida de novo), decodifica e
+   troca o arquivo da imagem com o comando `ImageEdited` ("Remover objetos de X", um Ctrl+Z). Posição e
+   escala não mudam; o arquivo importado fica em `originalAssetId`, e **Voltar à original** volta a ele
+   (também um comando).
+
+Corpo de `/image/inpaint`: `[u32 LE: tamanho do JSON][{"strokes":[{"points":[[x,y],…],"radius":r}]}][imagem]`;
+resposta `image/png` (transparência preservada; PNG de 16 bits vira 8).
+
+Motor (`planta_vision/inpaint.py`), OpenCV sem modelo: a máscara é dilatada 2 px (pega a borda suavizada do
+objeto); em cada área pintada, se o entorno é liso (desvio-padrão < 10), preenche com a cor mediana dele;
+senão usa `cv2.inpaint` (Telea). Na Projeto8 (1254 px), ~0,1 s.
+
+| Situação                                          | Resultado                                           |
+| ------------------------------------------------- | --------------------------------------------------- |
+| Texto, cota, símbolo sobre fundo liso             | limpo                                               |
+| Objeto pequeno sobre piso                         | bom, leve borrão                                    |
+| Móvel grande sobre tapete ou textura (sofá, cama) | mancha borrada: o fundo é inventado só pelas bordas |
+
+Testado e descartado: preencher pela cor dominante do entorno (k-means; nenhuma cor domina nas plantas
+humanizadas) e copiar um trecho vizinho (trouxe outros móveis e textos para o lugar). Para móveis grandes, o
+próximo passo é o LaMa (6.2, modelo de ~200 MB, download só com autorização).
+
+Teste: `tests/test_inpaint.py` (fundos liso, gradiente e piso com juntas: erro médio limitado e nada muda
+fora da área), `tests/test_api_inpaint.py`; no Rust `valida_pinceladas`, `confere_o_png_devolvido` e
+`remocao_real` (ignorado na rodada padrão); `e2e/object-removal.spec.ts` com o serviço falso (que devolve
+uma imagem branca).
+
 ## Código
 
 - `services/vision/`: `planta_vision/app.py` (`create_app(token)`, `/health`), `__main__.py` (porta, aviso,
@@ -158,8 +199,10 @@ fixas para a planta de teste. Ele só existe em desenvolvimento e só com `local
   `cd src-tauri && cargo test --lib servico_real -- --ignored` (exige o `vision:setup`).
 - Frontend: porta `domain/ports/VisionService.ts`; `infrastructure/tauri/TauriVisionService.ts` (respostas
   validadas com Zod) e `infrastructure/visionService.ts`; `features/assistant/` (painel, store,
-  `wallDetection.ts` com detectar/aceitar/descartar, `SuggestionsLayer.tsx`, `WallDetectionSection.tsx`);
-  `domain/vision/detectedWalls.ts` (conversão px→mm e criação das paredes conectadas).
+  `wallDetection.ts` com detectar/aceitar/descartar, `objectRemoval.ts` com pincel e remoção,
+  `SuggestionsLayer.tsx` com sugestões, região e pincel, `WallDetectionSection.tsx`,
+  `ObjectRemovalSection.tsx`); `domain/vision/detectedWalls.ts` (conversão px→mm e criação das paredes
+  conectadas), `domain/vision/brush.ts` (pinceladas mm→px).
 
 Limitação: o caminho do serviço é o do repositório (desenvolvimento). Empacotar o serviço junto do instalador
 fica para quando o app for distribuído.

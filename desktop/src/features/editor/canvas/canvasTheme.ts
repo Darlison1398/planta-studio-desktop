@@ -35,6 +35,9 @@ export const canvasTheme = {
   suggestion: '#ff3fb4',
   suggestionFill: 'rgba(255, 63, 180, 0.28)',
   suggestionDiscard: 'rgba(255, 120, 120, 0.55)',
+  /** Área pintada para remover objetos (desenhada opaca num grupo semitransparente). */
+  brush: '#ff4d4d',
+  brushOpacity: 0.45,
   label: '#ffffff',
   labelBackground: 'rgba(20, 22, 28, 0.85)',
 } as const;

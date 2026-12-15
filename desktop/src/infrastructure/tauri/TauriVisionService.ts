@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { z } from 'zod';
 import {
   VisionError,
+  type BrushStroke,
   type DetectWallsParams,
   type VisionService,
   type VisionStatus,
@@ -66,4 +67,26 @@ export class TauriVisionService implements VisionService {
     if (!parsed.success) throw new VisionError('Resposta inesperada do aplicativo (detecção)');
     return parsed.data;
   }
+  async removeObjects(
+    projectId: string,
+    assetId: string,
+    strokes: BrushStroke[],
+  ): Promise<Uint8Array> {
+    let raw: unknown;
+    try {
+      raw = await invoke('vision_remove_objects', { projectId, assetId, strokes });
+    } catch (error) {
+      throw new VisionError(typeof error === 'string' ? error : 'Falha ao remover objetos');
+    }
+    if (!(raw instanceof ArrayBuffer) || !isPng(new Uint8Array(raw))) {
+      throw new VisionError('Resposta inesperada do aplicativo (remover objetos)');
+    }
+    return new Uint8Array(raw);
+  }
+}
+
+const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+
+export function isPng(bytes: Uint8Array): boolean {
+  return PNG_SIGNATURE.every((b, i) => bytes[i] === b);
 }

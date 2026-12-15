@@ -1,4 +1,5 @@
 import type {
+  BrushStroke,
   DetectWallsParams,
   VisionService,
   VisionStatus,
@@ -12,7 +13,8 @@ export const FAKE_VISION_KEY = 'planta.fakeVision';
  * Serviço de visão falso para os testes e2e (o navegador não tem o serviço Python). A detecção
  * devolve paredes fixas pensadas para a planta de teste (e2e/fixtures/planta.png, 600 × 400 px):
  * o contorno com 50 px de margem e uma parede interna em x = 300. Como o serviço real, respeita a
- * região (só segmentos inteiros dentro dela) e a faixa de espessura.
+ * região (só segmentos inteiros dentro dela) e a faixa de espessura. Remover objetos devolve a
+ * imagem de teste em branco com a área pintada (do mesmo tamanho), para o e2e ver a troca.
  */
 export class FakeVisionService implements VisionService {
   private current: VisionStatus = { state: 'stopped' };
@@ -48,5 +50,27 @@ export class FakeVisionService implements VisionService {
       ),
       elapsedMs: 1,
     });
+  }
+  async removeObjects(_p: string, _a: string, strokes: BrushStroke[]): Promise<Uint8Array> {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 400;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas indisponível');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 600, 400);
+    ctx.fillStyle = '#ffe0e0';
+    for (const s of strokes) {
+      for (const [x, y] of s.points) {
+        ctx.beginPath();
+        ctx.arc(x, y, s.radius, 0, 2 * Math.PI);
+        ctx.fill();
+      }
+    }
+    const blob = await new Promise<Blob | null>((resolve) => {
+      canvas.toBlob(resolve, 'image/png');
+    });
+    if (!blob) throw new Error('Falha ao gerar a imagem');
+    return new Uint8Array(await blob.arrayBuffer());
   }
 }

@@ -19,6 +19,9 @@ class UnavailableVisionService implements VisionService {
   detectWalls(): Promise<never> {
     return Promise.reject(new VisionError('O assistente de visão funciona só no aplicativo'));
   }
+  removeObjects(): Promise<never> {
+    return Promise.reject(new VisionError('O assistente de visão funciona só no aplicativo'));
+  }
 }
 
 export function createVisionService(): VisionService {

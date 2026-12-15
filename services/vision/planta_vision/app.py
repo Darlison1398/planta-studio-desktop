@@ -8,10 +8,11 @@ import time
 import cv2
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query, Request
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, Field, ValidationError
 
 from . import __version__
+from .inpaint import MAX_POINTS, MAX_RADIUS_PX, MAX_STROKES, Stroke, inpaint, stroke_mask
 from .walls import DetectParams, detect_walls
 
 MAX_IMAGE_BYTES = 30 * 1024 * 1024
@@ -33,7 +34,39 @@ class WallsOut(BaseModel):
     segments: list[SegmentOut]
     elapsedMs: int
 
+class StrokeIn(BaseModel):
+    points: list[tuple[float, float]] = Field(min_length=1, max_length=MAX_POINTS)
+    radius: float = Field(gt=0, le=MAX_RADIUS_PX, allow_inf_nan=False)
+
+
+class InpaintIn(BaseModel):
+    strokes: list[StrokeIn] = Field(min_length=1, max_length=MAX_STROKES)
+
+
+MAX_META_BYTES = 2 * 1024 * 1024
+
 SERVICE_NAME = "planta-vision"
+
+
+async def read_image_body(request: Request) -> bytes:
+    declared = int(request.headers.get("content-length") or 0)
+    if declared > MAX_IMAGE_BYTES + MAX_META_BYTES:
+        raise HTTPException(413, "Imagem maior que 30 MB")
+    body = await request.body()
+    if not body:
+        raise HTTPException(400, "Corpo vazio")
+    return body
+
+
+def decode_checked(data: bytes, flags: int) -> np.ndarray:
+    if not data or len(data) > MAX_IMAGE_BYTES:
+        raise HTTPException(413 if data else 400, "Imagem vazia ou maior que 30 MB")
+    image = cv2.imdecode(np.frombuffer(data, np.uint8), flags)
+    if image is None:
+        raise HTTPException(415, "Formato de imagem não reconhecido")
+    if image.shape[0] * image.shape[1] > MAX_PIXELS:
+        raise HTTPException(413, "Imagem com pixels demais")
+    return image
 
 
 def create_app(token: str) -> FastAPI:
@@ -71,17 +104,7 @@ def create_app(token: str) -> FastAPI:
             raise HTTPException(422, "Região incompleta")
         if min_thickness_px and max_thickness_px and min_thickness_px > max_thickness_px:
             raise HTTPException(422, "Espessura mínima maior que a máxima")
-        declared = int(request.headers.get("content-length") or 0)
-        if declared > MAX_IMAGE_BYTES:
-            raise HTTPException(413, "Imagem maior que 30 MB")
-        body = await request.body()
-        if not body or len(body) > MAX_IMAGE_BYTES:
-            raise HTTPException(413 if body else 400, "Imagem vazia ou maior que 30 MB")
-        gray = cv2.imdecode(np.frombuffer(body, np.uint8), cv2.IMREAD_GRAYSCALE)
-        if gray is None:
-            raise HTTPException(415, "Formato de imagem não reconhecido")
-        if gray.shape[0] * gray.shape[1] > MAX_PIXELS:
-            raise HTTPException(413, "Imagem com pixels demais")
+        gray = decode_checked(await read_image_body(request), cv2.IMREAD_GRAYSCALE)
         roi = None
         if roi_x is not None and roi_y is not None and roi_w and roi_h:
             if roi_x >= gray.shape[1] or roi_y >= gray.shape[0]:
@@ -112,5 +135,33 @@ def create_app(token: str) -> FastAPI:
             ],
             elapsedMs=round((time.perf_counter() - started) * 1000),
         )
+
+    @app.post("/image/inpaint")
+    async def image_inpaint(request: Request) -> Response:
+        """Corpo: [u32 LE: tamanho do JSON][JSON {"strokes": [...]}, pixels da imagem][imagem].
+        Devolve PNG do mesmo tamanho, com a área pintada reconstruída."""
+        body = await read_image_body(request)
+        meta_len = int.from_bytes(body[:4], "little") if len(body) >= 4 else -1
+        if not 0 < meta_len <= MAX_META_BYTES or len(body) < 4 + meta_len:
+            raise HTTPException(400, "Corpo malformado")
+        try:
+            meta = InpaintIn.model_validate_json(body[4 : 4 + meta_len])
+        except ValidationError as error:
+            raise HTTPException(422, "Pinceladas inválidas") from error
+        if sum(len(s.points) for s in meta.strokes) > MAX_POINTS:
+            raise HTTPException(422, "Pinceladas com pontos demais")
+        image = decode_checked(body[4 + meta_len :], cv2.IMREAD_UNCHANGED)
+        if image.dtype != np.uint8:  # PNG de 16 bits: reduz para 8
+            image = (image // 257).astype(np.uint8)
+        h, w = image.shape[:2]
+        if any(not (-w <= x <= 2 * w and -h <= y <= 2 * h) for s in meta.strokes for x, y in s.points):
+            raise HTTPException(422, "Pincelada fora da imagem")
+        mask = stroke_mask((h, w), [Stroke(list(s.points), s.radius) for s in meta.strokes])
+        if not mask.any():
+            raise HTTPException(422, "Nada pintado sobre a imagem")
+        ok, png = cv2.imencode(".png", inpaint(image, mask))
+        if not ok:
+            raise HTTPException(500, "Falha ao gerar a imagem")
+        return Response(png.tobytes(), media_type="image/png")
 
     return app

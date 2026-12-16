@@ -1,4 +1,12 @@
-import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from 'pdf-lib';
+import {
+  PDFDocument,
+  rgb,
+  StandardFonts,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+} from 'pdf-lib';
+import { renderViewImages } from '@/features/view3d/renderViews';
 import type { ProjectDocument } from '@/domain/model/document';
 import {
   planSheet,
@@ -7,6 +15,9 @@ import {
   SHEET_INK,
   SHEET_MUTED,
   sheetOps,
+  sheetViews,
+  viewImageSize,
+  viewPageOps,
   type SheetInfo,
   type SheetOp,
   type SheetOptions,
@@ -86,20 +97,23 @@ function drawOp(
   page: PDFPage,
   op: SheetOp,
   fonts: { regular: PDFFont; bold: PDFFont },
-  plan: Parameters<PDFPage['drawImage']>[0],
+  images: ReadonlyMap<string, PDFImage>,
 ) {
   const H = page.getHeight();
   const X = (mm: number) => mm * MM_PT;
   const Y = (mm: number) => H - mm * MM_PT;
   switch (op.kind) {
-    case 'plan':
-      page.drawImage(plan, {
+    case 'image': {
+      const image = images.get(op.key);
+      if (!image) return;
+      page.drawImage(image, {
         x: X(op.x),
         y: Y(op.y + op.height),
         width: X(op.width),
         height: X(op.height),
       });
       return;
+    }
     case 'rect':
       page.drawRectangle({
         x: X(op.x),
@@ -134,15 +148,21 @@ function drawOp(
   }
 }
 
-/** Gera a prancha em PDF (uma página). */
+/**
+ * Gera a prancha em PDF: a planta na primeira página e uma página por vista 3D escolhida.
+ * `info.pages` deve contar as duas coisas (ver sheetPages).
+ */
 export async function buildSheetPdf(
   doc: ProjectDocument,
   options: SheetOptions,
   info: SheetInfo,
-): Promise<{ bytes: Uint8Array<ArrayBuffer>; scale: number }> {
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; scale: number; pages: number }> {
   const plan = planSheet(doc, options);
   if (!plan.ok) throw new SheetError(sheetProblem(plan, options) ?? 'Prancha inválida');
   const image = await renderSheetPlan(doc, plan, options, SHEET_DPI);
+  const views = sheetViews(doc, options);
+  const size = viewImageSize(options);
+  const viewImages = renderViewImages(doc, views, size.widthPx, size.heightPx);
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${info.projectName} - Planta`);
@@ -153,8 +173,14 @@ export async function buildSheetPdf(
     regular: await pdf.embedFont(StandardFonts.Helvetica),
     bold: await pdf.embedFont(StandardFonts.HelveticaBold),
   };
-  const planImage = await pdf.embedPng(image.bytes);
-  for (const op of sheetOps(plan, options, info)) drawOp(page, op, fonts, planImage);
+  const images = new Map<string, PDFImage>([['plan', await pdf.embedPng(image.bytes)]]);
+  for (const op of sheetOps(plan, options, info)) drawOp(page, op, fonts, images);
+  for (const [i, view] of views.entries()) {
+    const bytes = viewImages[i];
+    if (bytes) images.set(view.id, await pdf.embedJpg(bytes));
+    const viewPage = pdf.addPage([plan.layout.page.width * MM_PT, plan.layout.page.height * MM_PT]);
+    for (const op of viewPageOps(options, view, i + 2, info)) drawOp(viewPage, op, fonts, images);
+  }
   const saved = await pdf.save();
-  return { bytes: new Uint8Array(saved), scale: plan.scale };
+  return { bytes: new Uint8Array(saved), scale: plan.scale, pages: 1 + views.length };
 }

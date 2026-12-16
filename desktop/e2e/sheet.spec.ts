@@ -57,7 +57,7 @@ test('Ctrl+P exporta a prancha em PDF: A4 deitada em escala, carimbo e quadro de
   expect(height).toBeCloseTo((210 * 72) / 25.4, 1);
   await expect(page.getByText('PDF exportado', { exact: true })).toBeVisible();
   await expect(
-    page.getByText('Projeto de teste - Planta.pdf · A4 · 1:50', { exact: true }),
+    page.getByText('Projeto de teste - Planta.pdf · A4 · 1:50 · 1 página', { exact: true }),
   ).toBeVisible();
   await expect(dialog).toBeHidden();
 });
@@ -87,4 +87,42 @@ test('prancha: escala que não cabe avisa e desliga o Exportar; quadro de áreas
   await expect(preview.getByText('QUADRO DE ÁREAS')).toBeVisible();
   await dialog.getByRole('checkbox', { name: 'Quadro de áreas' }).uncheck();
   await expect(preview.getByText('QUADRO DE ÁREAS')).toHaveCount(0);
+});
+
+test('vistas 3D salvas viram páginas do PDF, uma por vista, e dá para tirar', async ({ page }) => {
+  // Duas vistas: a de órbita e a de caminhada.
+  await page.keyboard.press('Control+3');
+  await page.getByRole('button', { name: 'Salvar vista atual' }).click();
+  await page.getByRole('button', { name: 'Caminhar' }).click();
+  await page.getByRole('button', { name: 'Salvar vista atual' }).click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+3');
+
+  await page.keyboard.press('Control+p');
+  const dialog = page.getByRole('dialog', { name: 'Exportar PDF' });
+  await expect(dialog.getByRole('checkbox', { name: 'Vista 1' })).toBeChecked();
+  await expect(dialog.getByRole('checkbox', { name: 'Vista 2' })).toBeChecked();
+  await expect(dialog.getByText('PDF de 3 páginas: a planta e 2 vistas 3D.')).toBeVisible();
+
+  let download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Exportar PDF…' }).click();
+  let bytes = await readFile(await (await download).path());
+  if (process.env.SHEET_OUT) writeFileSync(`${process.env.SHEET_OUT}/vistas.pdf`, bytes);
+  let pdf = await PDFDocument.load(bytes);
+  expect(pdf.getPageCount()).toBe(3);
+  // Todas as páginas no mesmo tamanho (A4 deitada).
+  for (const p of pdf.getPages()) expect(p.getSize().width).toBeCloseTo((297 * 72) / 25.4, 1);
+  await expect(
+    page.getByText('Projeto de teste - Planta.pdf · A4 · 1:50 · 3 páginas', { exact: true }),
+  ).toBeVisible();
+
+  // Sem a Vista 1: duas páginas.
+  await page.keyboard.press('Control+p');
+  await dialog.getByRole('checkbox', { name: 'Vista 1' }).uncheck();
+  await expect(dialog.getByText('PDF de 2 páginas: a planta e 1 vista 3D.')).toBeVisible();
+  download = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: 'Exportar PDF…' }).click();
+  bytes = await readFile(await (await download).path());
+  pdf = await PDFDocument.load(bytes);
+  expect(pdf.getPageCount()).toBe(2);
 });

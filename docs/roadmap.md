@@ -75,4 +75,4 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 7.3 Caminhar em 1ª pessoa (colisão, teto) e vistas salvas no projeto
 - [x] 7.4 Exportar imagem da vista 3D (PNG/JPG, Full HD/4K, câmera atual ou vista salva)
 - [x] 7.5a Prancha em PDF: A4/A3, planta em escala real (1:20 a 1:200 ou automática), carimbo, quadro de áreas e escala gráfica (ver sheet.md)
-- [ ] 7.5b Páginas extras no PDF com as vistas 3D salvas
+- [x] 7.5b Páginas extras no PDF com as vistas 3D salvas (uma por página, escolha de quais entram)

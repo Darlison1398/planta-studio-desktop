@@ -1,5 +1,6 @@
 import type { Rect } from '../geometry/bounds';
 import type { ProjectDocument } from '../model/document';
+import type { SavedView } from '../model/views';
 import { polygonArea } from '../rooms/polygon';
 import { roomPolygon } from '../rooms/rooms';
 import { formatArea } from '../units/area';
@@ -24,6 +25,8 @@ export interface SheetOptions {
   roomLabels: boolean;
   images: boolean;
   areaTable: boolean;
+  /** Vistas 3D salvas que NÃO entram (as novas entram por padrão). */
+  excludedViews: string[];
 }
 
 export const DEFAULT_SHEET_OPTIONS: SheetOptions = {
@@ -34,6 +37,7 @@ export const DEFAULT_SHEET_OPTIONS: SheetOptions = {
   roomLabels: true,
   images: false,
   areaTable: true,
+  excludedViews: [],
 };
 
 /** Folha deitada (largura × altura, mm). */
@@ -190,8 +194,8 @@ export type SheetOp =
       muted?: boolean;
       align?: 'left' | 'right';
     }
-  /** A imagem da planta. */
-  | { kind: 'plan'; x: number; y: number; width: number; height: number };
+  /** Uma imagem: a planta ('plan') ou uma vista 3D (o id dela). */
+  | { kind: 'image'; key: string; x: number; y: number; width: number; height: number };
 
 export const SHEET_INK = '#000000';
 export const SHEET_MUTED = '#555555';
@@ -210,6 +214,8 @@ export interface SheetInfo {
   /** Data já formatada (dd/mm/aaaa). */
   date: string;
   rooms: RoomArea[];
+  /** Total de páginas do PDF (planta + vistas). */
+  pages: number;
 }
 
 /** Tudo o que vai na folha, na ordem de desenho. */
@@ -219,7 +225,7 @@ export function sheetOps(
   info: SheetInfo,
 ): SheetOp[] {
   const { layout, scale } = plan;
-  const ops: SheetOp[] = [{ kind: 'plan', ...layout.drawing }];
+  const ops: SheetOp[] = [{ kind: 'image', key: 'plan', ...layout.drawing }];
   const f = layout.frame;
   ops.push({ kind: 'rect', ...f, stroke: THICK });
   if (layout.table) ops.push(...tableOps(layout.table, info.rooms));
@@ -268,12 +274,89 @@ function stampOps(r: Rect, scale: number, paper: PaperSize, info: SheetInfo): Sh
     kind: 'text',
     x: r.x + r.width - pad,
     y: r.y + r.height - 2,
-    text: 'Planta Studio',
+    text: footer(1, info.pages),
     sizePt: 5,
     muted: true,
     align: 'right',
   });
   return ops;
+}
+
+function footer(page: number, pages: number): string {
+  return pages > 1 ? `Página ${String(page)} de ${String(pages)} · Planta Studio` : 'Planta Studio';
+}
+
+/* ---------- Páginas das vistas 3D (7.5b) ---------- */
+
+/** Resolução das imagens 3D no PDF (pontos por polegada). */
+export const VIEW_DPI = 200;
+const VIEW_STRIP_H = 14;
+
+/** Vistas salvas que entram no PDF, na ordem do painel. */
+export function sheetViews(doc: ProjectDocument, options: Pick<SheetOptions, 'excludedViews'>) {
+  const excluded = new Set(options.excludedViews);
+  return doc.views.filter((v) => !excluded.has(v.id));
+}
+
+/** Página de vista: a imagem ocupa a moldura; faixa embaixo com o nome. */
+export function viewPageLayout(options: Pick<SheetOptions, 'paper' | 'orientation'>) {
+  const { page, frame } = sheetLayout({ ...options, areaTable: false });
+  const stripY = frame.y + frame.height - VIEW_STRIP_H;
+  return {
+    page,
+    frame,
+    image: inset({ x: frame.x, y: frame.y, width: frame.width, height: stripY - frame.y }),
+    strip: { x: frame.x, y: stripY, width: frame.width, height: VIEW_STRIP_H },
+  };
+}
+
+/** Tamanho (px) da imagem 3D de uma página de vista. */
+export function viewImageSize(options: Pick<SheetOptions, 'paper' | 'orientation'>) {
+  const { image } = viewPageLayout(options);
+  const px = (mm: number) => Math.round((mm * VIEW_DPI) / 25.4);
+  return { widthPx: px(image.width), heightPx: px(image.height) };
+}
+
+export function viewPageOps(
+  options: Pick<SheetOptions, 'paper' | 'orientation'>,
+  view: Pick<SavedView, 'id' | 'name'>,
+  page: number,
+  info: Pick<SheetInfo, 'projectName' | 'date' | 'pages'>,
+): SheetOp[] {
+  const { frame, image, strip } = viewPageLayout(options);
+  const pad = 4;
+  const right = strip.x + strip.width - pad;
+  const base = strip.y + 8.8;
+  return [
+    { kind: 'image', key: view.id, ...image },
+    { kind: 'rect', ...frame, stroke: THICK },
+    { kind: 'line', x1: strip.x, y1: strip.y, x2: right + pad, y2: strip.y, width: THIN },
+    {
+      kind: 'text',
+      x: strip.x + pad,
+      y: base,
+      text: fitText(view.name, strip.width / 2 - pad, 11),
+      sizePt: 11,
+      bold: true,
+    },
+    {
+      kind: 'text',
+      x: right,
+      y: base - 2,
+      text: fitText(`${info.projectName} · Vista 3D · ${info.date}`, strip.width / 2 - pad, 8),
+      sizePt: 8,
+      align: 'right',
+    },
+    {
+      kind: 'text',
+      x: right,
+      y: base + 2.6,
+      text: footer(page, info.pages),
+      sizePt: 5,
+      muted: true,
+      align: 'right',
+    },
+  ];
 }
 
 /** Passos possíveis de um segmento da escala gráfica (m). */

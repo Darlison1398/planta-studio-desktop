@@ -10,9 +10,11 @@ import {
   sheetDate,
   sheetFileName,
   sheetOps,
+  sheetViews,
   type SheetInfo,
   type SheetOptions,
 } from '@/domain/export/sheet';
+import type { ProjectDocument } from '@/domain/model/document';
 import { saveImage } from '@/features/export/exportImage';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
@@ -48,12 +50,20 @@ function Check({
   );
 }
 
-function sheetInfo(doc: Parameters<typeof roomAreas>[0]): SheetInfo {
+function sheetInfo(doc: ProjectDocument, options: SheetOptions): SheetInfo {
   return {
     projectName: useProjectStore.getState().project?.name ?? 'Planta',
     date: sheetDate(new Date()),
     rooms: roomAreas(doc),
+    pages: 1 + sheetViews(doc, options).length,
   };
+}
+
+function pagesText(views: number): string {
+  if (views === 0) return 'PDF de 1 página: a planta.';
+  return `PDF de ${String(1 + views)} páginas: a planta e ${String(views)} ${
+    views === 1 ? 'vista 3D' : 'vistas 3D'
+  }.`;
 }
 
 /**
@@ -71,7 +81,7 @@ export function SheetDialog() {
     [open, document, options],
   );
   const ops = useMemo(
-    () => (plan?.ok ? sheetOps(plan, options, sheetInfo(document)) : []),
+    () => (plan?.ok ? sheetOps(plan, options, sheetInfo(document, options)) : []),
     [plan, options, document],
   );
   const problem = plan ? sheetProblem(plan, options) : null;
@@ -97,9 +107,11 @@ export function SheetDialog() {
   const exportNow = async () => {
     setBusy(true);
     try {
-      const info = sheetInfo(document);
-      const { bytes, scale } = await buildSheetPdf(document, options, info);
-      const detail = `${options.paper} · 1:${String(scale)}`;
+      const info = sheetInfo(document, options);
+      const { bytes, scale, pages } = await buildSheetPdf(document, options, info);
+      const detail = `${options.paper} · 1:${String(scale)} · ${String(pages)} ${
+        pages === 1 ? 'página' : 'páginas'
+      }`;
       if (await saveImage(bytes, sheetFileName(info.projectName), 'pdf', detail)) setOpen(false);
     } catch (error) {
       if (!(error instanceof Error)) throw error;
@@ -212,15 +224,44 @@ export function SheetDialog() {
                   }}
                 />
               </fieldset>
+              <fieldset className="space-y-1">
+                <legend className="mb-1 text-[11px] font-semibold tracking-wide text-muted uppercase">
+                  Vistas 3D (uma página cada)
+                </legend>
+                {document.views.length === 0 ? (
+                  <p className="text-xs text-muted">
+                    Nenhuma vista salva. Salve vistas no painel Vistas da vista 3D.
+                  </p>
+                ) : (
+                  <div className="max-h-28 space-y-1 overflow-y-auto">
+                    {document.views.map((v) => (
+                      <Check
+                        key={v.id}
+                        label={v.name}
+                        checked={!options.excludedViews.includes(v.id)}
+                        onChange={(on) => {
+                          const rest = options.excludedViews.filter((id) => id !== v.id);
+                          set({ excludedViews: on ? rest : [...rest, v.id] });
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </fieldset>
             </div>
-            <div className="flex h-[300px] w-[400px] items-center justify-center rounded border border-line bg-canvas p-2">
-              {problem ? (
-                <p role="alert" className="px-4 text-center text-xs text-muted">
-                  {problem}
-                </p>
-              ) : plan?.ok ? (
-                <SheetPreview page={plan.layout.page} ops={ops} planUrl={planUrl} />
-              ) : null}
+            <div className="flex w-[400px] flex-col gap-1">
+              <div className="flex h-[300px] items-center justify-center rounded border border-line bg-canvas p-2">
+                {problem ? (
+                  <p role="alert" className="px-4 text-center text-xs text-muted">
+                    {problem}
+                  </p>
+                ) : plan?.ok ? (
+                  <SheetPreview page={plan.layout.page} ops={ops} planUrl={planUrl} />
+                ) : null}
+              </div>
+              <p className="text-xs text-muted" aria-live="polite">
+                {pagesText(sheetViews(document, options).length)}
+              </p>
             </div>
           </div>
           <div className="mt-5 flex justify-end gap-2">

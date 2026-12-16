@@ -14,6 +14,9 @@ import {
   sheetFileName,
   sheetLayout,
   sheetOps,
+  sheetViews,
+  viewImageSize,
+  viewPageOps,
   type SheetOptions,
 } from './sheet';
 
@@ -93,13 +96,18 @@ describe('prancha', () => {
     ]);
     const plan = planSheet(doc, opts());
     if (!plan.ok) throw new Error('não coube');
-    const ops = sheetOps(plan, opts(), { projectName: 'Casa', date: '15/12/2026', rooms });
+    const ops = sheetOps(plan, opts(), {
+      projectName: 'Casa',
+      date: '15/12/2026',
+      rooms,
+      pages: 1,
+    });
     const texts = ops.flatMap((o) => (o.kind === 'text' ? [o.text] : []));
     expect(texts).toEqual(
       expect.arrayContaining(['Casa', '1:50', 'A4', '15/12/2026', '20,00 m²', '12,00 m²']),
     );
     expect(texts.filter((t) => t === '32,00 m²')).toHaveLength(2); // carimbo e total do quadro
-    expect(ops[0]).toMatchObject({ kind: 'plan', ...plan.layout.drawing });
+    expect(ops[0]).toMatchObject({ kind: 'image', key: 'plan', ...plan.layout.drawing });
   });
 
   it('quadro com ambientes demais resume o resto numa linha', () => {
@@ -111,6 +119,7 @@ describe('prancha', () => {
       projectName: 'x',
       date: '',
       rooms: roomAreas(doc),
+      pages: 1,
     }).flatMap((o) => (o.kind === 'text' ? [o.text] : []));
     const more = texts.find((t) => t.startsWith('+ '));
     expect(more).toMatch(/^\+ \d+ ambientes$/);
@@ -129,5 +138,32 @@ describe('prancha', () => {
     expect(fitText('x'.repeat(200), 20, 8).endsWith('…')).toBe(true);
     expect(sheetFileName('Casa: nova')).toBe('Casa nova - Planta.pdf');
     expect(sheetDate(new Date(2026, 0, 5))).toBe('05/01/2026');
+  });
+
+  it('vistas 3D: entram as não excluídas, uma página cada, com nome e número', () => {
+    const view = (id: string, name: string) => ({
+      id,
+      name,
+      mode: 'orbit' as const,
+      position: { x: 0, y: 0, z: 0 },
+      target: { x: 1, y: 1, z: 0 },
+    });
+    const doc = { ...house(), views: [view('a', 'Sala'), view('b', 'Quarto')] };
+    expect(sheetViews(doc, opts()).map((v) => v.name)).toEqual(['Sala', 'Quarto']);
+    expect(sheetViews(doc, opts({ excludedViews: ['a'] })).map((v) => v.name)).toEqual(['Quarto']);
+    // A4 deitada: moldura 277 × 190, menos a faixa de 14 mm e a folga de 5 mm, a 200 dpi.
+    expect(viewImageSize(opts())).toEqual({ widthPx: 2102, heightPx: 1307 });
+    const ops = viewPageOps(opts(), view('b', 'Quarto'), 3, {
+      projectName: 'Casa',
+      date: '15/12/2026',
+      pages: 3,
+    });
+    expect(ops[0]).toMatchObject({ kind: 'image', key: 'b' });
+    const texts = ops.flatMap((o) => (o.kind === 'text' ? [o.text] : []));
+    expect(texts).toEqual([
+      'Quarto',
+      'Casa · Vista 3D · 15/12/2026',
+      'Página 3 de 3 · Planta Studio',
+    ]);
   });
 });

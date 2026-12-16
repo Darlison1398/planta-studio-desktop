@@ -22,8 +22,8 @@ export function SheetPreview({
     >
       {ops.map((op, i) => {
         switch (op.kind) {
-          case 'plan':
-            return planUrl ? (
+          case 'image':
+            return planUrl && op.key === 'plan' ? (
               <image
                 key={i}
                 href={planUrl}

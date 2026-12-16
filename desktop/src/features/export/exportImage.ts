@@ -1,5 +1,5 @@
 import { exportFileName } from '@/domain/export/layout';
-import { ExportError, type FileExporter } from '@/domain/ports/FileExporter';
+import { ExportError, type ExportFileFormat, type FileExporter } from '@/domain/ports/FileExporter';
 import { createFileExporter } from '@/infrastructure/fileExporter';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
@@ -22,6 +22,10 @@ export function openExportDialog() {
   else useExportStore.getState().setOpen(true);
 }
 
+export function pixelSize(widthPx: number, heightPx: number): string {
+  return `${String(widthPx)} × ${String(heightPx)} px`;
+}
+
 /**
  * Grava a imagem pelo exportador (diálogo "Salvar como") e avisa com nome e tamanho.
  * True se gravou; false se o usuário cancelou. Erros sobem para quem chamou.
@@ -29,16 +33,17 @@ export function openExportDialog() {
 export async function saveImage(
   bytes: Uint8Array<ArrayBuffer>,
   fileName: string,
-  format: 'png' | 'jpeg',
-  size: { widthPx: number; heightPx: number },
+  format: ExportFileFormat,
+  /** Descrição no aviso de sucesso, depois do nome (ex.: "4000 × 2880 px"). */
+  detail: string,
 ): Promise<boolean> {
   exporter ??= createFileExporter();
   const saved = await exporter.save(bytes, fileName, format);
   if (saved === null) return false;
   useNotificationStore.getState().notify({
     kind: 'success',
-    title: 'Imagem exportada',
-    description: `${saved} · ${String(size.widthPx)} × ${String(size.heightPx)} px`,
+    title: format === 'pdf' ? 'PDF exportado' : 'Imagem exportada',
+    description: `${saved} · ${detail}`,
   });
   return true;
 }
@@ -51,10 +56,12 @@ export async function exportPlanImage(): Promise<boolean> {
   const { notify } = useNotificationStore.getState();
   try {
     const { bytes, widthPx, heightPx } = await renderPlan(doc, options);
-    return await saveImage(bytes, exportFileName(name, options.format), options.format, {
-      widthPx,
-      heightPx,
-    });
+    return await saveImage(
+      bytes,
+      exportFileName(name, options.format),
+      options.format,
+      pixelSize(widthPx, heightPx),
+    );
   } catch (error) {
     if (!(
       error instanceof ExportError ||

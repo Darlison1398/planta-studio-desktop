@@ -1,4 +1,5 @@
 import { openExportDialog } from '@/features/export/exportImage';
+import { openSheetDialog } from '@/features/sheet/sheetStore';
 import { selectedImageId, startCalibration } from '../tools/calibrate/calibrateTool';
 import { allSelectable, contentBounds } from '@/domain/model/queries';
 import { saveProject } from '@/features/projects/projectActions';
@@ -88,6 +89,16 @@ export const editorActions: EditorAction[] = [
     keys: [{ code: 'KeyE', ctrl: true }],
     run: () => {
       openExportDialog();
+    },
+  },
+  {
+    id: 'export-pdf',
+    in3d: true,
+    label: 'Exportar PDF (prancha)',
+    group: 'Arquivo',
+    keys: [{ code: 'KeyP', ctrl: true }],
+    run: () => {
+      openSheetDialog();
     },
   },
   {

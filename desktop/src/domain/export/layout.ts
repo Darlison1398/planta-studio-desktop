@@ -41,8 +41,11 @@ export const DEFAULT_EXPORT_OPTIONS: ExportOptions = {
 export const EXPORT_BASE_PX = 1200;
 export const JPEG_QUALITY = 0.92;
 
-/** Retângulo com tudo o que é visível e entra na exportação, mais a margem; null se vazio. */
-export function exportArea(doc: ProjectDocument, options: ExportOptions): Rect | null {
+/** Retângulo com tudo o que é visível e entra na exportação, sem margem; null se vazio. */
+export function contentBounds(
+  doc: ProjectDocument,
+  options: Pick<ExportOptions, 'images' | 'dimensions'>,
+): Rect | null {
   let minX = Infinity;
   let minY = Infinity;
   let maxX = -Infinity;
@@ -63,12 +66,19 @@ export function exportArea(doc: ProjectDocument, options: ExportOptions): Rect |
     }
   }
   if (!Number.isFinite(minX)) return null;
-  const margin = Math.max(500, 0.05 * Math.max(maxX - minX, maxY - minY));
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+}
+
+/** Retângulo com tudo o que é visível e entra na exportação, mais a margem; null se vazio. */
+export function exportArea(doc: ProjectDocument, options: ExportOptions): Rect | null {
+  const b = contentBounds(doc, options);
+  if (!b) return null;
+  const margin = Math.max(500, 0.05 * Math.max(b.width, b.height));
   return {
-    x: minX - margin,
-    y: minY - margin,
-    width: maxX - minX + 2 * margin,
-    height: maxY - minY + 2 * margin,
+    x: b.x - margin,
+    y: b.y - margin,
+    width: b.width + 2 * margin,
+    height: b.height + 2 * margin,
   };
 }
 

@@ -11,6 +11,7 @@ import { useUiStore } from '@/stores/uiStore';
 import { useViewportStore } from '@/stores/viewportStore';
 import { useExportStore } from '@/features/export/exportStore';
 import { useExport3DStore } from '@/features/view3d/export3dStore';
+import { useSheetStore } from '@/features/sheet/sheetStore';
 import { renderUi } from '@/test/render';
 import { editorActions } from './actions';
 import { ShortcutsDialog } from './ShortcutsDialog';
@@ -175,6 +176,14 @@ describe('atalhos do editor', () => {
     expect(useExportStore.getState().open).toBe(false);
     act(() => {
       useExport3DStore.getState().setOpen(false);
+    });
+  });
+
+  it('Ctrl+P abre a prancha em PDF', async () => {
+    await userEvent.keyboard('{Control>}p{/Control}');
+    expect(useSheetStore.getState().open).toBe(true);
+    act(() => {
+      useSheetStore.getState().setOpen(false);
     });
   });
 

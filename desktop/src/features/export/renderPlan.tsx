@@ -2,7 +2,14 @@ import type Konva from 'konva';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { Group, Layer, Line, Rect, Stage } from 'react-konva';
-import { exportArea, exportLayout, JPEG_QUALITY, type ExportOptions } from '@/domain/export/layout';
+import type { Rect as Area } from '@/domain/geometry/bounds';
+import {
+  exportArea,
+  exportLayout,
+  JPEG_QUALITY,
+  type ExportLayout,
+  type ExportOptions,
+} from '@/domain/export/layout';
 import type { ProjectDocument } from '@/domain/model/document';
 import { DocumentContent } from '@/features/editor/canvas/ContentLayer';
 import {
@@ -43,10 +50,34 @@ export async function renderPlan(
   options: ExportOptions,
   /** Lado maior em px (prévia); padrão: o tamanho escolhido. */
   longSidePx?: number,
-): Promise<{ bytes: Uint8Array<ArrayBuffer>; widthPx: number; heightPx: number }> {
+): Promise<RenderedImage> {
   const area = exportArea(doc, options);
   if (!area) throw new NothingToExportError();
-  const layout = exportLayout(area, longSidePx ?? options.size);
+  return renderArea(doc, area, exportLayout(area, longSidePx ?? options.size), options);
+}
+
+export interface RenderedImage {
+  bytes: Uint8Array<ArrayBuffer>;
+  widthPx: number;
+  heightPx: number;
+}
+
+/** Cena base: tamanho (px), escala (px por mm) e ampliação até o tamanho final. */
+export type RenderLayout = Pick<
+  ExportLayout,
+  'baseWidth' | 'baseHeight' | 'scale' | 'pixelRatio' | 'widthPx' | 'heightPx'
+>;
+
+/** Desenha o trecho `area` (mm) do documento com a escala e o tamanho dados. */
+export async function renderArea(
+  doc: ProjectDocument,
+  area: Area,
+  layout: RenderLayout,
+  options: Pick<
+    ExportOptions,
+    'format' | 'theme' | 'grid' | 'images' | 'dimensions' | 'roomLabels'
+  >,
+): Promise<RenderedImage> {
   const host = document.createElement('div');
   host.style.cssText = 'position:fixed;left:-100000px;top:0;visibility:hidden;';
   document.body.appendChild(host);

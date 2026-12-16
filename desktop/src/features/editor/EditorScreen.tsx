@@ -13,6 +13,8 @@ import { ExportButton } from '@/features/export/ExportButton';
 import { View3D } from '@/features/view3d/View3D';
 import { ViewToggle } from '@/features/view3d/ViewToggle';
 import { ExportDialog } from '@/features/export/ExportDialog';
+import { SheetButton } from '@/features/sheet/SheetButton';
+import { SheetDialog } from '@/features/sheet/SheetDialog';
 import { UndoRedoButtons } from './UndoRedoButtons';
 import { useEditorShortcuts } from './shortcuts/useEditorShortcuts';
 import { CursorReadout } from './CursorReadout';
@@ -36,6 +38,7 @@ export function EditorScreen() {
         <div className="flex items-center gap-1">
           <ViewToggle />
           <ExportButton />
+          <SheetButton />
           <UndoRedoButtons />
         </div>
       </TopBar>
@@ -63,6 +66,7 @@ export function EditorScreen() {
         )}
       </div>
       <ExportDialog />
+      <SheetDialog />
       <StatusBar>
         {view === '2d' && (
           <>

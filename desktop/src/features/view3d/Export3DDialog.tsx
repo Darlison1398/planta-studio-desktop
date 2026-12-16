@@ -10,7 +10,7 @@ import {
   type Aspect3D,
   type Size3D,
 } from '@/domain/export/image3d';
-import { saveImage } from '@/features/export/exportImage';
+import { pixelSize, saveImage } from '@/features/export/exportImage';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { useProjectStore } from '@/stores/projectStore';
@@ -60,7 +60,8 @@ export function Export3DDialog({ viewer }: { viewer: () => Viewer3D | null }) {
       const bytes = dataUrlBytes(v.renderImage(widthPx, heightPx, chosen, mime));
       const name = useProjectStore.getState().project?.name ?? 'planta';
       const fileName = image3dFileName(name, chosenView?.name ?? null, options.format);
-      if (await saveImage(bytes, fileName, options.format, { widthPx, heightPx })) setOpen(false);
+      if (await saveImage(bytes, fileName, options.format, pixelSize(widthPx, heightPx)))
+        setOpen(false);
     } catch (error) {
       if (!(error instanceof Error)) throw error;
       useNotificationStore

@@ -1,6 +1,6 @@
 //! Exportar imagem (docs/export.md): o Rust abre o diálogo nativo "Salvar como" e grava os bytes
-//! onde o usuário escolheu. O caminho nunca vem do frontend; só PNG/JPEG, conferidos pelos
-//! primeiros bytes, até 50 MB.
+//! onde o usuário escolheu. O caminho nunca vem do frontend; só PNG/JPEG/PDF, conferidos pelos
+//! primeiros bytes, até 50 MB. O PDF é a prancha (docs/sheet.md).
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -20,6 +20,7 @@ const MAX_META_BYTES: usize = 4 * 1024;
 pub enum ExportFormat {
     Png,
     Jpeg,
+    Pdf,
 }
 
 impl ExportFormat {
@@ -27,6 +28,7 @@ impl ExportFormat {
         match self {
             ExportFormat::Png => &["png"],
             ExportFormat::Jpeg => &["jpg", "jpeg"],
+            ExportFormat::Pdf => &["pdf"],
         }
     }
 
@@ -34,6 +36,7 @@ impl ExportFormat {
         match self {
             ExportFormat::Png => "Imagem PNG",
             ExportFormat::Jpeg => "Imagem JPEG",
+            ExportFormat::Pdf => "Documento PDF",
         }
     }
 
@@ -43,6 +46,7 @@ impl ExportFormat {
                 bytes.starts_with(&[0x89, b'P', b'N', b'G', 0x0D, 0x0A, 0x1A, 0x0A])
             }
             ExportFormat::Jpeg => bytes.starts_with(&[0xFF, 0xD8, 0xFF]),
+            ExportFormat::Pdf => bytes.starts_with(b"%PDF-"),
         }
     }
 }
@@ -79,7 +83,7 @@ pub fn parse_export_body(body: &[u8]) -> StoreResult<(ExportMeta, &[u8])> {
     let bytes = &body[4 + meta_len..];
     if bytes.is_empty() || bytes.len() > MAX_EXPORT_BYTES {
         return Err(StoreError::Invalid(
-            "Imagem vazia ou maior que 50 MB".into(),
+            "Arquivo vazio ou maior que 50 MB".into(),
         ));
     }
     if !meta.format.matches(bytes) {
@@ -147,7 +151,11 @@ pub fn export_image(app: AppHandle, request: Request<'_>) -> StoreResult<ExportR
     let chosen = app
         .dialog()
         .file()
-        .set_title("Exportar imagem")
+        .set_title(if meta.format == ExportFormat::Pdf {
+            "Exportar PDF"
+        } else {
+            "Exportar imagem"
+        })
         .set_file_name(suggested_name(&meta.file_name, meta.format))
         .add_filter(meta.format.label(), meta.format.extensions())
         .blocking_save_file();
@@ -188,6 +196,15 @@ mod tests {
         assert!(parse_export_body(&body(r#"{"fileName":"x","format":"gif"}"#, PNG)).is_err());
         assert!(parse_export_body(&body(r#"{"fileName":"x","format":"png"}"#, b"")).is_err());
         assert!(parse_export_body(&[1, 0]).is_err());
+    }
+
+    #[test]
+    fn aceita_pdf_so_com_cabecalho_de_pdf() {
+        let pdf = b"%PDF-1.7\n...";
+        let b = body(r#"{"fileName":"Casa","format":"pdf"}"#, pdf);
+        assert_eq!(parse_export_body(&b).unwrap().0.format, ExportFormat::Pdf);
+        assert!(parse_export_body(&body(r#"{"fileName":"Casa","format":"pdf"}"#, PNG)).is_err());
+        assert_eq!(suggested_name("Casa", ExportFormat::Pdf), "Casa.pdf");
     }
 
     #[test]

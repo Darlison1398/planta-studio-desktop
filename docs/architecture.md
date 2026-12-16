@@ -65,6 +65,7 @@ desktop/
       layers/            Painel de camadas
       furniture/         Painel do catálogo de móveis (busca, categorias, miniaturas)
       export/            Exportar imagem: diálogo, prévia, renderização fora da tela (ver export.md)
+      sheet/             Prancha em PDF (pdf-lib): diálogo, prévia em SVG, geração do PDF (ver sheet.md)
       view3d/            Vista 3D: three.js, órbita, alternância 2D/3D (ver 3d.md)
       assistant/         Painel Assistente: serviço de visão, detecção e revisão de paredes (ver vision.md)
       projects/          Tela inicial, diálogos de projeto, ações (abrir, salvar, duplicar…) e cabeçalho do editor
@@ -92,8 +93,8 @@ desktop/
   e2e/                   testes de ponta a ponta (Playwright) — ver "Testes" abaixo
   src-tauri/
     src/                 lib.rs (inicialização), commands.rs (API para a interface), store.rs (SQLite e
-                         arquivos), validate.rs (validação de entradas), export.rs (exportar imagem:
-                         diálogo nativo e gravação), vision.rs (serviço de visão), error.rs, ipc_tests.rs
+                         arquivos), validate.rs (validação de entradas), export.rs (exportar imagem e
+                         PDF: diálogo nativo e gravação), vision.rs (serviço de visão), error.rs, ipc_tests.rs
     migrations/          SQL das migrações do banco
     capabilities/        permissões da janela: core:default, fechar a janela (destroy) e os 18 comandos do app
 services/

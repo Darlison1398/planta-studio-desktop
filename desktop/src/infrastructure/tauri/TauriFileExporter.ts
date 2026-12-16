@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { z } from 'zod';
-import { ExportError, type FileExporter } from '@/domain/ports/FileExporter';
+import { ExportError, type ExportFileFormat, type FileExporter } from '@/domain/ports/FileExporter';
 
 const resultSchema = z.object({ fileName: z.string().nullable() });
 const nativeErrorSchema = z.object({ code: z.string(), message: z.string() });
@@ -10,7 +10,7 @@ const textEncoder = new TextEncoder();
  * Corpo binário de export_image (ver src-tauri/src/export.rs):
  * [tamanho do JSON, u32 little-endian][JSON {fileName, format}][bytes da imagem].
  */
-export function encodeExportBody(bytes: Uint8Array, fileName: string, format: 'png' | 'jpeg') {
+export function encodeExportBody(bytes: Uint8Array, fileName: string, format: ExportFileFormat) {
   const meta = textEncoder.encode(JSON.stringify({ fileName, format }));
   const body = new Uint8Array(4 + meta.length + bytes.length);
   new DataView(body.buffer).setUint32(0, meta.length, true);
@@ -21,7 +21,7 @@ export function encodeExportBody(bytes: Uint8Array, fileName: string, format: 'p
 
 /** O processo nativo abre o "Salvar como" e grava; o caminho não passa pelo frontend. */
 export class TauriFileExporter implements FileExporter {
-  async save(bytes: Uint8Array<ArrayBuffer>, fileName: string, format: 'png' | 'jpeg') {
+  async save(bytes: Uint8Array<ArrayBuffer>, fileName: string, format: ExportFileFormat) {
     let raw: unknown;
     try {
       raw = await invoke('export_image', encodeExportBody(bytes, fileName, format));

@@ -77,21 +77,23 @@ teclas, `run` e `isEnabled`. Desse registro saem:
 Teclas: letras e números usam a posição física (`code`), então Ctrl+Z funciona em qualquer layout; símbolos
 (`?`, `[`, `]`, `=`, `-`) usam o caractere (`key`).
 
-| Grupo        | Ação                                                             | Atalho                          |
-| ------------ | ---------------------------------------------------------------- | ------------------------------- |
-| Arquivo      | Salvar (funciona até dentro de um campo, que é confirmado antes) | Ctrl+S                          |
-| Ferramentas  | Selecionar / Parede / Porta / Janela / Ambiente / Cota / Móveis  | V / W / D / J / A / M / B       |
-| Edição       | Desfazer / Refazer                                               | Ctrl+Z / Ctrl+Shift+Z ou Ctrl+Y |
-|              | Duplicar                                                         | Ctrl+D                          |
-|              | Apagar                                                           | Delete ou Backspace             |
-|              | Deslocar um passo da grade (Shift: 10×)                          | Setas                           |
-| Seleção      | Selecionar tudo / Limpar                                         | Ctrl+A / Esc                    |
-| Organização  | Trazer para frente / Enviar para trás (dentro da camada)         | Ctrl+] / Ctrl+[                 |
-| Visualização | Aumentar / Diminuir zoom                                         | Ctrl+= / Ctrl+−                 |
-|              | Zoom 100% com a origem no centro                                 | Ctrl+0                          |
-|              | Enquadrar tudo / Enquadrar seleção                               | Shift+1 / Shift+2               |
-|              | Alternar planta / vista 3D (ver 3d.md)                           | Ctrl+3                          |
-| Ajuda        | Atalhos de teclado                                               | ?                               |
+| Grupo        | Ação                                                              | Atalho                          |
+| ------------ | ----------------------------------------------------------------- | ------------------------------- |
+| Arquivo      | Salvar (funciona até dentro de um campo, que é confirmado antes)  | Ctrl+S                          |
+|              | Exportar imagem (da planta ou da vista 3D, a que estiver na tela) | Ctrl+E                          |
+|              | Exportar PDF: prancha em escala (ver sheet.md)                    | Ctrl+P                          |
+| Ferramentas  | Selecionar / Parede / Porta / Janela / Ambiente / Cota / Móveis   | V / W / D / J / A / M / B       |
+| Edição       | Desfazer / Refazer                                                | Ctrl+Z / Ctrl+Shift+Z ou Ctrl+Y |
+|              | Duplicar                                                          | Ctrl+D                          |
+|              | Apagar                                                            | Delete ou Backspace             |
+|              | Deslocar um passo da grade (Shift: 10×)                           | Setas                           |
+| Seleção      | Selecionar tudo / Limpar                                          | Ctrl+A / Esc                    |
+| Organização  | Trazer para frente / Enviar para trás (dentro da camada)          | Ctrl+] / Ctrl+[                 |
+| Visualização | Aumentar / Diminuir zoom                                          | Ctrl+= / Ctrl+−                 |
+|              | Zoom 100% com a origem no centro                                  | Ctrl+0                          |
+|              | Enquadrar tudo / Enquadrar seleção                                | Shift+1 / Shift+2               |
+|              | Alternar planta / vista 3D (ver 3d.md)                            | Ctrl+3                          |
+| Ajuda        | Atalhos de teclado                                                | ?                               |
 
 ## Ferramentas
 

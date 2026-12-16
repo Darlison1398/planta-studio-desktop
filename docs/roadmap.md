@@ -62,8 +62,9 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
   - [x] 6.2a Recorte e colagem em 512 px, escolha do motor (serviço, Rust, painel), instalador com
         SHA-256, testes com modelo falso — sem download
   - [x] 6.2b Modelo baixado e conferido; ~3 s por área, ~1 GB; ganha do OpenCV em móveis e texturas
-- [ ] 6.3 Adaptadores de IA generativa (chave no chaveiro do sistema, chamada pelo Rust, confirmação a cada
-      envio) — **adiada** (2026-12-15) até haver um uso concreto e uma chave de provedor
+- [x] 6.3a Render realista de uma vista 3D pelo Google Gemini (chave no chaveiro do sistema, chamada pelo
+      Rust, confirmação a cada envio) — testado com servidor e serviço falsos; falta testar com chave real
+      (ver render.md)
 
 ## Fase 7 — Visualização 3D (ver 3d.md)
 

@@ -1,4 +1,4 @@
-import { Footprints, ImageDown, Maximize } from 'lucide-react';
+import { Footprints, ImageDown, Maximize, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import type { ViewMode } from '@/domain/model/views';
@@ -7,6 +7,8 @@ import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { Export3DDialog } from './Export3DDialog';
 import { useExport3DStore } from './export3dStore';
+import { RenderDialog } from './RenderDialog';
+import { useRenderStore } from './renderStore';
 import { hasWebGL, Viewer3D } from './viewer';
 import { ViewsPanel } from './ViewsPanel';
 
@@ -102,6 +104,14 @@ export function View3D() {
             >
               Exportar imagem
             </Button>
+            <Button
+              icon={Sparkles}
+              onClick={() => {
+                useRenderStore.getState().setOpen(true);
+              }}
+            >
+              Render realista
+            </Button>
             {!walking && (
               <span className="rounded bg-panel/80 px-2 py-1 text-xs text-muted">
                 Arraste para girar · botão direito move · roda aproxima
@@ -121,6 +131,7 @@ export function View3D() {
             </p>
           )}
           <Export3DDialog viewer={getViewer} />
+          <RenderDialog viewer={getViewer} />
           <ViewsPanel
             current={() => viewerRef.current?.currentView() ?? null}
             onGo={(view) => {

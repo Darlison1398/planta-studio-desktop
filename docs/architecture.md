@@ -94,7 +94,8 @@ desktop/
   src-tauri/
     src/                 lib.rs (inicialização), commands.rs (API para a interface), store.rs (SQLite e
                          arquivos), validate.rs (validação de entradas), export.rs (exportar imagem e
-                         PDF: diálogo nativo e gravação), vision.rs (serviço de visão), error.rs, ipc_tests.rs
+                         PDF: diálogo nativo e gravação), render.rs (render realista: chave no
+                         chaveiro do sistema e chamada ao Google Gemini), vision.rs (serviço de visão), error.rs, ipc_tests.rs
     migrations/          SQL das migrações do banco
     capabilities/        permissões da janela: core:default, fechar a janela (destroy) e os 18 comandos do app
 services/

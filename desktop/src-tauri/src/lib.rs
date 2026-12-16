@@ -3,6 +3,7 @@ mod error;
 mod export;
 #[cfg(test)]
 mod ipc_tests;
+mod render;
 mod store;
 mod validate;
 mod vision;
@@ -28,6 +29,7 @@ pub fn run() {
             }
             app.manage(Mutex::new(store));
             app.manage(vision::VisionState::new(vision::default_launch()));
+            app.manage(render::RenderState::system());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -49,6 +51,10 @@ pub fn run() {
             vision::vision_stop,
             vision::vision_detect_walls,
             vision::vision_remove_objects,
+            render::render_key_status,
+            render::render_key_set,
+            render::render_key_clear,
+            render::render_image,
         ])
         .build(tauri::generate_context!())
         .expect("falha ao iniciar o Planta Studio")

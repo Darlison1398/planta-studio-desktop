@@ -64,7 +64,8 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
   - [x] 6.2b Modelo baixado e conferido; ~3 s por área, ~1 GB; ganha do OpenCV em móveis e texturas
 - [x] 6.3a Render realista de uma vista 3D pelo Google Gemini (chave no chaveiro do sistema, chamada pelo
       Rust, confirmação a cada envio) — testado com servidor e serviço falsos; falta testar com chave real
-      (ver render.md)
+      (ver render.md) — **parada** (2026-12-17): preferido o fluxo manual com "Copiar pedido para IA"
+- [x] 6.3b Botão "Copiar pedido para IA" na exportação 3D (pedido pronto para colar no ChatGPT/Gemini)
 
 ## Fase 7 — Visualização 3D (ver 3d.md)
 

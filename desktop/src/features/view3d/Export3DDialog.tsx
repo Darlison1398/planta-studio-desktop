@@ -10,6 +10,7 @@ import {
   type Aspect3D,
   type Size3D,
 } from '@/domain/export/image3d';
+import { buildRenderPrompt, RENDER_STYLES, type RenderStyle } from '@/domain/render/prompt';
 import { pixelSize, saveImage } from '@/features/export/exportImage';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
@@ -49,6 +50,25 @@ export function Export3DDialog({ viewer }: { viewer: () => Viewer3D | null }) {
     };
     // O documento entra para refazer a prévia quando a cena muda.
   }, [open, options.aspect, chosen, document, viewer]);
+
+  const copyPrompt = async () => {
+    const mode = chosen?.mode ?? viewer()?.mode ?? 'orbit';
+    const { notify } = useNotificationStore.getState();
+    try {
+      await navigator.clipboard.writeText(buildRenderPrompt(mode, options.aiStyle, ''));
+      notify({
+        kind: 'success',
+        title: 'Pedido copiado',
+        description: 'Cole no ChatGPT ou no Gemini junto com a imagem exportada.',
+      });
+    } catch {
+      notify({
+        kind: 'error',
+        title: 'Não foi possível copiar',
+        description: 'A área de transferência não está disponível.',
+      });
+    }
+  };
 
   const exportNow = async () => {
     const v = viewer();
@@ -155,16 +175,53 @@ export function Export3DDialog({ viewer }: { viewer: () => Viewer3D | null }) {
                 }}
               />
             </div>
-            <div className="flex h-[260px] w-[360px] items-center justify-center rounded border border-line bg-canvas">
-              {preview ? (
-                <img
-                  src={preview}
-                  alt="Prévia da exportação 3D"
-                  className="max-h-full max-w-full"
-                />
-              ) : (
-                <p className="text-xs text-muted">Gerando prévia…</p>
-              )}
+            <div className="flex w-[360px] flex-col gap-3">
+              <div className="flex h-[260px] items-center justify-center rounded border border-line bg-canvas">
+                {preview ? (
+                  <img
+                    src={preview}
+                    alt="Prévia da exportação 3D"
+                    className="max-h-full max-w-full"
+                  />
+                ) : (
+                  <p className="text-xs text-muted">Gerando prévia…</p>
+                )}
+              </div>
+              <section
+                aria-label="Pedido para IA"
+                className="space-y-1.5 rounded border border-line p-2.5"
+              >
+                <h3 className="text-[11px] font-semibold tracking-wide text-muted uppercase">
+                  Pedido para IA (opcional)
+                </h3>
+                <p className="text-xs text-muted">
+                  Para um render realista: exporte a imagem e cole este pedido junto no ChatGPT ou
+                  no Gemini. Ele pede para manter paredes, portas, janelas e móveis no lugar.
+                </p>
+                <div className="flex gap-2">
+                  <select
+                    aria-label="Estilo do pedido"
+                    value={options.aiStyle}
+                    onChange={(e) => {
+                      setOptions({ aiStyle: e.target.value as RenderStyle });
+                    }}
+                    className="h-7 min-w-0 flex-1 rounded border border-line bg-canvas px-1.5 text-xs"
+                  >
+                    {(Object.keys(RENDER_STYLES) as RenderStyle[]).map((style) => (
+                      <option key={style} value={style}>
+                        {style === 'none' ? 'Sem estilo' : RENDER_STYLES[style].label}
+                      </option>
+                    ))}
+                  </select>
+                  <Button
+                    onClick={() => {
+                      void copyPrompt();
+                    }}
+                  >
+                    Copiar pedido para IA
+                  </Button>
+                </div>
+              </section>
             </div>
           </div>
           <div className="mt-5 flex justify-end gap-2">

@@ -1,3 +1,5 @@
+import type { RenderStyle } from '../render/prompt';
+
 /*
  * Exportar imagem da vista 3D (docs/3d.md): proporção, tamanho e nome do arquivo.
  */
@@ -11,6 +13,8 @@ export interface Export3DOptions {
   size: Size3D;
   /** Câmera: a atual (null) ou o id de uma vista salva. */
   viewId: string | null;
+  /** Estilo do pedido para IA ("Copiar pedido para IA"). */
+  aiStyle: RenderStyle;
 }
 
 export const DEFAULT_EXPORT3D_OPTIONS: Export3DOptions = {
@@ -18,6 +22,7 @@ export const DEFAULT_EXPORT3D_OPTIONS: Export3DOptions = {
   aspect: '16:9',
   size: 'fullhd',
   viewId: null,
+  aiStyle: 'modern',
 };
 
 /** Lado maior da imagem (px). */

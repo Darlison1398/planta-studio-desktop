@@ -1,5 +1,12 @@
 # Render realista por IA (tarefa 6.3a)
 
+> **Decisão (2026-12-17):** para uso pessoal, o caminho recomendado é o **manual**: exportar a
+> imagem 3D e usar o botão **Copiar pedido para IA** (diálogo Exportar imagem 3D), colando os dois
+> no ChatGPT ou no Gemini. É de graça, permite ajustes conversando e não depende de API. No teste
+> do usuário, o ChatGPT foi mais fiel à geometria que o Gemini. A integração abaixo fica **parada**
+> (funciona só se alguém salvar uma chave; o modelo padrão `gemini-2.5-flash-image` será
+> desativado pelo Google em 15/03/2027). Adaptador da OpenAI: não feito.
+
 Transforma uma vista 3D numa imagem com aparência de foto, usando a IA generativa do Google
 (Gemini). É opcional: sem chave, o resto do app funciona igual.
 

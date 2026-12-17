@@ -263,3 +263,20 @@ test('exportar imagem da vista 3D: câmera atual em PNG 4K e vista salva em JPG'
   }
   expect(after.equals(screen)).toBe(true);
 });
+
+test('copiar pedido para IA: texto com o estilo e a regra de manter a geometria', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.keyboard.press('Control+3');
+  await page.keyboard.press('Control+e');
+  const dialog = page.getByRole('dialog', { name: 'Exportar imagem 3D' });
+  await dialog.getByRole('combobox', { name: 'Estilo do pedido' }).selectOption('Aconchegante');
+  await dialog.getByRole('button', { name: 'Copiar pedido para IA' }).click();
+  await expect(page.getByText('Pedido copiado', { exact: true })).toBeVisible();
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toContain('vista de cima');
+  expect(text).toContain('Não acrescente nem remova paredes');
+  expect(text).toContain('Estilo: aconchegante');
+});

@@ -17,7 +17,9 @@ Botão **Exportar PDF** na barra superior (ícone de documento) ou **Ctrl+P** (t
   planta, na ordem do painel. Todas vêm marcadas (as novas também); desmarque as que não quiser.
   Abaixo da prévia: "PDF de 3 páginas: a planta e 2 vistas 3D." A vista 3D não precisa estar
   aberta. **Fundo das vistas:** claro (padrão, gasta menos tinta) ou escuro.
-- Prévia da folha inteira ao lado, refeita a cada mudança. Opções lembradas durante a sessão.
+- Prévia da folha inteira ao lado, refeita a cada mudança. Com vistas 3D, setas **Página anterior** /
+  **Próxima página** mostram cada página ("Página 2 de 3 · Vista 1"), com a imagem 3D gerada em baixa
+  resolução no fundo escolhido. Opções lembradas durante a sessão.
 - Nome sugerido: "Projeto - Planta.pdf". Grava pelo mesmo "Salvar como" da exportação de imagem;
   o aviso mostra folha e escala.
 - **Imprimir em tamanho real** (100%, sem "ajustar à página"), senão a escala não vale.

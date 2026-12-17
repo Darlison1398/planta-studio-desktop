@@ -1,4 +1,4 @@
-import { X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Dialog } from 'radix-ui';
 import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/Button';
@@ -11,6 +11,8 @@ import {
   sheetFileName,
   sheetOps,
   sheetViews,
+  viewImageSize,
+  viewPageOps,
   type SheetInfo,
   type SheetOptions,
 } from '@/domain/export/sheet';
@@ -19,6 +21,8 @@ import { saveImage } from '@/features/export/exportImage';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
 import { useProjectStore } from '@/stores/projectStore';
+import { IconButton } from '@/components/ui/IconButton';
+import { renderViewImages } from '@/features/view3d/renderViews';
 import { SheetPreview } from './SheetPreview';
 import { buildSheetPdf, renderSheetPlan, sheetProblem } from './sheetPdf';
 import { useSheetStore } from './sheetStore';
@@ -74,35 +78,66 @@ export function SheetDialog() {
   const { open, options, setOpen, setOptions } = useSheetStore();
   const document = useDocumentStore((s) => s.document);
   const [busy, setBusy] = useState(false);
-  const [planUrl, setPlanUrl] = useState<string | null>(null);
+  const [images, setImages] = useState<Record<string, string | undefined>>({});
+  const [viewError, setViewError] = useState<string | null>(null);
+  /** Página da prévia: 0 = planta, 1… = vistas. */
+  const [pageIndex, setPageIndex] = useState(0);
 
   const plan = useMemo(
     () => (open ? planSheet(document, options) : null),
     [open, document, options],
   );
-  const ops = useMemo(
-    () => (plan?.ok ? sheetOps(plan, options, sheetInfo(document, options)) : []),
-    [plan, options, document],
-  );
+  const views = useMemo(() => sheetViews(document, options), [document, options]);
+  const pageCount = 1 + views.length;
+  const index = Math.min(pageIndex, pageCount - 1);
+  const pageView = index > 0 ? (views[index - 1] ?? null) : null;
+  const ops = useMemo(() => {
+    if (!plan?.ok) return [];
+    const info = sheetInfo(document, options);
+    return pageView
+      ? viewPageOps(options, pageView, index + 1, info)
+      : sheetOps(plan, options, info);
+  }, [plan, options, document, pageView, index]);
   const problem = plan ? sheetProblem(plan, options) : null;
 
+  // Imagem da página mostrada: a planta, ou a vista 3D gerada fora da tela (em baixa resolução).
   useEffect(() => {
     if (!plan?.ok) return;
     let cancelled = false;
     let created: string | null = null;
+    const key = pageView?.id ?? 'plan';
     const timer = setTimeout(() => {
-      void renderSheetPlan(document, plan, options, PREVIEW_DPI).then(({ bytes }) => {
-        if (cancelled) return;
-        created = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
-        setPlanUrl(created);
-      });
+      const bytes: Promise<Uint8Array<ArrayBuffer>> = pageView
+        ? (() => {
+            const size = viewImageSize(options, PREVIEW_DPI);
+            const [image] = renderViewImages(
+              document,
+              [pageView],
+              size.widthPx,
+              size.heightPx,
+              options.viewBackdrop,
+            );
+            return image ? Promise.resolve(image) : Promise.reject(new Error('Sem imagem'));
+          })()
+        : renderSheetPlan(document, plan, options, PREVIEW_DPI).then((r) => r.bytes);
+      bytes
+        .then((data) => {
+          if (cancelled) return;
+          created = URL.createObjectURL(new Blob([data]));
+          setViewError(null);
+          setImages({ [key]: created });
+        })
+        .catch((error: unknown) => {
+          if (cancelled) return;
+          setViewError(error instanceof Error ? error.message : 'Falha na prévia');
+        });
     }, 120);
     return () => {
       cancelled = true;
       clearTimeout(timer);
       if (created) URL.revokeObjectURL(created);
     };
-  }, [plan, document, options]);
+  }, [plan, document, options, pageView]);
 
   const exportNow = async () => {
     setBusy(true);
@@ -269,12 +304,38 @@ export function SheetDialog() {
                     {problem}
                   </p>
                 ) : plan?.ok ? (
-                  <SheetPreview page={plan.layout.page} ops={ops} planUrl={planUrl} />
+                  <SheetPreview page={plan.layout.page} ops={ops} images={images} />
                 ) : null}
               </div>
-              <p className="text-xs text-muted" aria-live="polite">
-                {pagesText(sheetViews(document, options).length)}
-              </p>
+              {plan?.ok && pageCount > 1 && (
+                <div className="flex items-center justify-center gap-2 text-xs">
+                  <IconButton
+                    label="Página anterior"
+                    icon={ChevronLeft}
+                    disabled={index === 0}
+                    onClick={() => {
+                      setPageIndex(index - 1);
+                    }}
+                  />
+                  <span aria-live="polite" className="min-w-40 text-center tabular-nums">
+                    Página {index + 1} de {pageCount} · {pageView ? pageView.name : 'Planta'}
+                  </span>
+                  <IconButton
+                    label="Próxima página"
+                    icon={ChevronRight}
+                    disabled={index >= pageCount - 1}
+                    onClick={() => {
+                      setPageIndex(index + 1);
+                    }}
+                  />
+                </div>
+              )}
+              {viewError && pageView && (
+                <p role="alert" className="text-xs text-red-400">
+                  {viewError}
+                </p>
+              )}
+              <p className="text-xs text-muted">{pagesText(views.length)}</p>
             </div>
           </div>
           <div className="mt-5 flex justify-end gap-2">

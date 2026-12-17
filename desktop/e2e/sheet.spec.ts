@@ -105,6 +105,25 @@ test('vistas 3D salvas viram páginas do PDF, uma por vista, e dá para tirar', 
   await expect(dialog.getByText('PDF de 3 páginas: a planta e 2 vistas 3D.')).toBeVisible();
   await expect(dialog.getByRole('radio', { name: 'Claro (gasta menos tinta)' })).toBeChecked();
 
+  // Prévia página a página: a planta, depois cada vista com a imagem 3D.
+  const preview = dialog.getByRole('img', { name: 'Prévia da prancha' });
+  await expect(dialog.getByText('Página 1 de 3 · Planta', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Página anterior' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Próxima página' }).click();
+  await expect(dialog.getByText('Página 2 de 3 · Vista 1', { exact: true })).toBeVisible();
+  await expect(preview.getByText('Vista 1', { exact: true })).toBeVisible();
+  await expect(preview.getByText('Página 2 de 3 · Planta Studio')).toBeVisible();
+  await expect(preview.locator('image')).toHaveCount(1);
+  if (process.env.SHEET_OUT) {
+    await dialog.screenshot({ path: `${process.env.SHEET_OUT}/previa-vista.png` });
+  }
+  await dialog.getByRole('button', { name: 'Próxima página' }).click();
+  await expect(dialog.getByText('Página 3 de 3 · Vista 2', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Próxima página' })).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Página anterior' }).click();
+  await dialog.getByRole('button', { name: 'Página anterior' }).click();
+  await expect(preview.getByText('QUADRO DE ÁREAS')).toBeVisible();
+
   let download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Exportar PDF…' }).click();
   let bytes = await readFile(await (await download).path());

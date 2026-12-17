@@ -6,11 +6,12 @@ const PT_MM = 25.4 / 72;
 export function SheetPreview({
   page,
   ops,
-  planUrl,
+  images,
 }: {
   page: { width: number; height: number };
   ops: SheetOp[];
-  planUrl: string | null;
+  /** URL de cada imagem (chave da operação 'image': 'plan' ou o id da vista). */
+  images: Readonly<Record<string, string | undefined>>;
 }) {
   return (
     <svg
@@ -22,11 +23,12 @@ export function SheetPreview({
     >
       {ops.map((op, i) => {
         switch (op.kind) {
-          case 'image':
-            return planUrl && op.key === 'plan' ? (
+          case 'image': {
+            const href = images[op.key];
+            return href ? (
               <image
                 key={i}
-                href={planUrl}
+                href={href}
                 x={op.x}
                 y={op.y}
                 width={op.width}
@@ -34,6 +36,7 @@ export function SheetPreview({
                 preserveAspectRatio="none"
               />
             ) : null;
+          }
           case 'rect':
             return (
               <rect

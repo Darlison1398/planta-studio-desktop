@@ -314,9 +314,12 @@ export function viewPageLayout(options: Pick<SheetOptions, 'paper' | 'orientatio
 }
 
 /** Tamanho (px) da imagem 3D de uma página de vista. */
-export function viewImageSize(options: Pick<SheetOptions, 'paper' | 'orientation'>) {
+export function viewImageSize(
+  options: Pick<SheetOptions, 'paper' | 'orientation'>,
+  dpi: number = VIEW_DPI,
+) {
   const { image } = viewPageLayout(options);
-  const px = (mm: number) => Math.round((mm * VIEW_DPI) / 25.4);
+  const px = (mm: number) => Math.max(1, Math.round((mm * dpi) / 25.4));
   return { widthPx: px(image.width), heightPx: px(image.height) };
 }
 

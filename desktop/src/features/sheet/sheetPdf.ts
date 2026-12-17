@@ -162,7 +162,13 @@ export async function buildSheetPdf(
   const image = await renderSheetPlan(doc, plan, options, SHEET_DPI);
   const views = sheetViews(doc, options);
   const size = viewImageSize(options);
-  const viewImages = renderViewImages(doc, views, size.widthPx, size.heightPx);
+  const viewImages = renderViewImages(
+    doc,
+    views,
+    size.widthPx,
+    size.heightPx,
+    options.viewBackdrop,
+  );
 
   const pdf = await PDFDocument.create();
   pdf.setTitle(`${info.projectName} - Planta`);

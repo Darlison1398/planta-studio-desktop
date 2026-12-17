@@ -78,3 +78,4 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 7.4 Exportar imagem da vista 3D (PNG/JPG, Full HD/4K, câmera atual ou vista salva)
 - [x] 7.5a Prancha em PDF: A4/A3, planta em escala real (1:20 a 1:200 ou automática), carimbo, quadro de áreas e escala gráfica (ver sheet.md)
 - [x] 7.5b Páginas extras no PDF com as vistas 3D salvas (uma por página, escolha de quais entram)
+- [x] 7.6 Fundo claro na vista 3D (lembrado), na exportação e nas páginas de vista do PDF

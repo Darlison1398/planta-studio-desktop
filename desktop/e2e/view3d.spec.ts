@@ -280,3 +280,25 @@ test('copiar pedido para IA: texto com o estilo e a regra de manter a geometria'
   expect(text).toContain('Não acrescente nem remova paredes');
   expect(text).toContain('Estilo: aconchegante');
 });
+
+test('fundo claro: troca o fundo, volta igual e é lembrado ao reabrir', async ({ page }) => {
+  await page.keyboard.press('Control+3');
+  const dark = await shot(page);
+  const toggle = page.getByRole('button', { name: 'Fundo claro' });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  const light = await shot(page);
+  if (process.env.VIEW3D_SHOTS) writeFileSync(`${process.env.VIEW3D_SHOTS}/fundo-claro.png`, light);
+  if (process.env.VIEW3D_SHOTS)
+    await page.screenshot({ path: `${process.env.VIEW3D_SHOTS}/fundo-claro-tela.png` });
+  expect(light.equals(dark)).toBe(false);
+  // Lembrado: sai e volta da vista 3D, continua claro.
+  await page.keyboard.press('Control+3');
+  await page.keyboard.press('Control+3');
+  await expect(page.getByRole('button', { name: 'Fundo claro' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Fundo claro' }).click();
+  expect((await shot(page)).equals(dark)).toBe(true);
+});

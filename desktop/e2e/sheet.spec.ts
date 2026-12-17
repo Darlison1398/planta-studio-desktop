@@ -103,6 +103,7 @@ test('vistas 3D salvas viram páginas do PDF, uma por vista, e dá para tirar', 
   await expect(dialog.getByRole('checkbox', { name: 'Vista 1' })).toBeChecked();
   await expect(dialog.getByRole('checkbox', { name: 'Vista 2' })).toBeChecked();
   await expect(dialog.getByText('PDF de 3 páginas: a planta e 2 vistas 3D.')).toBeVisible();
+  await expect(dialog.getByRole('radio', { name: 'Claro (gasta menos tinta)' })).toBeChecked();
 
   let download = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Exportar PDF…' }).click();

@@ -27,6 +27,8 @@ export interface SheetOptions {
   areaTable: boolean;
   /** Vistas 3D salvas que NÃO entram (as novas entram por padrão). */
   excludedViews: string[];
+  /** Fundo das páginas de vista 3D (claro gasta menos tinta). */
+  viewBackdrop: 'light' | 'dark';
 }
 
 export const DEFAULT_SHEET_OPTIONS: SheetOptions = {
@@ -38,6 +40,7 @@ export const DEFAULT_SHEET_OPTIONS: SheetOptions = {
   images: false,
   areaTable: true,
   excludedViews: [],
+  viewBackdrop: 'light',
 };
 
 /** Folha deitada (largura × altura, mm). */

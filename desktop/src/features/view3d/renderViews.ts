@@ -1,6 +1,7 @@
 import { buildScene } from '@/domain/scene3d/scene';
 import type { ProjectDocument } from '@/domain/model/document';
 import { dataUrlBytes } from './export3dStore';
+import type { Backdrop } from './theme';
 import { hasWebGL, Viewer3D, type CameraView } from './viewer';
 
 export class NoWebGLError extends Error {
@@ -18,6 +19,7 @@ export function renderViewImages(
   views: readonly CameraView[],
   widthPx: number,
   heightPx: number,
+  backdrop: Backdrop = 'light',
 ): Uint8Array<ArrayBuffer>[] {
   if (!views.length) return [];
   if (!hasWebGL()) throw new NoWebGLError();
@@ -26,6 +28,7 @@ export function renderViewImages(
     'position:fixed;left:-100000px;top:0;width:64px;height:64px;visibility:hidden;';
   document.body.appendChild(host);
   const viewer = new Viewer3D(host);
+  viewer.setBackdrop(backdrop);
   try {
     viewer.setScene(buildScene(doc));
     return views.map((v) => dataUrlBytes(viewer.renderImage(widthPx, heightPx, v, 'image/jpeg')));

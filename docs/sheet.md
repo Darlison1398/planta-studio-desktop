@@ -16,7 +16,7 @@ Botão **Exportar PDF** na barra superior (ícone de documento) ou **Ctrl+P** (t
 - **Vistas 3D (7.5b):** cada vista salva (painel Vistas da vista 3D) vira uma página depois da
   planta, na ordem do painel. Todas vêm marcadas (as novas também); desmarque as que não quiser.
   Abaixo da prévia: "PDF de 3 páginas: a planta e 2 vistas 3D." A vista 3D não precisa estar
-  aberta.
+  aberta. **Fundo das vistas:** claro (padrão, gasta menos tinta) ou escuro.
 - Prévia da folha inteira ao lado, refeita a cada mudança. Opções lembradas durante a sessão.
 - Nome sugerido: "Projeto - Planta.pdf". Grava pelo mesmo "Salvar como" da exportação de imagem;
   o aviso mostra folha e escala.
@@ -70,6 +70,5 @@ projeto, data e "Página N de M". Com mais de uma página, o carimbo da planta t
 
 - A planta vai como imagem (300 dpi): nítida na impressão, mas não é vetor (não amplia sem perder
   nitidez, não dá para editar num programa de CAD).
-- As vistas saem com o fundo escuro da vista 3D (sem opção de fundo claro).
 - A planta ocupa sempre uma página só (sem dividir em várias folhas).
 - Sem norte, sem carimbo editável (responsável, endereço) e sem margem de encadernação.

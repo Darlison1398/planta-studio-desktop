@@ -1,10 +1,11 @@
-import { Footprints, ImageDown, Maximize, Sparkles } from 'lucide-react';
+import { Footprints, ImageDown, Maximize, Sparkles, Sun } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import type { ViewMode } from '@/domain/model/views';
 import { buildScene } from '@/domain/scene3d/scene';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useNotificationStore } from '@/stores/notificationStore';
+import { useUiStore } from '@/stores/uiStore';
 import { Export3DDialog } from './Export3DDialog';
 import { useExport3DStore } from './export3dStore';
 import { RenderDialog } from './RenderDialog';
@@ -25,6 +26,7 @@ export function View3D() {
   const [mode, setMode] = useState<ViewMode>('orbit');
   const [mouseLocked, setMouseLocked] = useState(false);
   const getViewer = useCallback(() => viewerRef.current, []);
+  const backdrop = useUiStore((s) => s.backdrop3d);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -52,7 +54,10 @@ export function View3D() {
     };
   }, [supported]);
 
-  // Declarado depois: no primeiro render, o visualizador já existe quando a cena chega.
+  // Declarados depois: no primeiro render, o visualizador já existe quando fundo e cena chegam.
+  useEffect(() => {
+    viewerRef.current?.setBackdrop(backdrop);
+  }, [backdrop]);
   useEffect(() => {
     viewerRef.current?.setScene(scene);
   }, [scene]);
@@ -71,7 +76,7 @@ export function View3D() {
           <div
             role="toolbar"
             aria-label="Vista 3D"
-            className="absolute top-2 left-2 flex items-center gap-2"
+            className="absolute top-2 left-2 flex max-w-[calc(100%-280px)] flex-wrap items-center gap-2 rounded-md bg-panel/95 p-1.5 shadow-lg"
           >
             <Button
               icon={Maximize}
@@ -97,6 +102,16 @@ export function View3D() {
               Caminhar
             </Button>
             <Button
+              icon={Sun}
+              aria-pressed={backdrop === 'light'}
+              className="aria-pressed:bg-accent/20"
+              onClick={() => {
+                useUiStore.getState().setBackdrop3d(backdrop === 'light' ? 'dark' : 'light');
+              }}
+            >
+              Fundo claro
+            </Button>
+            <Button
               icon={ImageDown}
               onClick={() => {
                 useExport3DStore.getState().setOpen(true);
@@ -113,7 +128,7 @@ export function View3D() {
               Render realista
             </Button>
             {!walking && (
-              <span className="rounded bg-panel/80 px-2 py-1 text-xs text-muted">
+              <span className="px-1 text-xs text-muted">
                 Arraste para girar · botão direito move · roda aproxima
               </span>
             )}

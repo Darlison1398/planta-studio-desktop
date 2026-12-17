@@ -1,9 +1,21 @@
+import type { Backdrop3D } from '@/stores/uiStore';
 import type { RoomColor } from '@/domain/model/elements';
 import type { SceneMaterial } from '@/domain/scene3d/scene';
 
+/** Fundo da vista 3D: escuro (como o editor) ou claro (imprime melhor, bom para mandar à IA). */
+export type Backdrop = Backdrop3D;
+
+/** Fundo, chão e grade de cada fundo. */
+export const BACKDROPS: Record<
+  Backdrop,
+  { background: string; ground: string; gridMajor: string; gridMinor: string }
+> = {
+  dark: { background: '#1c1e22', ground: '#24272c', gridMajor: '#4a4f58', gridMinor: '#353940' },
+  light: { background: '#ffffff', ground: '#eef0f3', gridMajor: '#c6cad1', gridMinor: '#dfe2e6' },
+};
+
 /** Cores da vista 3D (sem three.js: os painéis usam as cores padrão sem carregar o renderizador). */
 export const view3dTheme = {
-  background: '#1c1e22',
   /** Cor de cada material da cena (vidro: ver `glassOpacity`). */
   material: {
     wall: '#e6e3dc',
@@ -19,11 +31,8 @@ export const view3dTheme = {
   } satisfies Record<SceneMaterial, string>,
   glassOpacity: 0.3,
   wallEdge: '#5b5f68',
-  ground: '#24272c',
   ceiling: '#f4f3f0',
   ceilingGlow: '#8c8a86',
-  gridMajor: '#4a4f58',
-  gridMinor: '#353940',
   floor: {
     neutral: '#c9ccd2',
     sand: '#dcc59c',

@@ -22,7 +22,7 @@ import {
 import type { RoomColor } from '@/domain/model/elements';
 import type { Point } from '@/domain/model/primitives';
 import type { Bounds3D, Scene3D, SceneMaterial } from '@/domain/scene3d/scene';
-import { view3dTheme } from './theme';
+import { BACKDROPS, view3dTheme, type Backdrop } from './theme';
 
 export { view3dTheme };
 
@@ -62,7 +62,7 @@ export function createMaterials(): SceneMaterials {
         : new MeshStandardMaterial({ color, roughness: key === 'metal' ? 0.5 : 0.9 }),
     ]),
   ) as Record<SceneMaterial, MeshStandardMaterial>;
-  const ground = new MeshStandardMaterial({ color: view3dTheme.ground, roughness: 1 });
+  const ground = new MeshStandardMaterial({ color: BACKDROPS.dark.ground, roughness: 1 });
   // As luzes vêm de cima: o teto visto de baixo ficaria escuro; um brilho próprio o clareia.
   const ceiling = new MeshStandardMaterial({
     color: view3dTheme.ceiling,
@@ -178,11 +178,31 @@ export function buildGroup(scene: Scene3D, materials: SceneMaterials): Group {
     ground.name = 'chão';
     ground.position.copy(center).setY(-0.01);
     group.add(ground);
-    const grid = gridOf(size);
+    const grid = gridOf(size, 'dark');
     grid.position.copy(center).setY(-0.005);
     group.add(grid);
   }
   return group;
+}
+
+/**
+ * Aplica o fundo: cor do chão (material compartilhado) e grade refeita nas cores dele. O fundo
+ * da cena (`scene.background`) fica com quem chama.
+ */
+export function applyBackdrop(
+  group: Object3D | null,
+  materials: SceneMaterials,
+  backdrop: Backdrop,
+): void {
+  materials.ground.color.set(BACKDROPS[backdrop].ground);
+  const old = group?.getObjectByName('grade');
+  if (!group || !(old instanceof GridHelper)) return;
+  const grid = gridOf(old.userData.size as number, backdrop);
+  grid.position.copy(old.position);
+  group.remove(old);
+  (old.material as Material).dispose();
+  old.geometry.dispose();
+  group.add(grid);
 }
 
 /** Lado do chão (m): a maior medida da planta com folga de 2 m em volta. */
@@ -191,14 +211,11 @@ function groundSize(b: Bounds3D): number {
 }
 
 /** Grade de 1 m. */
-function gridOf(size: number): GridHelper {
-  const grid = new GridHelper(
-    size,
-    size,
-    new Color(view3dTheme.gridMajor),
-    new Color(view3dTheme.gridMinor),
-  );
+function gridOf(size: number, backdrop: Backdrop): GridHelper {
+  const colors = BACKDROPS[backdrop];
+  const grid = new GridHelper(size, size, new Color(colors.gridMajor), new Color(colors.gridMinor));
   grid.name = 'grade';
+  grid.userData.size = size;
   return grid;
 }
 

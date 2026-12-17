@@ -233,19 +233,32 @@ export function SheetDialog() {
                     Nenhuma vista salva. Salve vistas no painel Vistas da vista 3D.
                   </p>
                 ) : (
-                  <div className="max-h-28 space-y-1 overflow-y-auto">
-                    {document.views.map((v) => (
-                      <Check
-                        key={v.id}
-                        label={v.name}
-                        checked={!options.excludedViews.includes(v.id)}
-                        onChange={(on) => {
-                          const rest = options.excludedViews.filter((id) => id !== v.id);
-                          set({ excludedViews: on ? rest : [...rest, v.id] });
-                        }}
-                      />
-                    ))}
-                  </div>
+                  <>
+                    <div className="max-h-28 space-y-1 overflow-y-auto">
+                      {document.views.map((v) => (
+                        <Check
+                          key={v.id}
+                          label={v.name}
+                          checked={!options.excludedViews.includes(v.id)}
+                          onChange={(on) => {
+                            const rest = options.excludedViews.filter((id) => id !== v.id);
+                            set({ excludedViews: on ? rest : [...rest, v.id] });
+                          }}
+                        />
+                      ))}
+                    </div>
+                    <Choice
+                      legend="Fundo das vistas"
+                      value={options.viewBackdrop}
+                      options={[
+                        { value: 'light', label: 'Claro (gasta menos tinta)' },
+                        { value: 'dark', label: 'Escuro (como na tela)' },
+                      ]}
+                      onChange={(viewBackdrop) => {
+                        set({ viewBackdrop });
+                      }}
+                    />
+                  </>
                 )}
               </fieldset>
             </div>

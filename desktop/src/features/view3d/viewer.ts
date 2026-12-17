@@ -24,12 +24,13 @@ import {
   type WalkInput,
   type WalkState,
 } from '@/domain/scene3d/walk';
+import { BACKDROPS, type Backdrop } from './theme';
 import {
+  applyBackdrop,
   buildGroup,
   createMaterials,
   disposeGroup,
   framingFor,
-  view3dTheme,
   worldBox,
   type SceneMaterials,
 } from './threeScene';
@@ -89,6 +90,7 @@ export class Viewer3D {
   private group: Group | null = null;
   private bounds: Bounds3D | null = null;
   private framed = false;
+  private backdrop: Backdrop = 'dark';
   private blockers: Blocker[] = [];
   private roomPoints: Point[] = [];
 
@@ -110,7 +112,7 @@ export class Viewer3D {
     this.canvas.setAttribute('aria-label', 'Vista 3D');
     host.appendChild(this.canvas);
 
-    this.scene.background = new Color(view3dTheme.background);
+    this.scene.background = new Color(BACKDROPS.dark.background);
     this.scene.add(new HemisphereLight('#ffffff', '#5a5650', 1.6));
     this.scene.add(new AmbientLight('#ffffff', 0.35));
     const sun = new DirectionalLight('#ffffff', 1.4);
@@ -142,6 +144,7 @@ export class Viewer3D {
       disposeGroup(this.group);
     }
     this.group = buildGroup(scene, this.materials);
+    applyBackdrop(this.group, this.materials, this.backdrop);
     this.scene.add(this.group);
     this.showCeilings(this.walk !== null);
     this.bounds = scene.bounds;
@@ -151,6 +154,15 @@ export class Viewer3D {
       this.frame();
       this.framed = true;
     }
+    this.render();
+  }
+
+  /** Troca o fundo (cor da cena, chão e grade). Vale também para `renderImage`. */
+  setBackdrop(backdrop: Backdrop): void {
+    if (backdrop === this.backdrop) return;
+    this.backdrop = backdrop;
+    this.scene.background = new Color(BACKDROPS[backdrop].background);
+    applyBackdrop(this.group, this.materials, backdrop);
     this.render();
   }
 

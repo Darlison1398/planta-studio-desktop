@@ -137,7 +137,10 @@ export function useCalibrationTool() {
     };
     const onKeyDown = (e: KeyboardEvent) => {
       track(e);
-      if (e.key !== 'Escape' || (isTextInput(e.target) && !useCalibrationStore.getState().b)) {
+      if (
+        e.key !== 'Escape' ||
+        (isTextInput(e.target, e.key) && !useCalibrationStore.getState().b)
+      ) {
         return;
       }
       endCalibration();

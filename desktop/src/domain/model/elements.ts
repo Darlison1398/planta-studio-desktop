@@ -118,13 +118,14 @@ export const MAX_OPENING_WIDTH_MM = 10_000;
  * distância do nó inicial da parede até o centro da abertura, ao longo do eixo.
  * `hinge`: em que ponta da abertura fica a dobradiça (relativo à direção início→fim da parede);
  * `swing`: para que lado da parede a porta abre (esquerda = +perpendicular). Janelas ignoram os dois.
- * `style` reserva espaço para outros modelos (correr, dupla…) sem mudar o formato.
+ * `style`: modelo da porta (`DOOR_STYLES`); janelas ficam sempre em 'single'. Nas portas de correr,
+ * `hinge` é a ponta para onde a folha corre e `swing` a face em que corre (só na aparente).
  */
 export const openingElementSchema = z.object({
   ...elementBase,
   type: z.literal('opening'),
   kind: z.enum(['door', 'window']),
-  style: z.literal('single'),
+  style: z.enum(['single', 'double', 'sliding', 'pocket', 'sliding-double']),
   wallId: idSchema,
   offsetMm: mmSchema.min(0),
   widthMm: positiveMmSchema.max(MAX_OPENING_WIDTH_MM),
@@ -135,6 +136,23 @@ export const openingElementSchema = z.object({
 });
 export type OpeningElement = z.infer<typeof openingElementSchema>;
 export type OpeningKind = OpeningElement['kind'];
+export type DoorStyle = OpeningElement['style'];
+
+/** Modelos de porta, na ordem do painel, e o que `hinge`/`swing` significam em cada um. */
+export const DOOR_STYLES: readonly {
+  value: DoorStyle;
+  label: string;
+  /** Usa o lado da parede (`swing`). */
+  side: boolean;
+  /** Usa a ponta (`hinge`): dobradiça no giro, sentido em que corre nas de correr. */
+  end: boolean;
+}[] = [
+  { value: 'single', label: 'De abrir (1 folha)', side: true, end: true },
+  { value: 'double', label: 'De abrir (2 folhas)', side: true, end: false },
+  { value: 'sliding', label: 'De correr aparente', side: true, end: true },
+  { value: 'pocket', label: 'De correr embutida', side: false, end: true },
+  { value: 'sliding-double', label: 'De correr (2 folhas)', side: false, end: false },
+];
 
 export function createOpeningElement(input: {
   id?: Id;
@@ -144,13 +162,14 @@ export function createOpeningElement(input: {
   offsetMm: Mm;
   hinge?: OpeningElement['hinge'];
   swing?: OpeningElement['swing'];
+  style?: DoorStyle;
 }): OpeningElement {
   const defaults = OPENING_DEFAULTS[input.kind];
   return {
     id: input.id ?? createId(),
     type: 'opening',
     kind: input.kind,
-    style: 'single',
+    style: input.kind === 'door' ? (input.style ?? 'single') : 'single',
     layerId: input.layerId,
     wallId: input.wallId,
     offsetMm: input.offsetMm,

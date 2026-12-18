@@ -101,6 +101,7 @@ export interface OpeningPatch {
   sillHeightMm?: number;
   hinge?: OpeningElement['hinge'];
   swing?: OpeningElement['swing'];
+  style?: OpeningElement['style'];
 }
 
 /**
@@ -113,6 +114,8 @@ export function updateOpening(doc: ProjectDocument, id: Id, patch: OpeningPatch)
   const wall = doc.elements[opening.wallId];
   if (wall?.type !== 'wall') throw new WallError('Parede inexistente');
   const next = { ...opening, ...patch };
+  if (next.kind === 'window' && next.style !== 'single')
+    throw new WallError('Janela não tem modelo');
   if (!(next.widthMm >= OPENING_LIMITS.minWidth)) throw new WallError('Largura mínima: 10 cm');
   if (!(next.heightMm >= OPENING_LIMITS.minHeight)) throw new WallError('Altura mínima: 10 cm');
   if (!(next.sillHeightMm >= 0)) throw new WallError('O peitoril não pode ser negativo');
@@ -127,6 +130,7 @@ export function updateOpening(doc: ProjectDocument, id: Id, patch: OpeningPatch)
   opening.sillHeightMm = roundMm(next.sillHeightMm);
   opening.hinge = next.hinge;
   opening.swing = next.swing;
+  opening.style = next.style;
 }
 
 /** Comprimento da parede de uma abertura (para converter distâncias até as pontas). */
@@ -240,9 +244,57 @@ export function cutOutline(
 
 const ARC_STEPS = 24;
 
+/** Espessura (mm) das folhas de correr no símbolo e quanto passam do vão quando fechadas. */
+export const SLIDING_LEAF_MM = 40;
+export const SLIDING_OVERLAP_MM = 50;
+
+/** Folha de giro: aberta a 90° na dobradiça `hingeU`, com o arco até `freeU`, na face `s`. */
+function swingLeaf(f: WallFrame, hingeU: number, freeU: number, s: number): Point[][] {
+  const width = Math.abs(freeU - hingeU);
+  const towardFree = Math.sign(freeU - hingeU);
+  const arc: Point[] = [];
+  for (let i = 0; i <= ARC_STEPS; i++) {
+    const angle = (Math.PI / 2) * (i / ARC_STEPS);
+    arc.push(
+      framePoint(
+        f,
+        hingeU + towardFree * width * Math.sin(angle),
+        s * (f.half + width * Math.cos(angle)),
+      ),
+    );
+  }
+  return [[framePoint(f, hingeU, s * f.half), framePoint(f, hingeU, s * (f.half + width))], arc];
+}
+
+/** Retângulo fechado no referencial (u0..u1 ao longo do eixo, v0..v1 na espessura). */
+function frameRect(f: WallFrame, u0: number, u1: number, v0: number, v1: number): Point[] {
+  return [
+    framePoint(f, u0, v0),
+    framePoint(f, u1, v0),
+    framePoint(f, u1, v1),
+    framePoint(f, u0, v1),
+    framePoint(f, u0, v0),
+  ];
+}
+
+/** Seta ao longo do eixo, de `u0` até `u1`, na altura `v` (sentido em que a folha corre). */
+function arrow(f: WallFrame, u0: number, u1: number, v: number): Point[][] {
+  const d = Math.sign(u1 - u0);
+  const head = Math.min(80, Math.abs(u1 - u0) / 3);
+  return [
+    [framePoint(f, u0, v), framePoint(f, u1, v)],
+    [
+      framePoint(f, u1 - d * head, v + head / 2),
+      framePoint(f, u1, v),
+      framePoint(f, u1 - d * head, v - head / 2),
+    ],
+  ];
+}
+
 /**
- * Linhas do símbolo, em mm do documento. Porta: folha aberta a 90° a partir da dobradiça, na face
- * do lado em que abre, e o arco do giro. Janela: as duas faces e a linha do vidro no meio.
+ * Linhas do símbolo, em mm do documento (docs/openings.md). Janela: as duas faces e a linha do
+ * vidro. Porta de abrir: folha a 90° e o arco do giro (uma ou duas folhas). Portas de correr: a
+ * folha fechada (na face da parede, dentro dela ou em dois trilhos) e a seta do sentido.
  */
 export function openingSymbol(frame: WallFrame, o: OpeningElement): Point[][] {
   const [from, to] = openingSpan(o);
@@ -255,22 +307,45 @@ export function openingSymbol(frame: WallFrame, o: OpeningElement): Point[][] {
     ];
   }
   const s = o.swing === 'left' ? 1 : -1;
-  const hingeU = o.hinge === 'start' ? from : to;
-  const freeU = o.hinge === 'start' ? to : from;
-  const hinge = framePoint(frame, hingeU, s * h);
-  const leafTip = framePoint(frame, hingeU, s * (h + o.widthMm));
-  // Arco do giro: da ponta da folha aberta até o batente oposto, na mesma face.
-  const towardFree = Math.sign(freeU - hingeU);
-  const arc: Point[] = [];
-  for (let i = 0; i <= ARC_STEPS; i++) {
-    const angle = (Math.PI / 2) * (i / ARC_STEPS);
-    arc.push(
-      framePoint(
-        frame,
-        hingeU + towardFree * o.widthMm * Math.sin(angle),
-        s * (h + o.widthMm * Math.cos(angle)),
-      ),
-    );
+  const toStart = o.hinge === 'start';
+  const mid = (from + to) / 2;
+  const t = SLIDING_LEAF_MM;
+  const lap = SLIDING_OVERLAP_MM;
+  const reach = o.widthMm * 0.35;
+  switch (o.style) {
+    case 'single':
+      return swingLeaf(frame, toStart ? from : to, toStart ? to : from, s);
+    case 'double':
+      return [...swingLeaf(frame, from, mid, s), ...swingLeaf(frame, to, mid, s)];
+    case 'sliding': {
+      // Folha na face da parede, passando um pouco do vão; seta mais para fora.
+      const leaf = frameRect(frame, from - lap, to + lap, s * h, s * (h + t));
+      const end = toStart ? mid - reach : mid + reach;
+      return [leaf, ...arrow(frame, mid, end, s * (h + t + 60))];
+    }
+    case 'pocket': {
+      // Folha no meio da parede e o vão dentro dela (até uma largura além do batente).
+      const leaf = frameRect(frame, from, to, -t / 2, t / 2);
+      const pocket = toStart ? [from - o.widthMm, from] : [to, to + o.widthMm];
+      const [p0 = from, p1 = to] = pocket;
+      return [
+        leaf,
+        [framePoint(frame, p0, t / 2 + 10), framePoint(frame, p1, t / 2 + 10)],
+        [framePoint(frame, p0, -t / 2 - 10), framePoint(frame, p1, -t / 2 - 10)],
+        ...arrow(frame, mid, toStart ? mid - reach : mid + reach, h + 60),
+      ];
+    }
+    case 'sliding-double': {
+      // Duas folhas em trilhos paralelos, sobrepostas no meio; cada uma corre por cima da outra.
+      const v = Math.min(h / 2, t);
+      const a0 = from + o.widthMm * 0.1;
+      const b0 = to - o.widthMm * 0.1;
+      return [
+        frameRect(frame, from, mid + lap / 2, v - t / 2, v + t / 2),
+        frameRect(frame, mid - lap / 2, to, -v - t / 2, -v + t / 2),
+        ...arrow(frame, a0, a0 + reach * 0.7, h + 60),
+        ...arrow(frame, b0, b0 - reach * 0.7, -h - 60),
+      ];
+    }
   }
-  return [[hinge, leafTip], arc];
 }

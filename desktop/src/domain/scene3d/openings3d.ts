@@ -1,6 +1,6 @@
 import type { OpeningElement } from '../model/elements';
 import type { Point } from '../model/primitives';
-import { framePoint, openingSpan, type WallFrame } from '../walls/openings';
+import { framePoint, openingSpan, SLIDING_OVERLAP_MM, type WallFrame } from '../walls/openings';
 import type { Prism } from './scene';
 
 /*
@@ -59,12 +59,108 @@ export function openingPrisms(f: WallFrame, o: OpeningElement, wallTop: number):
       top - p,
     );
   } else {
-    // Folha aberta a 90°, do lado em que abre, girando na dobradiça (encostada no batente).
-    const s = o.swing === 'left' ? 1 : -1;
-    const leafWidth = to - from - 2 * p;
-    const [u0, u1] =
-      o.hinge === 'start' ? [from + p, from + p + LEAF_MM] : [to - p - LEAF_MM, to - p];
-    add('leaf', 'door', rect(f, u0, u1, s * f.half, s * (f.half + leafWidth)), bottom, top - p);
+    doorLeaves(f, o, { from: from + p, to: to - p, bottom, top: top - p, frameV: v }, add);
   }
   return out;
+}
+
+type AddPrism = (
+  part: Prism['part'],
+  material: Prism['material'],
+  polygon: Point[],
+  bottom: number,
+  top: number,
+) => void;
+
+/** Vão livre dentro do batente. */
+interface Clear {
+  from: number;
+  to: number;
+  bottom: number;
+  top: number;
+  /** Face externa do batente (|v|). */
+  frameV: number;
+}
+
+/** Perfil das folhas de vidro (mm). */
+const STILE_MM = 45;
+
+/** Folha de vidro com moldura (porta de correr de 2 folhas), entre v0 e v1. */
+function glassLeaf(
+  f: WallFrame,
+  u0: number,
+  u1: number,
+  v0: number,
+  v1: number,
+  c: Clear,
+  add: AddPrism,
+) {
+  const s = Math.min(STILE_MM, (u1 - u0) / 4);
+  add('leaf', 'frame', rect(f, u0, u0 + s, v0, v1), c.bottom, c.top);
+  add('leaf', 'frame', rect(f, u1 - s, u1, v0, v1), c.bottom, c.top);
+  add('leaf', 'frame', rect(f, u0 + s, u1 - s, v0, v1), c.bottom, c.bottom + 2 * s);
+  add('leaf', 'frame', rect(f, u0 + s, u1 - s, v0, v1), c.top - s, c.top);
+  const g = (v0 + v1) / 2;
+  add(
+    'glass',
+    'glass',
+    rect(f, u0 + s, u1 - s, g - GLASS_MM / 2, g + GLASS_MM / 2),
+    c.bottom + 2 * s,
+    c.top - s,
+  );
+}
+
+/**
+ * Folhas da porta, como no símbolo da planta: de abrir a 90° (uma ou duas), de correr aparente
+ * aberta ao lado do vão (com o trilho), embutida quase toda dentro da parede, e de 2 folhas com
+ * uma aberta por trás da outra.
+ */
+function doorLeaves(f: WallFrame, o: OpeningElement, c: Clear, add: AddPrism): void {
+  const s = o.swing === 'left' ? 1 : -1;
+  const width = c.to - c.from;
+  const toStart = o.hinge === 'start';
+  const swing = (hingeU: number, leafWidth: number, inward: 1 | -1) => {
+    const [u0, u1] = inward === 1 ? [hingeU, hingeU + LEAF_MM] : [hingeU - LEAF_MM, hingeU];
+    add('leaf', 'door', rect(f, u0, u1, s * f.half, s * (f.half + leafWidth)), c.bottom, c.top);
+  };
+  switch (o.style) {
+    case 'single':
+      if (toStart) swing(c.from, width, 1);
+      else swing(c.to, width, -1);
+      return;
+    case 'double':
+      swing(c.from, width / 2, 1);
+      swing(c.to, width / 2, -1);
+      return;
+    case 'sliding': {
+      // Aberta: ao lado do vão, na face da parede, pendurada num trilho sobre o vão.
+      const w = width + 2 * SLIDING_OVERLAP_MM;
+      const [u0, u1] = toStart ? [c.from - w, c.from] : [c.to, c.to + w];
+      const v0 = s * c.frameV;
+      const v1 = s * (c.frameV + LEAF_MM);
+      add('leaf', 'door', rect(f, u0, u1, v0, v1), c.bottom + 10, c.top);
+      const [r0, r1] = toStart
+        ? [u0, c.to + SLIDING_OVERLAP_MM]
+        : [c.from - SLIDING_OVERLAP_MM, u1];
+      add('leaf', 'metal', rect(f, r0, r1, v0, v1), c.top, c.top + 40);
+      return;
+    }
+    case 'pocket': {
+      // Quase toda dentro da parede: aparece só a ponta com o puxador.
+      const visible = Math.min(80, width / 4);
+      const [u0, u1] = toStart
+        ? [c.from - width + visible, c.from + visible]
+        : [c.to - visible, c.to + width - visible];
+      add('leaf', 'door', rect(f, u0, u1, -LEAF_MM / 2, LEAF_MM / 2), c.bottom, c.top);
+      return;
+    }
+    case 'sliding-double': {
+      // Dois trilhos; a folha de um trilho fica fechada e a do outro aberta por trás dela.
+      const half = width / 2 + SLIDING_OVERLAP_MM / 2;
+      const v = Math.min(f.half / 2, LEAF_MM);
+      glassLeaf(f, c.from, c.from + half, v - LEAF_MM / 2, v + LEAF_MM / 2, c, add);
+      glassLeaf(f, c.from + 20, c.from + 20 + half, -v - LEAF_MM / 2, -v + LEAF_MM / 2, c, add);
+      return;
+    }
+  }
 }

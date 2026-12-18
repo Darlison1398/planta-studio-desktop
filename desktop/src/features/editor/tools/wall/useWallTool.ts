@@ -39,7 +39,7 @@ export function useWallTool() {
     const onKeyDown = (e: KeyboardEvent) => {
       trackModifiers(e);
       const { anchor, lengthText } = useWallToolStore.getState();
-      if (!anchor || isTextInput(e.target) || e.ctrlKey || e.metaKey) return;
+      if (!anchor || isTextInput(e.target, e.key) || e.ctrlKey || e.metaKey) return;
       if (lengthText !== null) {
         if (LENGTH_CHAR.test(e.key) || UNIT_CHAR.test(e.key)) setLengthText(lengthText + e.key);
         else if (e.key === 'Backspace') setLengthText(lengthText.slice(0, -1) || null);

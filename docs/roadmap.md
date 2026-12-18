@@ -84,3 +84,4 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 4.4c parte 2: quarto e banheiro (+14 itens)
 - [x] 4.4c parte 3: sala e escritório (+12 itens)
 - [x] 4.4c parte 4: área externa, decoração, plantas e garagem (+24 itens; materiais `plant` e `water`)
+- [x] 4.2c Tipos de porta: de abrir (1 e 2 folhas), de correr aparente, embutida e de 2 folhas (planta e 3D)

@@ -10,7 +10,7 @@ Elemento `opening` (`domain/model/elements.ts`), sempre **numa parede** e na mes
 | Campo                                 | Significado                                                                                |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
 | `kind`                                | `door` ou `window`                                                                         |
-| `style`                               | `single` — reservado para outros modelos (correr, dupla…) sem mudar o formato              |
+| `style`                               | modelo da porta (ver "Tipos de porta"); janela sempre `single`                             |
 | `wallId`                              | parede onde está                                                                           |
 | `offsetMm`                            | distância do nó inicial da parede até o **centro** da abertura, ao longo do eixo           |
 | `widthMm`, `heightMm`, `sillHeightMm` | largura, altura e peitoril (altura e peitoril para o 3D)                                   |
@@ -39,6 +39,29 @@ aberturas da mesma parede não se sobrepõem (encostar pode).
 vãos (`cutOutline`, recorte por semiplanos ao longo do eixo) e cada abertura ganha as linhas do símbolo
 (`openingSymbol`): porta = folha aberta a 90° a partir da dobradiça, na face do lado em que abre, e o arco do
 giro; janela = as duas faces e a linha do vidro. As linhas de corte dos pedaços viram os batentes.
+
+## Tipos de porta (4.2c)
+
+`style` aceita cinco modelos (`DOOR_STYLES` em `elements.ts`). Arquivos antigos (`single`) continuam
+válidos sem migração; um arquivo com os tipos novos não abre em versões antigas do app.
+
+| `style`          | Painel               | Planta (`openingSymbol`)                                                           | 3D (`openings3d.ts`)                                              | `swing`           | `hinge`               |
+| ---------------- | -------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ----------------- | --------------------- |
+| `single`         | De abrir (1 folha)   | folha a 90° e arco                                                                 | folha aberta a 90°                                                | lado em que abre  | dobradiça             |
+| `double`         | De abrir (2 folhas)  | duas folhas de meia largura, uma em cada batente                                   | duas folhas abertas a 90°                                         | lado em que abre  | —                     |
+| `sliding`        | De correr aparente   | folha (4 cm) na face da parede, 5 cm além do vão de cada lado; seta do sentido     | folha aberta ao lado do vão, na face, e o trilho de metal em cima | face em que corre | ponta para onde corre |
+| `pocket`         | De correr embutida   | folha no meio da parede, o vão interno (uma largura além do batente) e a seta      | folha dentro da parede; só 8 cm aparecem no vão                   | —                 | ponta para onde corre |
+| `sliding-double` | De correr (2 folhas) | duas folhas em trilhos paralelos dentro da parede, sobrepostas no meio; duas setas | folhas de vidro com moldura; uma aberta por trás da outra         | —                 | —                     |
+
+No painel da porta, **Tipo de porta** troca o modelo (uma entrada no Ctrl+Z) e vira o padrão das próximas
+portas desta sessão. Os botões aparecem conforme o tipo: **Inverter lado** (F) quando o lado importa;
+**Inverter dobradiça** (Shift+F) no giro ou **Inverter sentido** nas de correr de uma folha.
+
+Não verificado: se há parede livre ao lado do vão para a folha correr (a aparente e a embutida podem
+"passar" da ponta da parede ou de outra abertura).
+
+Teclado: com o foco num rádio ou caixa de marcar, só as setas e o espaço ficam com o campo; as outras teclas
+(D, V, Delete…) vão para o editor, como num botão (`lib/dom.ts`).
 
 ## Ferramentas Porta (D) e Janela (J)
 

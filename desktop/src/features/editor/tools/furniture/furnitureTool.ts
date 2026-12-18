@@ -134,7 +134,7 @@ export function useFurnitureTool() {
     };
     const onKeyDown = (e: KeyboardEvent) => {
       trackAlt(e);
-      if (isTextInput(e.target) || e.ctrlKey || e.metaKey) return;
+      if (isTextInput(e.target, e.key) || e.ctrlKey || e.metaKey) return;
       if (!useFurnitureToolStore.getState().itemId) return;
       if (e.key === 'Escape') releaseFurniture();
       else if (e.code === 'KeyR' && !e.repeat) rotateHeldFurniture();

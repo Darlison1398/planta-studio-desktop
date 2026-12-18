@@ -256,3 +256,68 @@ describe('editar abertura', () => {
     expect(() => run(doc, openingChanged(id, { sillHeightMm: -1 }, 'x'))).toThrow(/negativo/);
   });
 });
+
+describe('modelos de porta', () => {
+  const setup = () => {
+    const doc = place(straight(), 'door', 1000);
+    const frame = wallFrame(doc, firstWall(doc)) ?? raise('sem referencial');
+    const door = openings(doc)[0] ?? raise('sem porta');
+    return { doc, frame, door };
+  };
+
+  it('dupla: duas folhas de 40 cm, uma em cada batente, abrindo para o mesmo lado', () => {
+    const { frame, door } = setup();
+    const lines = openingSymbol(frame, { ...door, style: 'double' });
+    expect(lines).toHaveLength(4);
+    expect(round(lines[0] ?? [])).toEqual([
+      [600, 50],
+      [600, 450],
+    ]);
+    expect(round(lines[2] ?? [])).toEqual([
+      [1400, 50],
+      [1400, 450],
+    ]);
+  });
+
+  it('de correr aparente: folha na face da parede, passando 5 cm do vão; seta no sentido', () => {
+    const { frame, door } = setup();
+    const [leaf, shaft] = openingSymbol(frame, { ...door, style: 'sliding', hinge: 'end' });
+    const xs = (leaf ?? []).map((p) => Math.round(p.x));
+    const ys = (leaf ?? []).map((p) => Math.round(p.y));
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual([550, 1450]);
+    expect([Math.min(...ys), Math.max(...ys)]).toEqual([50, 90]);
+    // Seta do meio do vão para a ponta final (+x).
+    const [a, b] = shaft ?? [];
+    expect((b?.x ?? 0) > (a?.x ?? 0)).toBe(true);
+  });
+
+  it('embutida: folha dentro da parede e o vão interno do lado para onde corre', () => {
+    const { frame, door } = setup();
+    const lines = openingSymbol(frame, { ...door, style: 'pocket', hinge: 'start' });
+    const pocket = round(lines[1] ?? []);
+    expect(pocket.map(([x]) => x)).toEqual([-200, 600]);
+    const leafYs = (lines[0] ?? []).map((p) => Math.round(p.y));
+    expect([Math.min(...leafYs), Math.max(...leafYs)]).toEqual([-20, 20]);
+  });
+
+  it('muda o modelo pelo comando; janela não aceita modelo; arquivo antigo continua válido', () => {
+    const { doc, door } = setup();
+    const next = run(doc, openingChanged(door.id, { style: 'sliding-double' }, 'Tipo da porta'));
+    expect(openings(next)[0]?.style).toBe('sliding-double');
+    const withWindow = place(next, 'window', 3000);
+    const win = openings(withWindow).find((o) => o.kind === 'window') ?? raise('sem janela');
+    expect(win.style).toBe('single');
+    expect(() => run(withWindow, openingChanged(win.id, { style: 'sliding' }, 'x'))).toThrow(
+      /Janela/,
+    );
+    expect(
+      createOpeningElement({
+        layerId: 'l',
+        wallId: 'w',
+        kind: 'window',
+        offsetMm: 0,
+        style: 'pocket',
+      }).style,
+    ).toBe('single');
+  });
+});

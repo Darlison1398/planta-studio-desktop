@@ -201,6 +201,35 @@ describe('cena 3D', () => {
     expect(Math.min(...ys)).toBeCloseTo(-790);
   });
 
+  it('modelos de porta no 3D: dupla, de correr aparente, embutida e de 2 folhas', () => {
+    const withStyle = (style: string, hinge = 'start') =>
+      produce(place(straight(), 'door', 1000), (d) => {
+        for (const e of Object.values(d.elements))
+          if (e.type === 'opening') Object.assign(e, { style, hinge });
+      });
+    const leaves = (style: string, hinge?: string) =>
+      of(buildScene(withStyle(style, hinge)).prisms, 'leaf');
+    const xRange = (p?: { polygon: { x: number }[] }) => {
+      const xs = p?.polygon.map((q) => Math.round(q.x)) ?? [];
+      return [Math.min(...xs), Math.max(...xs)];
+    };
+    // Dupla: duas folhas de 37 cm.
+    expect(leaves('double').map((l) => xRange(l))).toEqual([
+      [630, 665],
+      [1335, 1370],
+    ]);
+    // Aparente, correndo para o fim: folha aberta depois do vão (0,74 + 2 × 5 cm) e o trilho.
+    const [leaf, rail] = leaves('sliding', 'end');
+    expect(xRange(leaf)).toEqual([1370, 2210]);
+    expect(rail).toMatchObject({ material: 'metal', bottomMm: 2070, topMm: 2110 });
+    // Embutida, correndo para o início: só 8 cm da folha ficam no vão.
+    expect(xRange(leaves('pocket')[0])).toEqual([-30, 710]);
+    // De 2 folhas: dois quadros (moldura) e dois vidros.
+    const scene = buildScene(withStyle('sliding-double'));
+    expect(of(scene.prisms, 'leaf')).toHaveLength(8);
+    expect(of(scene.prisms, 'glass')).toHaveLength(2);
+  });
+
   it('janela: batente nos quatro lados e vidro fino no meio da parede, dentro do batente', () => {
     const scene = buildScene(place(straight(), 'window', 2000));
     expect(of(scene.prisms, 'frame')).toHaveLength(4);

@@ -128,7 +128,7 @@ export function useRoomTool() {
     const onKeyDown = (e: KeyboardEvent) => {
       track(e);
       const { points } = useRoomToolStore.getState();
-      if (points.length === 0 || isTextInput(e.target) || e.ctrlKey || e.metaKey) return;
+      if (points.length === 0 || isTextInput(e.target, e.key) || e.ctrlKey || e.metaKey) return;
       if (e.key === 'Enter') finishRoomPolygon();
       else if (e.key === 'Escape') cancelRoomPolygon();
       else if (e.key === 'Backspace') useRoomToolStore.setState({ points: points.slice(0, -1) });

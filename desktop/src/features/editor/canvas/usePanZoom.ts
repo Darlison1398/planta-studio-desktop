@@ -78,7 +78,7 @@ export function usePanZoom(containerRef: RefObject<HTMLDivElement | null>) {
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || isTextInput(e.target)) return;
+      if (e.code !== 'Space' || isTextInput(e.target, e.key)) return;
       // Só intercepta o Espaço com o mouse sobre o canvas, para não bloquear botões focados.
       if (!isHovering && !pan) return;
       e.preventDefault();

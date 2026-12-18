@@ -3,6 +3,7 @@ import { Label, Layer, Line, Tag, Text } from 'react-konva';
 import { createOpeningElement, type OpeningKind } from '@/domain/model/elements';
 import { formatLength } from '@/domain/units/length';
 import { framePoint, openingSymbol } from '@/domain/walls/openings';
+import { useUiStore } from '@/stores/uiStore';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useViewportStore } from '@/stores/viewportStore';
 import { canvasTheme } from '../../canvas/canvasTheme';
@@ -33,6 +34,7 @@ export function OpeningPreview({ viewport, kind }: { viewport: Viewport; kind: O
   const cursor = useViewportStore((s) => s.cursor);
   const alt = useOpeningToolStore((s) => s.alt);
   const unit = useDocumentStore((s) => s.document.settings.displayUnit);
+  const doorStyle = useUiStore((s) => s.doorStyle);
   // O documento entra na dependência (paredes e aberturas existentes).
   useDocumentStore((s) => s.document);
   if (!cursor) return null;
@@ -60,6 +62,7 @@ export function OpeningPreview({ viewport, kind }: { viewport: Viewport; kind: O
       offsetMm,
       hinge: placement.hinge,
       swing: placement.swing,
+      style: doorStyle,
     }),
   );
   // Rótulos do lado oposto ao que a porta abre (para não cobrir o arco).

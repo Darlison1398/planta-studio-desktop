@@ -132,7 +132,7 @@ export function useDimensionTool() {
     };
     const onKeyDown = (e: KeyboardEvent) => {
       track(e);
-      if (e.key !== 'Escape' || isTextInput(e.target)) return;
+      if (e.key !== 'Escape' || isTextInput(e.target, e.key)) return;
       if (!useDimensionToolStore.getState().start) return;
       cancelDimension();
       e.preventDefault();

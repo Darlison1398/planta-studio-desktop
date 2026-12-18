@@ -124,3 +124,39 @@ test('selecionar porta: arrastar na parede, editar medidas e distâncias, invert
   expect(await count(page, '.door')).toBe(0);
   expect(await count(page, '.wall')).toBe(1);
 });
+
+test('tipo de porta: de correr no painel muda o símbolo e vale para a próxima porta', async ({
+  page,
+}) => {
+  const lines = (p: Page) =>
+    p.evaluate(() =>
+      (window.Konva.stages[0]?.find<Konva.Group>('.door') ?? []).map(
+        (g) => g.getChildren().length - 1, // menos a área de clique
+      ),
+    );
+  await page.keyboard.press('d');
+  await clickAt(page, [-2000, 0]);
+  await page.keyboard.press('v');
+  await clickAt(page, [-2000, 0]);
+  expect(await lines(page)).toEqual([2]); // folha e arco
+
+  await page.getByRole('radio', { name: 'De correr aparente' }).check();
+  await expect(
+    page.getByRole('button', { name: 'Desfazer: Tipo da porta (Ctrl+Z)' }),
+  ).toBeVisible();
+  expect(await lines(page)).toEqual([3]); // folha e seta (haste e ponta)
+  await expect(page.getByRole('button', { name: 'Inverter sentido' })).toBeVisible();
+
+  // Embutida não tem "lado": o botão some.
+  await page.getByRole('radio', { name: 'De correr embutida' }).check();
+  await expect(page.getByRole('button', { name: 'Inverter lado' })).toHaveCount(0);
+
+  // Com o foco no rádio, o atalho D ainda troca de ferramenta; a nova porta sai embutida.
+  await page.keyboard.press('d');
+  await clickAt(page, [1500, 0]);
+  expect(await lines(page)).toEqual([5, 5]);
+
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  expect(await lines(page)).toEqual([3]);
+});

@@ -60,6 +60,7 @@ export function openingToolClick(cursor: Point, kind: OpeningKind, alt: boolean)
           offsetMm: placement.offsetMm,
           hinge: placement.hinge,
           swing: placement.swing,
+          style: useUiStore.getState().doorStyle,
         }),
       ),
     );

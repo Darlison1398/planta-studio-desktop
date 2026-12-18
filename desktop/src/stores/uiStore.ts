@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { DoorStyle } from '@/domain/model/elements';
 
 /**
  * Estado da interface (não faz parte do documento e não é salvo no projeto).
@@ -20,6 +21,9 @@ interface UiState {
   /** Fundo da vista 3D; lembrado entre sessões (localStorage). */
   backdrop3d: Backdrop3D;
   setBackdrop3d: (backdrop: Backdrop3D) => void;
+  /** Modelo das próximas portas: o último escolhido no painel (nesta sessão). */
+  doorStyle: DoorStyle;
+  setDoorStyle: (style: DoorStyle) => void;
   /** Ferramenta ativa no canvas. */
   tool: Tool;
   setTool: (tool: Tool) => void;
@@ -70,6 +74,10 @@ export const useUiStore = create<UiState>()((set) => ({
       // Sem localStorage: vale só nesta sessão.
     }
     set({ backdrop3d: backdrop });
+  },
+  doorStyle: 'single',
+  setDoorStyle: (doorStyle) => {
+    set({ doorStyle });
   },
   tool: 'select',
   setTool: (tool) => {

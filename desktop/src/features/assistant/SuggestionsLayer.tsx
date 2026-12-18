@@ -42,7 +42,7 @@ function RegionPicker({ viewport }: { viewport: Viewport }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isTextInput(e.target)) cancelRegionPick();
+      if (e.key === 'Escape' && !isTextInput(e.target, e.key)) cancelRegionPick();
     };
     // Soltar o botão fora do canvas (sobre um painel) também termina o arrasto.
     const onUp = () => {
@@ -133,7 +133,7 @@ function BrushPainter({ viewport }: { viewport: Viewport }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isTextInput(e.target)) stopBrush();
+      if (e.key === 'Escape' && !isTextInput(e.target, e.key)) stopBrush();
     };
     // Soltar o botão fora do canvas (sobre um painel) também termina o traço.
     const onUp = () => {

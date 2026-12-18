@@ -15,6 +15,7 @@ import { wallLayerId } from '../walls/operations';
 import {
   documentToImagePixel,
   imagePixelToDocument,
+  looseSuggestions,
   regionInImagePixels,
   roundThickness,
   suggestionsFromSegments,
@@ -177,5 +178,31 @@ describe('marca de imagem calibrada', () => {
     const calibrated = after.elements[img.id];
     expect(calibrated?.type === 'image' && calibrated.calibrated).toBe(true);
     expect(calibrated?.type === 'image' && calibrated.widthMm).toBe(12000);
+  });
+});
+
+describe('sugestões soltas', () => {
+  it('soltas: não encostam em outra sugestão nem em parede existente', () => {
+    const list = [
+      { ...sug(0, 0, 4000, 0), id: 'cima' },
+      { ...sug(4000, 0, 4000, 3000), id: 'direita' }, // canto com "cima"
+      { ...sug(2000, 0, 2000, 1500), id: 'T' }, // ponta no meio de "cima"
+      { ...sug(1000, 2000, 1800, 2000, 50), id: 'traço' }, // solto (móvel/texto)
+      { ...sug(-3000, 5000, -3000, 6000), id: 'longe' }, // solto
+      { ...sug(6000, -50, 9000, -50), id: 'na-parede' }, // sobre parede existente
+    ];
+    const doc = accept(createEmptyDocument(), [sug(5000, 0, 10_000, 0)]);
+    expect(looseSuggestions(doc, list).sort()).toEqual(['longe', 'traço']);
+  });
+
+  it('meia espessura de folga; cruzamento conta como encostar', () => {
+    const a = { ...sug(0, 0, 1000, 0, 100), id: 'a' };
+    const near = { ...sug(1040, 0, 2000, 0, 100), id: 'perto' }; // 40 mm < 50 mm
+    const far = { ...sug(0, 500, 1000, 500, 100), id: 'longe' };
+    const crossing = { ...sug(500, 400, 500, 700, 100), id: 'cruza' };
+    const doc = createEmptyDocument();
+    expect(looseSuggestions(doc, [a, near])).toEqual([]);
+    expect(looseSuggestions(doc, [a, far]).sort()).toEqual(['a', 'longe']);
+    expect(looseSuggestions(doc, [far, crossing])).toEqual([]);
   });
 });

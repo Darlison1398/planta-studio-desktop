@@ -6,6 +6,7 @@ import type { Id, Point } from '@/domain/model/primitives';
 import { elementLabel } from '@/domain/model/queries';
 import { VisionError, type DetectWallsParams } from '@/domain/ports/VisionService';
 import {
+  looseSuggestions,
   mmPerPixel,
   regionInImagePixels,
   suggestionsFromSegments,
@@ -223,6 +224,25 @@ export async function detectWalls(): Promise<void> {
 
 export function discardSuggestion(id: Id) {
   useWallDetection.setState((s) => ({ suggestions: s.suggestions.filter((x) => x.id !== id) }));
+}
+
+/** Descarta as sugestões soltas (sem encostar em outra parede); devolve quantas. */
+export function discardLooseSuggestions(): number {
+  const loose = new Set(
+    looseSuggestions(useDocumentStore.getState().document, currentSuggestions()),
+  );
+  if (loose.size === 0) return 0;
+  useWallDetection.setState((s) => ({
+    suggestions: s.suggestions.filter((x) => !loose.has(x.id)),
+  }));
+  useNotificationStore.getState().notify({
+    kind: 'success',
+    title:
+      loose.size === 1
+        ? '1 sugestão solta descartada'
+        : `${String(loose.size)} sugestões soltas descartadas`,
+  });
+  return loose.size;
 }
 
 export function discardAllSuggestions() {

@@ -1,8 +1,10 @@
-import { BoxSelect, Check, ScanLine, Trash2, X } from 'lucide-react';
+import { useMemo } from 'react';
+import { BoxSelect, Check, ScanLine, Trash2, Unlink, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { TextField } from '@/components/ui/TextField';
 import { formatLength, parseLength } from '@/domain/units/length';
 import { elementLabel } from '@/domain/model/queries';
+import { looseSuggestions } from '@/domain/vision/detectedWalls';
 import { useDocumentStore } from '@/stores/documentStore';
 import { useSelection } from '../editor/selection/useSelection';
 import { startCalibration } from '../editor/tools/calibrate/calibrateTool';
@@ -15,6 +17,7 @@ import {
   detectionTarget,
   detectWalls,
   discardAllSuggestions,
+  discardLooseSuggestions,
   setDetectParams,
   setWallRange,
   startRegionPick,
@@ -72,13 +75,17 @@ function CheckOption({
 /** Detectar paredes na imagem e revisar as sugestões (com o serviço pronto). */
 export function WallDetectionSection() {
   const state = useWallDetection();
-  useDocumentStore((s) => s.document);
+  const document = useDocumentStore((s) => s.document);
   useSelection();
   const target = detectionTarget();
   const suggestions = currentSuggestions(state);
   const { params, detecting, wallRangeMm, pickingRegion } = state;
   const region = currentRegion(state);
   const n = suggestions.length;
+  const loose = useMemo(
+    () => (suggestions.length ? looseSuggestions(document, suggestions).length : 0),
+    [document, suggestions],
+  );
 
   return (
     <section aria-label="Detectar paredes" className="space-y-3 border-t border-line pt-3">
@@ -207,6 +214,17 @@ export function WallDetectionSection() {
               onClick={acceptAllSuggestions}
             >
               Aceitar todas
+            </Button>
+            <Button
+              icon={Unlink}
+              className="justify-center"
+              disabled={loose === 0}
+              title="Sugestões que não encostam em nenhuma outra parede (traços de móveis, textos, cotas)"
+              onClick={() => {
+                discardLooseSuggestions();
+              }}
+            >
+              {loose === 0 ? 'Nenhuma sugestão solta' : `Descartar soltas (${String(loose)})`}
             </Button>
             <Button icon={Trash2} className="justify-center" onClick={discardAllSuggestions}>
               Descartar todas

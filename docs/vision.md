@@ -135,7 +135,11 @@ Com o serviço pronto, a seção **Detectar paredes** do painel:
    atuais da imagem (`imagePixelToDocument`); espessura em mm arredondada a 5 mm (25 mm a 1 m).
 5. **Revisão:** faixas rosa na espessura detectada, com o eixo tracejado, por cima de tudo. **Clique numa
    sugestão** para descartá-la (o clique não chega à ferramenta ativa). **Aceitar todas** ou **Descartar
-   todas** no painel. As sugestões ficam fora do documento (não são salvas), somem se a imagem for apagada
+   todas** no painel. **Descartar soltas (N)** tira de uma vez as sugestões que não encostam em nenhuma
+   outra sugestão nem em parede existente (canto, junção em T, cruzamento ou sobreposição, com folga de
+   meia espessura): costumam ser traços de móveis, textos ou cotas. Sem nenhuma, o botão mostra "Nenhuma
+   sugestão solta" desligado. Regra em `looseSuggestions` (`domain/vision/detectedWalls.ts`); uma passada
+   só (duas sugestões que só encostam uma na outra ficam). As sugestões ficam fora do documento (não são salvas), somem se a imagem for apagada
    ou o projeto trocar, e ficam escondidas enquanto o painel está fechado.
 6. **Aceitar todas:** um comando só, `DetectedWallsAccepted` ("Aceitar N paredes detectadas", um Ctrl+Z),
    na camada de paredes (criada no mesmo comando se ainda não houver; recusa se estiver bloqueada/oculta):
@@ -147,7 +151,7 @@ Com o serviço pronto, a seção **Detectar paredes** do painel:
 
 Nos testes e2e o navegador não tem o serviço: `infrastructure/fake/FakeVisionService.ts` devolve paredes
 fixas para a planta de teste. Ele só existe em desenvolvimento e só com `localStorage['planta.fakeVision']
-= '1'`.
+= '1'`; com `planta.fakeVision.loose = '1'` devolve também dois traços soltos.
 
 ## Remover objetos (6.1)
 

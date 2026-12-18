@@ -52,7 +52,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
   - [x] Esforço de correção na Projeto8 (`npm run vision:eval-effort`): 0 paredes faltando, 3 móveis a apagar
   - [x] 5.4b SAM 2: não integrado (o OpenCV guiado já não deixa paredes faltando; reavaliar com fotos ou
         desenho à mão)
-- [ ] Ideia futura: descartar sugestões soltas (sem encostar em outra parede), que foram os erros na Projeto8
+- [x] 5.4 Descartar sugestões soltas (sem encostar em outra parede), que foram os erros na Projeto8
 
 ## Fase 6 — Remover objetos e IA generativa (ver vision.md)
 

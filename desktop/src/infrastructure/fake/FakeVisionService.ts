@@ -12,6 +12,8 @@ import {
 export const FAKE_VISION_KEY = 'planta.fakeVision';
 /** Com '1', o serviço falso diz que o LaMa está instalado. */
 export const FAKE_LAMA_KEY = 'planta.fakeVision.lama';
+/** Com '1', a detecção também devolve dois traços soltos (como móveis lidos como parede). */
+export const FAKE_LOOSE_KEY = 'planta.fakeVision.loose';
 
 /**
  * Serviço de visão falso para os testes e2e (o navegador não tem o serviço Python). A detecção
@@ -51,6 +53,12 @@ export class FakeVisionService implements VisionService {
         { x1: 550, y1: 350, x2: 50, y2: 350, thickness: t },
         { x1: 50, y1: 350, x2: 50, y2: 50, thickness: t },
         { x1: 300, y1: 50, x2: 300, y2: 350, thickness: 8 },
+        ...(localStorage.getItem(FAKE_LOOSE_KEY) === '1'
+          ? [
+              { x1: 120, y1: 200, x2: 200, y2: 200, thickness: t },
+              { x1: 420, y1: 150, x2: 420, y2: 250, thickness: t },
+            ]
+          : []),
       ].filter(
         (s) => inside(s.x1, s.y1) && inside(s.x2, s.y2) && s.thickness >= lo && s.thickness <= hi,
       ),

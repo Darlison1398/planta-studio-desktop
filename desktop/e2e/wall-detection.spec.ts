@@ -145,3 +145,23 @@ test('aceitar com T e descartar todas', async ({ page }) => {
   // A interna encosta no meio das de cima e de baixo: elas se dividem (4 + 2 + 1).
   expect(await count(page, 'wall')).toBe(7);
 });
+
+test('descartar soltas: tira só as sugestões que não encostam em nenhuma parede', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    localStorage.setItem('planta.fakeVision.loose', '1');
+  });
+  const panel = page.getByRole('region', { name: 'Detectar paredes' });
+  const pixel = page.getByRole('textbox', { name: 'Tamanho de 1 pixel' });
+  await pixel.fill('2 cm');
+  await pixel.press('Enter');
+  await panel.getByRole('button', { name: 'Detectar paredes' }).click();
+  await expect(panel).toContainText('7 paredes sugeridas');
+
+  await panel.getByRole('button', { name: 'Descartar soltas (2)' }).click();
+  await expect(panel).toContainText('5 paredes sugeridas');
+  await expect(page.getByText('2 sugestões soltas descartadas', { exact: true })).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Nenhuma sugestão solta' })).toBeDisabled();
+  expect(await count(page, 'wall-suggestion')).toBe(5);
+});

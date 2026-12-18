@@ -303,3 +303,64 @@ export function createWallsFromSuggestions(
   });
   return created;
 }
+
+/** Distância entre dois segmentos (0 se se cruzam). */
+function segmentDistance(p1: Point, p2: Point, q1: Point, q2: Point): number {
+  const cross = (o: Point, a: Point, b: Point) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const d1 = cross(q1, q2, p1);
+  const d2 = cross(q1, q2, p2);
+  const d3 = cross(p1, p2, q1);
+  const d4 = cross(p1, p2, q2);
+  if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) {
+    return 0;
+  }
+  const toSeg = (x: Point, a: Point, b: Point) => distance(projectOnSegment(x, a, b).point, x);
+  return Math.min(toSeg(p1, q1, q2), toSeg(p2, q1, q2), toSeg(q1, p1, p2), toSeg(q2, p1, p2));
+}
+
+/**
+ * Sugestões soltas: não encostam em nenhuma outra sugestão nem em parede existente (canto,
+ * junção em T, cruzamento ou sobreposição, com folga de meia espessura). Costumam ser traços de
+ * móveis, textos ou cotas lidos como parede.
+ */
+export function looseSuggestions(
+  doc: ProjectDocument,
+  suggestions: readonly WallSuggestion[],
+): Id[] {
+  const existing = walls(doc).flatMap((wall) => {
+    const a = doc.wallNodes[wall.startNodeId];
+    const b = doc.wallNodes[wall.endNodeId];
+    return a && b ? [{ a, b, half: wall.thicknessMm / 2 }] : [];
+  });
+  // Caixa de cada sugestão: descarta logo os pares distantes (pode haver milhares).
+  const boxes = suggestions.map((s) => ({
+    minX: Math.min(s.a.x, s.b.x),
+    maxX: Math.max(s.a.x, s.b.x),
+    minY: Math.min(s.a.y, s.b.y),
+    maxY: Math.max(s.a.y, s.b.y),
+  }));
+  const MAX_HALF = SUGGESTION_THICKNESS.maxMm / 2;
+  return suggestions
+    .filter((s, i) => {
+      const half = s.thicknessMm / 2;
+      const box = boxes[i];
+      const touchesSuggestion = suggestions.some((o, j) => {
+        const other = boxes[j];
+        if (o.id === s.id || !box || !other) return false;
+        const gap = Math.min(MAX_HALF, Math.max(half, o.thicknessMm / 2));
+        if (
+          other.minX > box.maxX + gap ||
+          other.maxX < box.minX - gap ||
+          other.minY > box.maxY + gap ||
+          other.maxY < box.minY - gap
+        ) {
+          return false;
+        }
+        return segmentDistance(s.a, s.b, o.a, o.b) <= Math.max(half, o.thicknessMm / 2);
+      });
+      if (touchesSuggestion) return false;
+      return !existing.some((w) => segmentDistance(s.a, s.b, w.a, w.b) <= Math.max(half, w.half));
+    })
+    .map((s) => s.id);
+}

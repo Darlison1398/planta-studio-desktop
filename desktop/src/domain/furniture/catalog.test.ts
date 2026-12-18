@@ -4,6 +4,8 @@ import { furniturePlaced, roomCreated, wallDrawn } from '../commands/commands';
 import { createEmptyDocument, createLayer, parseDocument } from '../model/document';
 import { createFurnitureElement, createRoomElement } from '../model/elements';
 import { CATALOG, catalogItem, CATEGORIES, searchCatalog } from './catalog';
+import { DINING_SETS } from './dining';
+import { furnitureBlocks, mainMaterial } from './model3d';
 import { addFurniture, furnitureLayerId } from './operations';
 import { placeShape } from './symbol';
 
@@ -34,10 +36,60 @@ describe('catálogo de móveis', () => {
   });
 
   it('busca sem acento e por palavra-chave', () => {
-    expect(searchCatalog('sofa').map((i) => i.id)).toEqual(['sofa-2', 'sofa-3']);
-    expect(searchCatalog('GELADEIRA').map((i) => i.id)).toEqual(['geladeira']);
+    expect(searchCatalog('sofa').map((i) => i.id)).toEqual([
+      'sofa-2',
+      'sofa-3',
+      'sofa-canto',
+      'sofa-chaise',
+    ]);
+    expect(searchCatalog('GELADEIRA').map((i) => i.id)).toEqual(['geladeira', 'geladeira-duplex']);
+    expect(searchCatalog('cooktop').map((i) => i.id)).toEqual(['fogao-4', 'bancada-cooktop']);
     expect(searchCatalog('privada').map((i) => i.id)).toEqual(['vaso']);
     expect(searchCatalog('  ')).toHaveLength(CATALOG.length);
+  });
+
+  it('conjuntos de jantar: medidas, cadeiras dentro da caixa e fora do tampo', () => {
+    expect(catalogItem('mesa-6')).toMatchObject({
+      category: 'Sala de jantar',
+      widthMm: 1800,
+      depthMm: 1600,
+    });
+    expect(catalogItem('mesa-8')).toMatchObject({ widthMm: 2900, depthMm: 1700 });
+    expect(catalogItem('mesa-4')?.category).toBe('Sala de jantar');
+    const counts = {
+      'mesa-2': 2,
+      'mesa-6': 6,
+      'mesa-8': 8,
+      'mesa-redonda-4': 4,
+      'mesa-reuniao-8': 8,
+    } as const;
+    for (const [id, n] of Object.entries(counts) as [keyof typeof counts, number][]) {
+      const set = DINING_SETS[id];
+      expect(set.chairs, id).toHaveLength(n);
+      const t = set.table;
+      for (const c of set.chairs) {
+        const overlapsTable =
+          c.x < t.x + t.w - 1e-9 &&
+          c.x + c.w > t.x + 1e-9 &&
+          c.y < t.y + t.h - 1e-9 &&
+          c.y + c.h > t.y + 1e-9;
+        expect(overlapsTable, id).toBe(false);
+      }
+    }
+    expect(searchCatalog('jantar').map((i) => i.category)).toEqual(
+      expect.arrayContaining(['Sala de jantar']),
+    );
+  });
+
+  it('cor escolhida: vaso nas plantas, folhagem na árvore, carroceria no carro', () => {
+    const main = (id: string) => mainMaterial(furnitureBlocks(id));
+    expect(main('planta-grande')).toBe('white');
+    expect(main('palmeira-vaso')).toBe('white');
+    expect(main('arvore')).toBe('plant');
+    expect(main('carro')).toBe('white');
+    expect(main('tapete')).toBe('fabric');
+    expect(CATALOG.filter((i) => i.hitWholeBox).map((i) => i.id)).toEqual(['vaga']);
+    expect(searchCatalog('ombrelone').map((i) => i.id)).toEqual(['guarda-sol']);
   });
 
   it('forma em mm a partir do centro; espelhar inverte na largura', () => {

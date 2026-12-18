@@ -80,3 +80,7 @@ Cada tarefa é uma entrega testável. Ao fim de cada fase há validação antes 
 - [x] 7.5b Páginas extras no PDF com as vistas 3D salvas (uma por página, escolha de quais entram)
 - [x] 7.6 Fundo claro na vista 3D (lembrado), na exportação e nas páginas de vista do PDF
 - [x] 7.7 Prévia do PDF página a página (planta e cada vista 3D)
+- [x] 4.4c Catálogo de móveis ampliado, parte 1: sala de jantar e cozinha (+16 itens; ver furniture.md)
+- [x] 4.4c parte 2: quarto e banheiro (+14 itens)
+- [x] 4.4c parte 3: sala e escritório (+12 itens)
+- [x] 4.4c parte 4: área externa, decoração, plantas e garagem (+24 itens; materiais `plant` e `water`)

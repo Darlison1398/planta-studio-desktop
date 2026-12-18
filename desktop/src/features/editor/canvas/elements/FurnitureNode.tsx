@@ -21,6 +21,16 @@ export function FurnitureNode({ element }: { element: FurnitureElement }) {
       visible={element.visible}
       listening={!element.locked}
     >
+      {item?.hitWholeBox && (
+        // Desenho só de linhas (vaga): o clique vale na caixa inteira.
+        <Rect
+          x={-widthMm / 2}
+          y={-heightMm / 2}
+          width={widthMm}
+          height={heightMm}
+          fill="transparent"
+        />
+      )}
       {item ? (
         <FurnitureShapes
           shapes={item.shapes}

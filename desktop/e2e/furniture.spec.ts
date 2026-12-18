@@ -36,11 +36,18 @@ test('busca e categorias filtram o catálogo; sair da ferramenta fecha o painel'
   page,
 }) => {
   await catalog(page).getByRole('button', { name: 'Banheiro' }).click();
-  await expect(catalog(page).getByRole('listitem')).toHaveCount(4);
+  await expect(catalog(page).getByRole('listitem')).toHaveCount(10);
+  await catalog(page).getByRole('button', { name: 'Quarto' }).click();
+  await expect(catalog(page).getByRole('listitem')).toHaveCount(13);
   await catalog(page).getByRole('button', { name: 'Todas' }).click();
   await page.getByRole('searchbox', { name: 'Buscar móvel' }).fill('geladeira');
-  await expect(catalog(page).getByRole('listitem')).toHaveCount(1);
+  await expect(catalog(page).getByRole('listitem')).toHaveCount(2);
   await expect(catalog(page).getByText('0,70 × 0,70 m')).toBeVisible();
+  await expect(catalog(page).getByText('Geladeira duplex (inox)')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Buscar móvel' }).fill('');
+  await catalog(page).getByRole('button', { name: 'Sala de jantar' }).click();
+  await expect(catalog(page).getByRole('listitem')).toHaveCount(8);
+  await catalog(page).getByRole('button', { name: 'Todas' }).click();
   await page.getByRole('searchbox', { name: 'Buscar móvel' }).fill('xyz');
   await expect(catalog(page).getByText('Nada encontrado.')).toBeVisible();
 
@@ -149,4 +156,17 @@ test('encostar na parede ao colocar e ao arrastar; espelhar; medidas do catálog
   await page.getByRole('button', { name: 'Medidas do catálogo' }).click();
   await expect(page.getByRole('textbox', { name: 'Altura do móvel' })).toHaveValue('0,85 m');
   expect(await lastOperation(page)).toBe('Desfazer: Voltar às medidas do catálogo (Ctrl+Z)');
+});
+
+test('vaga de garagem (só faixas) é selecionada clicando no meio dela', async ({ page }) => {
+  await page.getByRole('searchbox', { name: 'Buscar móvel' }).fill('vaga');
+  await catalog(page).getByRole('button', { name: 'Vaga de garagem', exact: true }).click();
+  await clickAt(page, 0, 0);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('v');
+  await page.keyboard.press('Escape');
+  expect(await selectedCount(page)).toBe(0);
+  await clickAt(page, 300, 500); // dentro da vaga, longe das faixas
+  expect(await selectedCount(page)).toBe(1);
+  await expect(page.getByText('Vaga de garagem · Garagem')).toBeVisible();
 });

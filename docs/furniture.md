@@ -11,9 +11,59 @@ que encosta na parede). `domain/furniture/symbol.ts` (`placeShape`) leva cada fo
 desenho serve ao canvas (Konva) e às miniaturas (SVG). Traços com espessura fixa na tela; preenchimento
 opaco, que cobre o piso; `accent` = forma cheia na cor do traço (TV, torneira, ralo).
 
-22 itens em 6 categorias, com medidas usuais no Brasil (cama de casal 1,38 × 1,88 m, queen 1,58 × 1,98 m,
+88 itens em 11 categorias, com medidas usuais no Brasil (cama de casal 1,38 × 1,88 m, queen 1,58 × 1,98 m,
 solteiro 0,88 × 1,88 m…). Cada item tem largura, profundidade, altura (para o 3D), `againstWall` (tem
 costas: encosta na parede) e palavras-chave. `searchCatalog` ignora acentos e maiúsculas.
+
+Ampliação do catálogo (tarefa 4.4c, parte 1):
+
+- **Sala de jantar** (categoria nova): mesas de 2, 4 (antes em Cozinha; mesmo id), 6 e 8 lugares (8 = 3 por
+  lado + cabeceiras), mesa redonda de 4 lugares (Ø 1,10 m, pedestal), aparador, buffet e cristaleira (portas
+  e prateleira de vidro). As mesas com cadeiras saem de `domain/furniture/dining.ts`: a mesma disposição gera
+  o símbolo 2D e os blocos 3D (cadeiras com o encosto para fora, 30 cm visíveis além do tampo, 5 cm de folga).
+- **Cozinha** (mais): balcão (gabinete), bancada com cooktop de 5 bocas, torre quente (forno e micro-ondas
+  embutidos), micro-ondas sobre bancada (no 3D, de 90 cm a 1,20 m), armário aéreo (de 1,50 m a 2,20 m; na
+  planta, com a cruz que indica o que fica acima do corte), ilha, banqueta, lava-louças e geladeira duplex
+  inox (sem troca de cor: o material principal é metal).
+
+Parte 2:
+
+- **Quarto** (mais): cama king (1,93 × 2,03 m), beliche (camas a 20 cm e 1,10 m, com escada e grade),
+  berço (0,70 × 1,30 m, grades vazadas), cômoda, penteadeira (com espelho), escrivaninha (com gaveteiro),
+  recamier (pé de cama, estofado) e guarda-roupa de 2 portas.
+- **Banheiro** (mais): gabinete com cuba, bancada com 2 cubas, bidê, box retangular (1,20 × 0,80 m),
+  armário com espelho (no 3D, de 1,20 m a 1,90 m; na planta, com a cruz de "acima do corte") e banheira de
+  imersão oval (solta, sem encostar na parede; no 3D é um volume cheio, sem o vão interno).
+
+Parte 3:
+
+- **Sala** (mais): sofá de canto em L (2,40 × 1,70 m, canto à esquerda; espelhar põe à direita), sofá com
+  chaise (2,60 × 1,60 m, chaise à direita), pufe, mesa lateral (pedestal), painel com TV (painel na parede,
+  bancada suspensa e TV de 1,08 m) e lareira.
+- **Escritório** (mais): mesa de reunião de 8 lugares (2,40 × 1,10 m, mesmo gerador das mesas de jantar),
+  mesa em L, estante de livros (prateleiras abertas), arquivo de aço de 4 gavetas, cadeira giratória e armário
+  alto de 2 portas.
+
+Parte 4 (categorias novas):
+
+- **Área externa**: churrasqueira (bancada a 90 cm, coifa e chaminé), mesa de jardim redonda (4 cadeiras),
+  espreguiçadeira (encosto inclinado), piscina retangular (3 × 6 m; no 3D, borda de 10 cm e a água — a
+  vista 3D não escava o chão), guarda-sol (Ø 2,50 m) e banco de jardim.
+- **Decoração**: tapete retangular e redondo (1 cm de altura), luminária de piso, quadro (no 3D, de 1,30 m
+  a 1,90 m), espelho de chão e cortina (pregas; 2,60 m).
+- **Plantas**: planta pequena e grande (costela-de-adão) em vaso, palmeira em vaso, árvore (Ø 3 m, 5 m de
+  altura), arbusto e floreira. No 3D, material novo `plant` (folhagem verde); caules e troncos usam `door`.
+- **Garagem**: carro sedã e SUV (carroceria na cor escolhida, vidros, rodas), moto, bicicleta, vaga de
+  garagem (2,50 × 5 m, só as faixas, frente aberta) e bancada de ferramentas (com painel).
+
+Material novo `water` (piscina). A cor escolhida no painel troca tecido, senão madeira, senão branco, senão
+folhagem: nas plantas em vaso muda o vaso; na árvore e no arbusto, a folhagem; no carro, a carroceria.
+
+`hitWholeBox`: item desenhado só com linhas (a vaga) recebe um retângulo transparente para o clique valer
+na caixa inteira; os outros continuam clicáveis só onde há desenho.
+
+Tapetes ficam na ordem em que foram colocados: um tapete posto depois do sofá cobre o sofá na planta; use
+**Enviar para trás** (Ctrl+[).
 
 ## Modelo
 

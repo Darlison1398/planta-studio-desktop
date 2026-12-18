@@ -28,6 +28,8 @@ export const view3dTheme = {
     glass: '#9fcdf0',
     door: '#c49a6c',
     frame: '#f4f3ef',
+    plant: '#5e8f4f',
+    water: '#5aa9d6',
   } satisfies Record<SceneMaterial, string>,
   glassOpacity: 0.3,
   wallEdge: '#5b5f68',

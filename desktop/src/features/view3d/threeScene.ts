@@ -59,7 +59,10 @@ export function createMaterials(): SceneMaterials {
             depthWrite: false,
             side: DoubleSide,
           })
-        : new MeshStandardMaterial({ color, roughness: key === 'metal' ? 0.5 : 0.9 }),
+        : new MeshStandardMaterial({
+            color,
+            roughness: key === 'metal' ? 0.5 : key === 'water' ? 0.2 : 0.9,
+          }),
     ]),
   ) as Record<SceneMaterial, MeshStandardMaterial>;
   const ground = new MeshStandardMaterial({ color: BACKDROPS.dark.ground, roughness: 1 });
